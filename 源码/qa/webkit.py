@@ -155,9 +155,9 @@ def menu_test():
     wait("panels.at(-1)?.a==='pause'")
     loadgame(leave=True)
     assert ev(f'{ACTOR}===1&&!busy')
-    tap('fast')
-    assert ev('data.opt.fast===true&&JSON.parse(localStorage.getItem(key)).opt.fast===true')
-    log('Pause, nested log, save and exit, reload, continue, quick mode OK')
+    assert ev("""!$('[data-a="fast"]') && !!$('.middle .end.wait[role="status"]')""")
+    assert ev("!('fast' in data.opt) && !('fast' in JSON.parse(localStorage.getItem(key)).opt)")
+    log('Pause, nested log, save and exit, reload, fixed opponent timing OK')
 
 
 def draft():
@@ -372,7 +372,7 @@ def play_battle():
             wait("panels.at(-1)?.a==='remain'")
             tap('dismiss')
             loadgame()
-            assert ev('data.opt.fast===true')
+            assert ev("!('fast' in data.opt)")
             restored = True
             log('Remaining deck and hard reload in battle OK')
         a = suggested_move()
@@ -406,11 +406,11 @@ def play():
     tap('settings')
     tap('toggle:music')
     tap('toggle:fx')
-    tap('toggle:clock')
+    assert ev("""!$('[data-a="toggle:fast"]')""")
     if args.quick:
         tap('toggle:motion')
     tap('close')
-    assert ev('!data.opt.music&&!data.opt.fx&&!data.opt.fast')
+    assert ev("!data.opt.music&&!data.opt.fx&&!('fast' in data.opt)")
     draft()
     mulligan()
     play_battle()

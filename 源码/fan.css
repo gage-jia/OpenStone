@@ -55,7 +55,7 @@
  filter:drop-shadow(0 0 .47cqh #ffca46) drop-shadow(.3cqh .67cqh .68cqh #0b0613cf)
 }
 #shell .battle .hand .handcard.can .handStock{
- filter:drop-shadow(0 0 .31cqh #c9ff5c) drop-shadow(0 0 .73cqh #37ff0a)
+ filter:drop-shadow(0 0 .31cqh #e0ffab) drop-shadow(0 0 .73cqh #84ed4cdb)
 }
 #shell .battle .hand .handcard.asleep .handStock{
  filter:grayscale(.55) brightness(.75) drop-shadow(.18cqh .62cqh .55cqh #0b0613cf)
@@ -174,8 +174,8 @@
 }
 #shell .choiceLayer .discover>.pickcard .face{
  display:block;width:100%;height:100%;transform:none;max-height:none;object-fit:contain;
- filter:drop-shadow(0 0 .52cqh #bcff55) drop-shadow(0 0 1.02cqh #64ff1f)
-        drop-shadow(0 0 1.23cqh #48ec15) drop-shadow(0 1.85cqh 1.3cqh #180514bd)
+ filter:drop-shadow(0 0 .52cqh #e2ffbb) drop-shadow(0 0 1.02cqh #96ef60)
+        drop-shadow(0 0 1.23cqh #72d951b3) drop-shadow(0 1.85cqh 1.3cqh #180514bd)
 }
 #shell .choiceLayer .discover>.plate{
  height:79%;padding:1.8cqh 1.2cqh;gap:1.2cqh;border-radius:2.2cqh;

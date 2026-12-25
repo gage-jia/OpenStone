@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#171315">
-<title>OpenStone</title>
+<title>OpenStone · 非官方《炉石传说》单机版</title>
 <link rel="icon" href="design/icon-192.png">
 <style>
 *{box-sizing:border-box}
@@ -29,9 +29,21 @@ h2{font-size:26px}
 p{margin:12px 0}
 code{display:block;background:#160f0e99;color:#ffe3aa;padding:10px 14px;font:14px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;border-radius:6px;user-select:all}
 a{color:#f3cf92;text-underline-offset:4px}
+.intro{text-align:center;font-size:15px;color:#e8d0aa}
+.play{display:inline-block;border-radius:10px;padding:10px 18px;border:1px solid #ffe5a4;
+  color:#351e10;background:linear-gradient(#ffe0a4,#e7ad65);font-weight:650;text-decoration:none;box-shadow:0 3px 0 #784128}
+.sample{text-align:center;margin:20px auto 0}
+.sample small{display:block;margin:10px 0;color:#e8d0aa}
 footer{flex-wrap:wrap;font-size:14px}
 @media(max-width:660px){section{grid-template-columns:1fr;gap:24px;margin:24px 0}article{border:0;padding:0}nav{grid-template-columns:1fr 1fr}}
-@media(max-height:490px) and (min-width:661px){body{padding:12px 32px}header img{width:44px;height:44px}h1{font-size:32px}section{margin:16px 0}button{min-height:44px}p{margin:6px 0}}
+@media(max-height:490px) and (min-width:661px){
+  body{padding:10px max(22px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom));font-size:14px;line-height:1.42}
+  header img{width:34px;height:34px}h1{font-size:29px}h2{font-size:21px}
+  .intro{font-size:13px;margin:4px 0}.sample{margin:7px auto}.sample small{margin:4px 0}
+  .play{padding:8px 16px}section{margin:10px 0;gap:24px}nav{gap:5px}
+  article{padding-left:20px}button{min-height:40px;font-size:17px}
+  p{margin:5px 0}code{padding:6px 10px;font-size:13px}footer{font-size:13px}
+}
 </style>
 <script>
 // The local build writes this small redirect only after assembling the game.
@@ -46,6 +58,11 @@ if(location.protocol==='file:'){
 <body>
 <main>
   <header><img src="design/icon-192.png" width="66" height="66" alt=""><h1>OpenStone</h1></header>
+  <p class="intro">非官方《炉石传说》单机版 · 模式介绍</p>
+  <div class="sample">
+    <a class="play" href="practice.html">直接试玩灯塔练习场 · Play Beacon Practice</a>
+    <small>独立三路卡牌示例，无需安装。下方两个完整模式需要另备资源。</small>
+  </div>
   <section>
     <nav aria-label="游戏模式">
       <button disabled>传统对战</button>
@@ -58,11 +75,11 @@ if(location.protocol==='file:'){
         <h2>地下竞技场</h2>
         <p id="description">选牌组建套牌，与电脑对战。取得 12 胜或累计 3 负后，本轮结束。</p>
       </div>
-      <p>此入口需要本机游戏资源。仓库未附带卡图、卡表和效果数据。备好资源后，在项目目录运行以下命令，再打开本页。</p>
+      <p>仓库未附带完整卡图、卡表和效果数据。已有配套文件时，在项目目录运行以下命令，再打开本页。</p>
       <code>python3 scripts/prepare.py personal</code>
     </article>
   </section>
-  <footer><a href="docs/development.md">本机构建说明</a><a href="docs/development.en.md" lang="en">English guide</a><a href="practice.html">独立示例 · 灯塔练习场</a></footer>
+  <footer><a href="docs/install.md">安装与试玩</a><a href="docs/install.en.md" lang="en">English guide</a><a href="NOTICE.md">版权声明</a></footer>
 </main>
 <script>
 const modes=document.querySelectorAll('[data-mode]');

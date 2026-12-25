@@ -54,19 +54,20 @@ function sameActor(el,fresh,selectionChange){
  if(label!==prior)(same?el:fresh).setAttribute('aria-label',label);
  return same
 }
-// If exactly one card left the hand and every surviving face is identical,
-// keep the decoded images and layers. Finish all checks before touching the
-// live fan. Draws, changed art, an overlapping grip and choices fall back
-// to the normal replacement path.
+// Preserve decoded art and layers when a play removes one card, when
+// draws append to the hand, or when playable highlights toggle on a turn.
+// Validate every surviving face before changing any live nodes.
 function keepFan(old,fresh){
  if(drag||!old.matches('.bottomhand:not(.open)')||!fresh.matches('.bottomhand:not(.open)'))return false;
  const before=old.firstElementChild,after=fresh.firstElementChild;
  if(!before?.matches('.hand')||!after?.matches('.hand'))return false;
  const cards=[...before.children],wanted=[...after.children];
- if(cards.length!==wanted.length+1||!wanted.length||before.querySelector('.incoming,.handReading'))return false;
+ if(!cards.length||!wanted.length||before.querySelector('.incoming,.handReading'))return false;
  const gone=cards.filter(el=>el.style.visibility==='hidden'||el.classList.contains('handGone'));
- if(gone.length!==1)return false;
- cards.splice(cards.indexOf(gone[0]),1);
+ // A queued grip can hide a slot without consuming the card.
+ if(gone.length>1||gone.length&&gone[0].style.visibility!=='hidden'&&cards.length!==wanted.length+1)return false;
+ if(gone.length)cards.splice(cards.indexOf(gone[0]),1);
+ if(!cards.length||cards.length>wanted.length)return false;
  if(cards.some((el,i)=>el.dataset.id!==wanted[i].dataset.id||
     el.childElementCount!==1||wanted[i].childElementCount!==1||
     !el.firstElementChild.isEqualNode(wanted[i].firstElementChild)))return false;
@@ -74,10 +75,31 @@ function keepFan(old,fresh){
    for(const key of el.getAttributeNames())if(!template.hasAttribute(key))el.removeAttribute(key);
    for(const {name,value} of template.attributes)if(el.getAttribute(name)!==value)el.setAttribute(name,value);
  };
- gone[0].remove();
+ gone[0]?.remove();
  sync(old,fresh);sync(before,after);
  cards.forEach((el,i)=>sync(el,wanted[i]));
+ for(let i=cards.length;i<wanted.length;i++)before.append(wanted[i]);
  return true;
+}
+// Only a single new public record may push the stack down. Rebuild when
+// entries have been renumbered, revealed together or are being inspected.
+function advanceHistory(old,fresh){
+ if(!fresh.matches('.track')||!old.matches('.track'))return false;
+ const next=[...fresh.children],count=next.length;
+ if(!count||count!==Math.min(old.childElementCount+1,8)||
+    old.firstElementChild&&+next[0].dataset.history<=+old.firstElementChild.dataset.history||
+    next.slice(1).some((entry,i)=>!entry.isEqualNode(old.children[i])))return false;
+ old.prepend(next[0]);
+ if(old.childElementCount>count)old.lastElementChild.remove();
+ if(data.opt.motion&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   if(count>1)old.animate([
+     {transform:'translateY(calc(0px - var(--record-size) - var(--record-gap)))'},
+     {transform:'translateY(0)'}
+   ],{duration:235,easing:'cubic-bezier(.25,.18,.27,1)'});
+   next[0].animate([{opacity:0,transform:'scale(.78)'},{opacity:1,transform:'scale(1)'}],
+     {duration:190,delay:count>1?46:0,easing:'ease-out',fill:'backwards'});
+ }
+ return true
 }
 // Keep the table mounted while the next attacker is aiming or a card
 // has been picked up. HandUI relinks the grip to the newly committed slot.
@@ -121,9 +143,10 @@ function paintBattle(html,s,updating,selectionChange){
          if(!sameActor(prior,part,selectionChange))prior.replaceWith(part)
        }else if(!prior.isEqualNode(part))prior.replaceWith(part)
      }
-   }else if(!old.isEqualNode(fresh)&&!keepFan(old,fresh))old.replaceWith(fresh)
+   }else if(!old.isEqualNode(fresh)&&!keepFan(old,fresh)&&!advanceHistory(old,fresh))old.replaceWith(fresh)
  }
 }
+const backAngle=(i,count)=>(i-(count-1)/2)*Math.min(9,38/count);
 function drawBattle(underlay=false,selectionChange=false){
  PowerRead.refresh();
  const s=run.s,p=s.p[0],q=s.p[1];
@@ -209,8 +232,10 @@ function drawBattle(underlay=false,selectionChange=false){
  }
  const waiting=autoYogg(s)||!!(s.choice?.side??s.active);
  const turn=waiting?'对手回合':sel?'选择行动':a.length===1?'行动完毕':'我的回合';
- const bar='<div class="middle"><em>'+turn+'</em>'+b(waiting?'fast':'end',waiting?(data.opt.fast?'快速 ×2':'加速 ››'):'结束回合','end '+(waiting?'wait':a.length===1?'glow':''))+'</div>';
- const back='<div class="backs" style="--cards:'+Math.max(q.hand.length,1)+'">'+Array.from({length:q.hand.length},(_,i)=>'<i style="--a:'+((i-(q.hand.length-1)/2)*Math.min(9,38/q.hand.length))+'deg">'+rose()+'</i>').join('')+'</div>';
+ const control=waiting?'<span class="end wait" role="status"><span>对手回合</span></span>':
+   b('end','<span>结束回合</span>','end'+(a.length===1?' glow':''));
+ const bar='<div class="middle"><em>'+turn+'</em>'+control+'</div>';
+ const back='<div class="backs" style="--cards:'+Math.max(q.hand.length,1)+'">'+Array.from({length:q.hand.length},(_,i)=>'<i style="--a:'+backAngle(i,q.hand.length)+'deg">'+rose()+'</i>').join('')+'</div>';
  const track=PlayHistory.track(run.logs);
  const zone=(pl)=>'<div class="zone z'+pl.side+'">'+pl.board.map(unit).join('')+'</div>';
  paintBattle('<div class="battle '+(waiting?'theirWatch':'myWatch')+'">'+Harbor.docks()+back+ib('pause','gear','对战菜单')+track+hero(q)+zone(q)+bar+zone(p)+hero(p)+'<div class="bottomhand '+(sel?'open':'')+'">'+hand()+'</div></div>',s,underlay,selectionChange);
@@ -247,7 +272,7 @@ function battleInput(cmd,k){
  const s=run.s;
  if(cmd==='swap'&&s.phase==='mulligan'){Opener.toggle(k);return}
  if(cmd==='ready'&&s.phase==='mulligan'){Opener.confirm(s);return}
- if(!isMatch()||autoYogg(s)&&cmd!=='fast')return;
+ if(!isMatch()||autoYogg(s))return;
  if(s.choice?.side===0){
    const layer=main.querySelector('.choiceLayer');
    if(!layer)return;
@@ -265,7 +290,6 @@ function battleInput(cmd,k){
    }
    return
  }
- if(cmd==='fast'){data.opt.fast=!data.opt.fast;save();drawBattle();say(data.opt.fast?'对手动作已加速':'对手动作恢复正常速度');return}
  const actions=s.active||s.choice?[]:E.actions(s);
  if(sel?.type==='play'&&cmd!=='cancel')return;
  if(cmd==='target'){
@@ -306,6 +330,9 @@ function choice(actions,target){
 }
 function remember(s){run.logs=PlayHistory.append(run.logs,s.events);save()}
 function autoYogg(s){return s?.p[s.active].xAutoTurn===s.turn&&s.active===0}
+// The arena opponent uses one clock. Search runs inside the decision
+// interval. Player actions and the draw at the start of our turn stay 1x.
+const rivalTiming=Object.freeze({decisionMs:360,durationScale:.72,aimMs:350});
 let opponentRequest=0;
 function queueAI(){
  clearTimeout(aiTimer);
@@ -319,11 +346,10 @@ function queueAI(){
  const active=s.active,choice=s.choice,turn=s.turn,events=s.events;
  const current=()=>ready()&&run.s===s&&s.active===active&&s.turn===turn&&
                    s.choice===choice&&s.events===events;
- const pace=data.opt.fast?160:560;
  aiTimer=setTimeout(async()=>{
    if(!current())return;
    const profile=ArenaMemory.read(data);
-   const [move]=await Promise.all([RivalPlanner.suggest(s,profile),wait(pace-24)]);
+   const [move]=await Promise.all([RivalPlanner.suggest(s,profile),wait(rivalTiming.decisionMs-24)]);
    if(!current())return;
    // Embedded WebViews can disallow blob workers. The same synchronous
    // search remains available offline without changing rules or difficulty.

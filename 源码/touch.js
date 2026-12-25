@@ -196,39 +196,70 @@ const HandUI=(()=>{
      transitions.set(el,anim);
    });
  }
- function fan(open){
-   const holder=$('.bottomhand:not(.open)');if(!holder||holder.classList.contains('fanOpen')===open)return;
-   const cards=$$('.handcard');
+ // Close the visual gap while the released card is still flying. Leave the
+ // source button and all original indices in place until Motion.render maps
+ // the committed hand. An early second gesture can still identify its copy.
+ function closeSlot(source){
+   if(drag||!canMove()||source.parentElement.querySelector('.incoming,.handReading,.playedSlot'))return;
+   fan(expanded(run.s),source)
+ }
+ function fan(open,spent=null){
+   const holder=$('.bottomhand:not(.open)');if(!holder||!spent&&holder.classList.contains('fanOpen')===open)return;
+   const cards=$$('.handcard:not(.playedSlot)').filter(el=>el!==spent);
    if(!cards.length)return;
    const prior=canMove()&&box(shell);
    const before=prior&&cards.map(el=>pose(el,prior));
+   const bank=prior&&!spent&&$('.h0 .tideBank');
+   const oldBank=bank&&box(bank);
+   if(bank)settle(bank);
    cards.forEach(settle);
+   if(spent){
+     spent.classList.add('playedSlot');
+     spent.parentElement.style.setProperty('--n',cards.length);
+     if(!spent.nextElementSibling)cards.at(-1).style.width='var(--fan-width)';
+   }
    spreadState=open?run.s:null;
    holder.classList.toggle('fanOpen',open);
    cards.forEach((el,i)=>{
      const {angle,dip}=arc(i,cards.length,open);
+     if(spent)el.style.setProperty('--column',i-(cards.length-1)/2);
      el.style.setProperty('--angle',angle);el.style.setProperty('--dip',dip);
      el.setAttribute('aria-expanded',String(open));
    });
    if(!before)return;
    const r=box(shell),after=cards.map(el=>pose(el,r));
    const cardsAt=cards.map(el=>box(el));
+   if(bank){
+     // Carry the lower edge of the resource display with the fan. Keep
+     // layout and hit regions fixed during the change of aspect ratio.
+     const dst=box(bank),dx=oldBank.left-dst.left,dy=oldBank.bottom-dst.bottom;
+     const size=open?.42:.88;
+     const movement=animate(bank,[
+       {transformOrigin:'50% 100%',transform:'translate3d('+dx+'px,'+dy+'px,0) scale(.92,'+size+')',opacity:.12},
+       {transformOrigin:'50% 100%',transform:'translate3d(0,0,0) scale(1,1)',opacity:1}
+     ],open?222:186,null,'cubic-bezier(.24,.23,.24,1)');
+     fanMotion.track(bank,movement);
+   }
    cards.forEach((el,i)=>{
      if(el.classList.contains('incoming')){
        el.dispatchEvent(new Event('fanchange'));
        return;
      }
-     if(el.classList.contains('handGone'))return;
+     if(el.classList.contains('handGone')){
+       returns.get(el)?.(after[i],open);
+       return;
+     }
      const a=before[i],b=after[i],hit=cardsAt[i];
      if(!b.w||!b.h)return;
+     if(spent&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)<.3&&Math.abs(a.angle-b.angle)<.1)return;
      el.style.transformOrigin=(b.x+r.left-hit.left)+'px '+(b.y+r.top-hit.top)+'px';
      const start='translate3d('+(a.x-b.x)+'px,'+(a.y-b.y)+'px,0) rotate('+(a.angle-b.angle)+'deg) scale('+(a.w/b.w)+','+(a.h/b.h)+')';
-     const duration=(open?263:218)+Math.min(6,open?i:cards.length-i-1)*8;
+     const duration=spent?296:(open?263:218)+Math.min(6,open?i:cards.length-i-1)*8;
      const hop=Math.min(b.h*.078,Math.hypot(a.x-b.x,a.y-b.y)*.055);
      const settleAt='translate3d('+((b.x-a.x)*.016)+'px,'+(-hop*.26)+'px,0) rotate('+((b.angle-a.angle)*.036)+'deg) scale(1.012)';
      const anim=animate(el,[
-       {transform:start,easing:'cubic-bezier(.21,.68,.27,1)'},
-       {transform:settleAt,offset:.79,easing:'ease-in-out'},
+       {transform:start,easing:'cubic-bezier(.3,.13,.33,1)'},
+       {transform:settleAt,offset:.83,easing:'ease-in-out'},
        {transform:'none'}
      ],duration,null,'linear');
      fanMotion.track(el,anim);
@@ -295,7 +326,7 @@ const HandUI=(()=>{
      pane.style.setProperty('--read-x',clamp(x,shell.clientHeight*.37,shell.clientWidth-shell.clientHeight*.37)+'px');
    }
    const scanning=d.touch&&d.wasRead;
-   fx.append(pane);d.detail=pane;d.wasRead=true;d.readAt=performance.now();
+   fx.append(pane);d.detail=pane;d.wasRead=true;
    d.el.classList.add('handReading');
    if(!scanning)animate(pane.firstElementChild,[{opacity:.45,transform:'translateY(1%) scale(.96)'},{opacity:1,transform:'none'}],94);
  }
@@ -347,15 +378,19 @@ const HandUI=(()=>{
    const now=performance.now(),moving=canMove();
    // First-paint timing starts after the art and insert slot are ready.
    // A synchronous layout or a cold decode must not skip the grab pose.
-   d.lift??=now;
+   if(d.lift==null){
+     d.lift=now;
+     // Starting a grip consumes the small motion that ended inspection.
+     // Keep the face still for that transfer, then follow every new delta.
+     if(d.readLift){d.pick.x-=d.dx;d.pick.y-=d.dy}
+   }
    const rise=d.mouse?78:158;
-   const t=moving?clamp(Math.max((now-d.lift)/rise,d.travel),0,1):1;
-   // From an open inspection, shrink the large face under the fingertip
-   // instead of abruptly replacing it with another copy in the fan.
-   const ease=d.readLift?1-(1-t)**2.7:smooth(t);
+   const travel=d.readLift?Math.max(0,(d.travel-.12)/.88):d.travel;
+   const t=moving?clamp(Math.max((now-d.lift)/rise,travel),0,1):1;
+   const ease=smooth(t);
    // Let the art finish lifting at its original pace while the contact
-   // point already follows the finger.
-   const grip=d.touch&&moving?smooth(clamp(Math.max((now-d.lift)/96,d.travel),0,1)):ease;
+   // point already follows the finger. A fast flick can skip the lift.
+   const grip=d.touch&&moving?smooth(clamp(Math.max((now-d.lift)/(d.readLift?128:96),travel),0,1)):ease;
    const a=d.pick,b=d.dest,dt=now-d.paintAt;
    d.paintAt=now;
    // The centre tracks the latest finger sample immediately. Only the
@@ -366,7 +401,7 @@ const HandUI=(()=>{
    d.yaw=mix(d.yaw,d.turn*decay,follow);
    const turning=Math.max(Math.abs(d.angle),Math.abs(d.yaw),Math.abs(d.turn)*decay,Math.abs(d.bank)*decay)>.09;
    if(!turning)d.yaw=d.angle=0;
-   const size=moving?1+(d.readLift?-.064:.022)*Math.sin(Math.PI*t):1;
+   const size=moving&&!d.readLift?1+.022*Math.sin(Math.PI*t):1;
    // Start exactly at the visible fan angle and grab point. Only blend the
    // finger offset and screen margins, never two different pointer samples.
    // Clamping to full carry height on frame one would jump half a card.
@@ -390,6 +425,7 @@ const HandUI=(()=>{
      if(d.flight)paint(d);
    })
  }
+ const returns=new WeakMap();
  function rebound(el,to,a){
    if(!el)return;
    if(!canMove()||!to?.isConnected||!a){to?.classList.remove('handGone');el.remove();return}
@@ -400,12 +436,22 @@ const HandUI=(()=>{
    })});
    to.classList.add('handGone');
    el.classList.remove('handLegal');
-   animate(el,[
+   const done=()=>{returns.delete(to);to.classList.remove('handGone');el.remove()};
+   let flight=animate(el,[
      {...frame(0,0,1,0),easing:'cubic-bezier(.28,.12,.57,.62)'},
      {...frame(.54,Math.min(dist*.12,b.h*.19),1.02,clamp(dx*.026,-8,8)),offset:.36,easing:'cubic-bezier(.15,.55,.31,1)'},
      {...frame(1.012,0,.981,0),offset:.78,easing:'ease-out'},
      frame(1,0,1,0)
-   ],clamp(180+dist*.27,188,305),()=>{to.classList.remove('handGone');el.remove()},'linear');
+   ],clamp(180+dist*.27,188,305),done,'linear');
+   // A second tap can fold the hand during a return. Carry the visible
+   // transform to the new slot before unmasking the real hand card.
+   if(flight)returns.set(to,(target,open)=>{
+     const current=getComputedStyle(el).transform;
+     flight.onfinish=flight.oncancel=null;
+     flight.cancel();
+     flight=animate(el,[{transform:current},{transform:transform(el,target)}],
+       open?263:218,done,'cubic-bezier(.3,.13,.33,1)');
+   });
  }
 
  // Insertion is a visual spacer, never a real unit or a target. Use the
@@ -594,15 +640,11 @@ const HandUI=(()=>{
    d.shell=box(shell);
    d.from=center(box(d.el));
    if(cards){
-     d.readLift=!d.mouse&&!!d.detail&&performance.now()-d.readAt>72&&canMove();
-     d.pick=pose(d.el);
-     if(d.readLift){
-       // Transfer the enlarged face to a grip just above the thumb. The
-       // preview is centred for reading and can be half a screen away.
-       const h=d.shell.height,H=h*.68,w=H*256/388;
-       d.pick={x:clamp(d.x-d.shell.left,w/2,d.shell.width-w/2),
-         y:clamp(d.y-d.shell.top-h*.2,H/2,h-H/2),w,h:H,angle:0};
-     }
+     // Sample the visible inspection, including its entrance transform.
+     // The large face may be far from the touched card in a narrow fan.
+     const reading=d.touch&&canMove()&&d.detail?.firstElementChild;
+     d.readLift=!!reading;
+     d.pick=reading?{...bounds(reading,d.shell),angle:0}:pose(d.el,d.shell);
      d.card=C(run.s.p[0].hand[d.k]);
      d.pile=$('.h0 .pile');d.pileRect=box(d.pile);
      const h=d.shell.height*(d.places.length?.372:.447);
@@ -952,7 +994,7 @@ const HandUI=(()=>{
    if(read){
      endPress();const d=drag;
      if(expandedRead&&hoverCard?.el===el&&hoverCard.k===k&&hoverCard.detail){
-       d.detail=hoverCard.detail;d.readAt=hoverCard.readAt;d.wasRead=true;hoverCard=null;
+       d.detail=hoverCard.detail;d.wasRead=true;hoverCard=null;
      }else{
        clearHover();
        // Do not flash the full-size preview on the way into a quick flick.
@@ -1035,7 +1077,7 @@ const HandUI=(()=>{
  document.addEventListener('pointerleave',()=>{clearHover();if(drag&&!drag.moving)cancel()});
  window.addEventListener('blur',reset);
  window.addEventListener('pagehide',reset);
- return {tap,update,origin,cancel,reset,flush,untilInput,committed,cardStyle,cardArt,expanded,opponentAim,fanMotion,trackSlide};
+ return {tap,update,origin,cancel,reset,flush,untilInput,committed,cardStyle,cardArt,expanded,opponentAim,fanMotion,trackSlide,closeSlot};
 })();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopDrag();endPress();save()}});
 window.addEventListener('pagehide',()=>{if(!busy)save()});

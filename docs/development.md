@@ -6,7 +6,7 @@
 
 | 路径 | 职责 |
 | --- | --- |
-| `index.html` | 完整游戏入口。本机完成构建后进入主菜单，干净检出时显示构建说明 |
+| `index.html` | 完整游戏入口。本机完成构建后进入主菜单，干净检出时提供灯塔练习场入口和构建说明 |
 | `practice.html` | 可独立玩的灯塔练习场，包含三条航道、8 张原创卡、中英界面、存档和输入处理 |
 | `app.webmanifest`、`sw.js` | 练习场的主屏幕入口和离线缓存 |
 | `App/OpenStone.swift`、`OpenStone.xcodeproj/` | iOS 容器，加载本地页面，处理触感和存档镜像 |
@@ -49,7 +49,7 @@ python3 tests/offline.py
 
 仅适用于自己有权使用、能确认来源且与本版本匹配的本地输入。没有自动获取资源的步骤。完整清单位于 `scripts/prepare.py` 的 `INPUTS`，还包括 `App/Cards/` 下的图像、效果和酒馆目录。手册、卡表、数字字体、背景与动画数据都留在本机。`源码/exp-all.js` 会执行，务必按源码审查，不能当作普通图片导入。
 
-保留这些输入的独立私有备份。Git 只保存代码，检出代码无法恢复它们。不要在个人目录执行清理全部忽略文件的命令。
+保留这些输入的独立私有备份。Git 检出无法恢复这些输入。不要在个人目录执行清理全部忽略文件的命令。
 
 使用 Node.js 24 和 Python 3.9 以上版本。在桌面验证触控和渲染还需要 WebKit 与本机 Google Chrome。
 
@@ -63,12 +63,21 @@ python3 源码/qa/lobby.py
 python3 源码/qa/attack-release.py
 python3 源码/qa/attack-aim.py
 python3 源码/qa/input-chain.py
+python3 源码/qa/hand-continuity.py
+python3 源码/qa/hand-off.py
+python3 源码/qa/rival-settings.py
 python3 源码/qa/slide-aim.py
 python3 源码/qa/death-reflow.py
 python3 源码/qa/battlegrounds.py
 python3 源码/qa/battlecry-impact.py
 python3 源码/qa/frame-release.py
 ```
+
+## 构建 19 回归重点
+
+- 竞技场节奏由 `源码/battle.js` 的 `rivalTiming` 控制。对手在 360 毫秒行动间隔内同步计算，动画时长系数为 0.72，攻击瞄准提示为 350 毫秒。用开过和关闭过旧加速功能的存档验证暂停、保存与恢复。酒馆的独立偏好应保持原样。
+- 测试从长按读牌转到拖动、取消时收起手牌、多张同名卡中出一张、回合切换，以及攻击触发增益时的数字更新。
+- `docs/screenshots/` 下的六张截图仅用于文档，不进入练习场安装包和网页导出。更换截图时核对画面内容与使用权限，再更新 `scripts/check.py` 中该文件对应的 SHA-256 值。保留其他媒体文件的排除规则。
 
 ## 动效调试
 

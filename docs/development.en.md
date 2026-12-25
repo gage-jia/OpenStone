@@ -6,7 +6,7 @@
 
 | Path | Responsibility |
 | --- | --- |
-| `index.html` | Full game launcher. Opens the main menu after a local build and displays build instructions in a fresh checkout. |
+| `index.html` | Full game launcher. Opens the main menu after a local build and links to Beacon Practice and displays build instructions in a fresh checkout. |
 | `practice.html` | Standalone Beacon Practice, three lanes, eight original cards, bilingual UI, saves and input |
 | `app.webmanifest`, `sw.js` | Home Screen entry point and offline cache for practice |
 | `App/OpenStone.swift`, `OpenStone.xcodeproj/` | Native iOS host, local navigation, haptics and mirrored saves |
@@ -63,12 +63,21 @@ python3 源码/qa/lobby.py
 python3 源码/qa/attack-release.py
 python3 源码/qa/attack-aim.py
 python3 源码/qa/input-chain.py
+python3 源码/qa/hand-continuity.py
+python3 源码/qa/hand-off.py
+python3 源码/qa/rival-settings.py
 python3 源码/qa/slide-aim.py
 python3 源码/qa/death-reflow.py
 python3 源码/qa/battlegrounds.py
 python3 源码/qa/battlecry-impact.py
 python3 源码/qa/frame-release.py
 ```
+
+## Build 19 checks
+
+- The Arena timing values live in `rivalTiming` in `源码/battle.js`. Decision-making overlaps a 360 ms interval. Opponent animations use a 0.72 duration scale with a 350 ms aiming cue. Verify pause, save and resume with both legacy speed settings. The Battlegrounds preference stays separate.
+- Test picking up a card during inspection, canceling a drag while folding the hand, playing one of several identical cards, and switching the active player. Check the displayed stats when an attack triggers a buff.
+- The six images under `docs/screenshots/` are documentation captures. They are excluded from practice packages. When replacing a screenshot, review its contents and rights, then update its exact SHA-256 entry in `scripts/check.py`. Keep the general media exclusion in place.
 
 ## Animation checks
 

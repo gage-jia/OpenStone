@@ -37,6 +37,12 @@
 *.bak
 !App/Assets.xcassets/AppIcon.appiconset/Icon.png
 !design/icon-*.png
+!/docs/screenshots/arena.jpg
+!/docs/screenshots/draft.jpg
+!/docs/screenshots/home.jpg
+!/docs/screenshots/practice-en.jpg
+!/docs/screenshots/practice.jpg
+!/docs/screenshots/tavern.jpg
 
 # Signing, provisioning and local accounts
 Config/Signing.local.xcconfig

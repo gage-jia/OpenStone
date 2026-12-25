@@ -150,6 +150,52 @@ with sync_playwright() as pw:
               and (state['mana'], state['hp'], state['board']) == expected,
               dict(released=second['clean'], third=third['moving'], final=state))
 
+    # A draw may reuse settled faces, including duplicates. Changes to the
+    # face or a queued gesture must fall back without altering the live fan.
+    start('draw')
+    reuse = ev("""()=>{
+      const fan=$('.bottomhand');
+      const test=(change,keep)=>{
+        const a=fan.cloneNode(true),b=fan.cloneNode(true);
+        const hand=a.querySelector('.hand'),next=b.querySelector('.hand');
+        const first=hand.firstElementChild;
+        change(hand,next);
+        const expected=(keep?b:a).cloneNode(true);
+        return keepFan(a,b)===keep&&a.isEqualNode(expected)&&first===hand.firstElementChild
+      };
+      return {
+        append:test((a,b)=>b.append(b.firstElementChild.cloneNode(true),b.firstElementChild.cloneNode(true)),true),
+        highlight:test((a,b)=>b.firstElementChild.classList.toggle('can'),true),
+        queued:test(a=>a.lastElementChild.classList.add('handGone'),false),
+        incoming:test(a=>a.lastElementChild.classList.add('incoming'),false),
+        face:test((a,b)=>b.lastElementChild.firstElementChild.setAttribute('title','new'),false)
+      }
+    }""")
+    check('preserve settled cards', all(reuse.values()), reuse)
+
+    # Sample the same animation immediately before and after a late fan
+    # expansion. Retarget the remaining flight without snapping to the slot.
+    ev("void perform({type:'play',index:0})")
+    page.wait_for_function("busy&&Motion.presented(run.s)&&$$('.handcard.incoming').length===2")
+    jump = ev("""async()=>{
+      const card=$$('.mv-card').find(el=>el.getAnimations().some(a=>a.effect.getTiming().duration>600));
+      const flight=card.getAnimations()[0];
+      const timing=flight.effect.getTiming(),deadline=performance.now()+5000;
+      while(flight.playState!=='finished'&&flight.currentTime<timing.delay+.95*timing.duration){
+        if(!card.isConnected||performance.now()>deadline)throw Error('Draw flight interrupted');
+        await new Promise(requestAnimationFrame);
+      }
+      const center=()=>{const r=card.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};
+      if(!card.isConnected)throw Error('Missed draw flight');
+      const [x,y]=center();
+      HandUI.tap(0);
+      const [u,v]=center();
+      return {expanded:!!$('.fanOpen'),pixels:Math.hypot(x-u,y-v)}
+    }""")
+    state = finish()
+    check('open hand during landing', jump['expanded'] and jump['pixels'] < 7
+          and len(state['hand']) == 4 and state['valid'] and state['clean'], dict(jump=jump, final=state))
+
     start('draw')
     ev("void perform({type:'play',index:0})")
     page.wait_for_function("busy&&Motion.presented(run.s)&&$$('.handcard.incoming').length===2")

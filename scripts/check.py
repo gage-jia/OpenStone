@@ -2,6 +2,7 @@
 """Validate the Git index. This deliberately ignores untracked personal resources."""
 from pathlib import Path, PurePosixPath
 import io
+import hashlib
 import ast
 import json
 import plistlib
@@ -13,6 +14,15 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ICON = 'App/Assets.xcassets/AppIcon.appiconset/Icon.png'
 MEDIA = {ICON, 'design/icon-192.png', 'design/icon-512.png'}
+# Only these reviewed documentation captures may pass the media check.
+SCREENSHOTS = {
+    'docs/screenshots/arena.jpg': '4b6ffc90a236569527ce8ca3d11aa1c61ae0e8c5df349831ff61beb1b8f80e27',
+    'docs/screenshots/draft.jpg': 'f221155e79bead3d052beda2b2a1a77c33b411db74f0e5d4b1b7b69fd734c0cb',
+    'docs/screenshots/home.jpg': 'e9bac8053d6f6523799385af6b65edc34d8fba6352ca61ba2bac6f046ab96ab4',
+    'docs/screenshots/practice-en.jpg': 'f91ec7978ca78c932300726f0ce9f89f51ffce26e4f1c5b2a40187f7ac52d626',
+    'docs/screenshots/practice.jpg': 'e8979c307481bb8cb76fdb7c35175af3b609502cdc7f468a2e5c047ff9318b1b',
+    'docs/screenshots/tavern.jpg': 'dd9212c3e9e584796c9b425e49e3a3c5785137879b942e7ae75035b35f798d81',
+}
 BLOCK = {'.apk','.aab','.ipa','.zip','.tar','.gz','.7z','.key','.pem','.p8','.p12',
          '.cer','.mobileprovision','.jks','.keystore','.mp4','.mov','.wav','.mp3','.ogg',
          '.gif','.jpg','.jpeg','.avif','.webp','.png','.woff','.woff2','.ttf','.sqlite'}
@@ -51,8 +61,12 @@ def audit():
                 name.startswith('源码/') and suffix == '.json' and path.parent != PurePosixPath('源码/model') or
                 name.startswith(('dist/', 'private/', 'build/')) or '.local.' in name or
                 path.name.startswith('.env') or 'xcuserdata' in path.parts or
-                (suffix in BLOCK and name not in MEDIA)):
+                (suffix in BLOCK and name not in MEDIA and name not in SCREENSHOTS)):
             problems.append(f'Private file or binary: {name}')
+        if name in SCREENSHOTS:
+            if hashlib.sha256(data).hexdigest() != SCREENSHOTS[name]:
+                problems.append(f'Unreviewed documentation image: {name}')
+            continue
         if name in MEDIA:
             size = {ICON: 1024, 'design/icon-192.png': 192, 'design/icon-512.png': 512}[name]
             if data[:8] != b'\x89PNG\r\n\x1a\n' or data[16:24] != size.to_bytes(4, 'big') * 2:
@@ -79,7 +93,7 @@ def audit():
                 if ref not in index and not any(p.startswith(ref.rstrip('/') + '/') for p in index):
                     problems.append(f'Broken documentation link in {name}: {href}')
     for needed in ('README.md','README.en.md','index.html','practice.html','OpenStone.xcodeproj/project.pbxproj',
-                   'android/app/src/main/AndroidManifest.xml','app.webmanifest','sw.js', *MEDIA):
+                   'android/app/src/main/AndroidManifest.xml','app.webmanifest','sw.js', *MEDIA, *SCREENSHOTS):
         if needed not in index:
             problems.append(f'Missing: {needed}')
     if problems:

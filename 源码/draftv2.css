@@ -3,7 +3,7 @@
 #shell:has(>main:is(.arLobby,.arFelt,.arReady)){
  width:min(100vw,216.704dvh);height:min(100dvh,56.25vw);background:#1c100c;
  --room:min(216.704cqh,115cqw);--ar-light:#bffcff;
- --ar-ink:0 .17cqh .18cqh #0a0304,0 .2cqh .49cqh #13060a;
+ --ar-ink:0 .21cqh .28cqh #211316cc,0 .38cqh .7cqh #0d071452;
 }
 body:has(main:is(.arLobby,.arFelt,.arReady)) #sea{background:#100904}
 #shell main:is(.arLobby,.arFelt,.arReady){
@@ -17,7 +17,7 @@ body:has(main:is(.arLobby,.arFelt,.arReady)) #sea{background:#100904}
 .arLobby>*,.arReady>*,.arFelt>*,.arTeam>*,.arReel>*,.arDrawer>*{position:absolute}
 .arLobby button,.arReady button{font:500 2.68cqh var(--kai);color:#3d2917;letter-spacing:.02em;text-shadow:0 .1cqh #ffedcf}
 .arDigits,.arCaption,.arRank,.arCloth b,.arHeroFocus>div,.arBust b,.arPower i,.arTicket,.arMark,.arCounter{
- color:#fff;font-weight:700;text-shadow:var(--ar-ink);-webkit-text-stroke:.34cqh #100611;paint-order:stroke fill
+ color:#fff0d2;font-weight:600;text-shadow:var(--ar-ink);-webkit-text-stroke:.21cqh #28171d;paint-order:stroke fill
 }
 .arDigits{font:900 5.5cqh/1 "Times New Roman",serif;-webkit-text-stroke:.65cqh #180d0f;letter-spacing:-.02em;font-variant-numeric:lining-nums}
 .arLobby h2{left:28%;top:31.3%;width:25%;color:#332327;font:600 3.9cqh var(--kai);letter-spacing:.05em}
@@ -26,9 +26,9 @@ body:has(main:is(.arLobby,.arFelt,.arReady)) #sea{background:#100904}
 .arBest .arDigits{display:block;color:#311f2a;text-shadow:0 .1cqh #ffe7d7;-webkit-text-stroke:0;font-size:5.1cqh}
 .arTicket{left:72%;width:16.3%;top:48.5%;font-size:3.25cqh;letter-spacing:.08em}
 .arChest>.arDigits{position:absolute;display:grid;place-items:center;width:100%;height:52%;top:39%;font-size:3.24cqh;-webkit-text-stroke:.5cqh #100711}
-.arRules{left:23.7%;top:67.5%;width:32.1%;color:#194b46;font:600 2.97cqh/1.29 var(--kai);text-shadow:0 .08cqh #ffe9c4}
+.arRules{left:23.7%;top:67.5%;width:32.1%;color:#483329;font:600 2.97cqh/1.29 var(--kai);text-shadow:0 .08cqh #ffe9c4}
 .arRules strong{display:block;font:600 3.49cqh var(--kai);letter-spacing:.045em;margin-bottom:4.65cqh}
-.arRules p{font-family:"PingFang SC",sans-serif;font-weight:500;font-size:2.92cqh}
+.arRules p{font-family:"PingFang SC",sans-serif;font-weight:400;font-size:3.08cqh}
 .arGo{border-radius:50%;isolation:isolate;overflow:visible}
 .arGo:before{content:'';position:absolute;inset:4%;box-shadow:0 0 2.35cqh .73cqh #60d9ff,inset 0 0 1.45cqh .42cqh #7cffff;border-radius:50%;animation:arPulse 2.6s ease-in-out infinite;z-index:-1}
 .arGo:after{content:'';position:absolute;inset:3%;background:conic-gradient(transparent 0deg 286deg,#2c92ff33 300deg,#b5fffeea 328deg,transparent 329deg);border-radius:50%;
@@ -49,8 +49,8 @@ body:has(main:is(.arLobby,.arFelt,.arReady)) #sea{background:#100904}
 .arGate{width:100%;height:100%;position:relative;display:block;isolation:isolate;flex:none;overflow:hidden;background:url(Cards/DraftV2/Gate.jpg) center/100% 100%;clip-path:polygon(0% 100%,0% 46%,1% 40%,4% 30%,8% 24%,15% 17%,22% 12%,34% 5%,50% 0%,66% 5%,78% 12%,85% 17%,92% 24%,96% 30%,99% 40%,100% 46%,100% 100%)}
 .arWindow{position:absolute;inset:10.77% 10.2% 8.28% 9.67%;overflow:hidden;isolation:isolate;border-radius:50% 50% 1% 1% / 49% 49% 1% 1%}
 .arWindow:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 1cqh .45cqh #0b0608db,inset 0 1.21cqh 1.6cqh #1308136b;border-radius:inherit}
-#shell .arWindow .art,#shell .arPower .art{position:absolute;inset:0;z-index:0;width:100%;height:100%;background-size:cover;background-position:50% 43%;filter:contrast(.944) saturate(.934) blur(.035cqh)}
-.arCaption{top:16.68%;left:17%;width:65%;font:600 3.78cqh/1.2 var(--kai);letter-spacing:.06em;-webkit-text-stroke:.41cqh #120714}
+#shell .arWindow .art,#shell .arPower .art{position:absolute;inset:0;z-index:0;width:100%;height:100%;background-size:cover;background-position:50% 43%;filter:contrast(.97) saturate(.92)}
+.arCaption{top:16.68%;left:17%;width:65%;font:500 3.96cqh/1.2 var(--kai);letter-spacing:.055em;-webkit-text-stroke:.2cqh #231722}
 .jobs .arCaption{top:18.15%;font-size:3.69cqh}
 .arFelt .joblist{position:absolute;inset:24% 17.99% 24.3% 16.38%;align-items:stretch;justify-content:space-around;display:flex;gap:0}
 .arFelt .joblist .job{width:28%;height:100%;isolation:isolate;position:relative;display:flex;align-items:center;justify-content:flex-start;filter:drop-shadow(0 .68cqh .88cqh #0e0a0eb8);animation:arIn .38s ease-out calc(.08s * var(--ord)) backwards}
@@ -58,8 +58,8 @@ body:has(main:is(.arLobby,.arFelt,.arReady)) #sea{background:#100904}
 .arCloth{position:relative;width:63%;height:17.7%;display:grid;place-items:center;padding-bottom:5%}
 .arCloth:before,.arCloth:after{content:'';position:absolute;z-index:-1;inset:0;background:url(Cards/DraftV2/Cloth.jpg) center/100% 100%;clip-path:polygon(0 0,100% 0,100% 62%,94% 62%,81% 81%,65% 96%,50% 98%,35% 96%,19% 81%,6% 62%,0 62%)}
 .arCloth:after{inset:0 9% 8%;mix-blend-mode:color;background:var(--color)}
-.arCloth b{font:600 3.66cqh/1.1 var(--kai);letter-spacing:.04em}
-.arFelt .job .hname{color:#b8f8fc;font:500 3.47cqh/1.15 var(--kai);margin-top:2.19cqh;text-shadow:0 .25cqh .38cqh #023333}
+.arCloth b{font:500 3.84cqh/1.1 var(--kai);letter-spacing:.04em}
+.arFelt .job .hname{color:#d8efea;font:500 3.55cqh/1.15 var(--kai);margin-top:2.19cqh;text-shadow:0 .25cqh .38cqh #023333}
 .arFelt .arArrow{background:url(Cards/DraftV2/Arrow.jpg) center/100% 100%;clip-path:polygon(14% 0,86% 0,100% 34%,100% 68%,86% 100%,14% 100%,0 68%,0 34%)}
 .arHeroFocus{position:absolute;left:50%;translate:-50% 0;top:21%;width:43.9cqh;height:49.67cqh;filter:drop-shadow(0 .8cqh 1.2cqh #160d0edb);animation:arLand .25s both;pointer-events:none}
 .arHeroFocus>div{margin-top:1.3cqh;font:500 3.32cqh var(--kai);white-space:nowrap;letter-spacing:.02em}

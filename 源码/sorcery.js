@@ -70,7 +70,7 @@ const Sorcery=(()=>{
    const center={x:w*.5,y:h*.5};
    const point=(selector,alt)=>{
      const r=$(selector)?.getBoundingClientRect();
-     return r?{x:r.left+r.width/2-root.left,y:r.top+r.height/2-root.top,
+     return r&&r.width>0&&r.height>0?{x:r.left+r.width/2-root.left,y:r.top+r.height/2-root.top,
        w:r.width,h:r.height}:alt
    };
    const hero=at(n)||{x:w*.5,y:h*(n?.15:.85)};
@@ -244,12 +244,13 @@ const Sorcery=(()=>{
      });
    }
    // Recovery wraps upward around the portrait. A curse reverses the motion.
-   function blessing(p,start,restore,curse,small=false){
+   function blessing(p,start,restore,curse,small=false,gentle=false){
      const tone=curse?'#cb59f3':restore?'#46efaf':mid;
      const tint=curse?'#f5ceff':restore?'#efffc6':light;
-     add(Math.max(0,start-86),small?273:352,t=>{
-       const a=pulse(t),r=26+7*sin(t*Math.PI);
-       const u=curse?1-t:t;
+     add(Math.max(0,start-86),gentle?(small?344:422):small?273:352,t=>{
+       const phase=gentle?smooth(t):t;
+       const a=pulse(t),r=26+7*sin(phase*Math.PI);
+       const u=curse?1-phase:phase;
        const q=offset(p,0,(27-61*u)*scale);
        glow(q,40,tone,.44*a);
        for(let j=0;j<2;j++){
@@ -259,7 +260,8 @@ const Sorcery=(()=>{
          star(offset(q,r*scale*cos(theta),r*scale*.34*sin(theta)),6,a,u,tint);
        }
        for(let i=0;i<(small||lean?3:6);i++){
-         const v=(u+rnd(i))%1;
+         const progress=gentle?clamp((t-.24*rnd(i+21))/.76):0;
+         const v=gentle?(curse?1-progress:progress):(u+rnd(i))%1;
          const x=offset(p,(i%2?-1:1)*scale*(14+14*rnd(i+64)),(39-74*v)*scale);
          if(restore){
            const k=(2+2*rnd(i+30))*scale;
@@ -310,7 +312,7 @@ const Sorcery=(()=>{
    }
    // Tapered trail on a curved flight path. Sparks follow earlier points on
    // the same path and drift away. No DOM particle is left after a cast.
-   function shot(start,end,delay=50,duration=220,kind=school,size=1,bend=1){
+   function shot(start,end,delay=50,duration=220,kind=school,size=1,bend=1,strike=false){
      const D=dist(start,end),angle=dir(start,end),wind=Math.min(D*.13,32*scale)*bend;
      const dx=end.x-start.x,dy=end.y-start.y;
      const wx=-wind*sin(angle),wy=wind*cos(angle);
@@ -319,19 +321,25 @@ const Sorcery=(()=>{
        return {x:start.x+dx*t+wx*arc,y:start.y+dy*t+wy*arc}
      }
      if(D<6*scale)return delay+duration;
-     const tail=Math.min(.82,117*scale/D),fade=lean||size<.7?110:138;
+     const tail=Math.min(.82,117*scale/D),fade=strike&&size>=.7?164:lean||size<.7?110:138;
+     // Hermite velocities. Build speed out of the charged core, then
+     // enter the target with momentum without skipping the last few cm.
+     const v0=kind==='FROST'?.46:.23,v1=kind==='FIRE'?1.09:kind==='SHADOW'?.85:1;
+     const progress=t=>t*(v0+t*(3-2*v0-v1+t*(v0+v1-2)));
      const steps=lean||size<.7?10:16;
      add(delay,duration+fade,x=>{
        // Keep the impact on its original frame. The tail follows through
        // the contact point instead of disappearing with the leading spark.
        const elapsed=x*(duration+fade),t=Math.min(1,elapsed/duration);
-       const u=kind==='FIRE'?t*(.32+.68*t):t*t*(2.6-1.6*t),p=track(u),theta=dir(track(Math.max(0,u-.02)),p);
+       const u=strike?progress(t):kind==='FIRE'?t*(.32+.68*t):t*t*(2.6-1.6*t),p=track(u);
+       const theta=u<.02?dir(p,track(u+.02)):dir(track(u-.02),p);
        const after=elapsed-duration;
        const remain=smooth(t*5)*(1-smooth(after/fade));
        // Fill the ribbon from the source, then let the head dissolve into
        // the contact and the wake contract at its own slower rate.
-       const trail=Math.min(u,tail*(1-.89*smooth(after/fade)));
-       const head=smooth(t*5.5)*(1-smooth((after+8)/54))*size;
+       const trail=strike?Math.min(u,tail)*(1-smooth(after/fade)):Math.min(u,tail*(1-.89*smooth(after/fade)));
+       const head=strike?size*smooth(t*6)*(1+.09*sin(Math.PI*t))*(1-smooth(after/83)):
+         smooth(t*5.5)*(1-smooth((after+8)/54))*size;
        const driftTime=elapsed/duration;
        if(kind!=='arrow'&&size>=.7&&remain>.02){
          const spine=[p],left=[p],right=[p];
@@ -794,6 +802,87 @@ const Sorcery=(()=>{
        if(domino)prev=next;
      }
    }
+   // A soft cast follows the released card. Each point on the silk is a
+   // slightly earlier sample of the same route, so it gathers at both ends.
+   function silk(src,dst,delay,span,tint,core){
+     const distance=dist(src,dst);
+     if(distance<12*scale)return;
+     const bend=Math.min(distance*.19,48*scale);
+     const room=n?h-Math.max(src.y,dst.y):Math.min(src.y,dst.y);
+     const nx=(dst.y-src.y)/distance,ny=(src.x-dst.x)/distance;
+     const dx=nx*bend*.64,dy=(n?1:-1)*Math.min(bend,Math.max(0,room*.68));
+     const sample=t=>{
+       const u=smooth(t),arc=4*u*(1-u);
+       return offset(mix(src,dst,u),dx*arc,dy*arc);
+     };
+     const trail=.37,count=lean?7:11;
+     add(delay,span*(1+trail),x=>{
+       const t=x*(1+trail),a=smooth(t*5)*smooth((1+trail-t)/trail);
+       let p=sample(t);
+       glow(p,26,tint,a*.77);stamp(p,t*1.8,11,sparkShape,core,a);
+       let filament=p;
+       for(let j=1;j<=count;j++){
+         const q=sample(t-j*trail/count),v=1-(j-.5)/count;
+         if(q.x===p.x&&q.y===p.y)continue;
+         line([p,q],12*v,tint,.29*a*v);
+         line([p,q],2.4*v,core,.84*a*v);
+         const wave=9*scale*sin(Math.PI*v)*sin(v*6+t*4);
+         const trace=offset(q,nx*wave,ny*wave);
+         line([filament,trace],1.6,core,.64*v*a*detail);
+         filament=trace;
+         if(j%2===0)stamp(offset(q,0,scale*8*sin(j*4+t*7)*(1-v)),t+j,3*v,shard,core,a*v*detail);
+         p=q;
+       }
+     });
+   }
+   // Use only the public destination of a draw, never its identity. The
+   // last warm highlight meets the deck lift in Motion.draws. A gained
+   // card instead materialises right where the spell left the hand.
+   function supply(src,event,start,profile){
+     const gained=event.type==='gain',side=event.side??n;
+     const dst=gained?release:side===n?pile:point('.h'+side+' .pile',{x:w*.84,y:h*(side?.33:.67)});
+     const span=gained?266:224+95*clamp(dist(src,dst)/(350*scale));
+     const arrive=start+span;
+     if(profile)add(start-44,span+133,t=>ExpMotion.paint(g,profile,src,h,t,.71,.48,'spell',n,detail));
+     silk(src,dst,start,span,mid,light);
+     add(arrive-115,235,t=>{
+       const u=smooth(t),a=pulse(t),r=(gained?46:34)-19*u;
+       glow(dst,47,deep,a*.32);
+       glow(dst,33,'#ffc871',a*.54);
+       for(let i=0;i<2;i++){
+         const angle=Math.PI*i+u*2.42,b=angle-1.86;
+         ring(dst,r,mid,a*.54,3,.7*r,b,angle);
+         ring(dst,r,'#fff4bd',a*.91,1,.7*r,b+.6,angle);
+         const tip=offset(dst,cos(angle)*r*scale,sin(angle)*r*scale*.7);
+         stamp(tip,angle,5,sparkShape,'#fff4bd',a);
+       }
+       star(dst,10*u,smooth(t*2)*smooth((1-t)*3),u,'#fff3c7');
+     });
+   }
+   function support(hits,delivery){
+     const profile=ExpMotion.lookup(ctx.c.id,4);
+     const targets=[...new Set(hits.map(e=>e.target))];
+     charge(release,0,248);
+     if(!targets.length){supply(release,delivery,114,profile);return}
+     const many=targets.length>1,heal=hits.some(restores);
+     const curse=hits.some(e=>e.type==='silence'||e.type==='buff'&&(e.value<0||e.hp<0));
+     const anchor=many?targets.reduce((p,id,i)=>mix(p,at(id),1/(1+i)),release):at(targets[0]);
+     const span=188+118*clamp(dist(release,anchor)/(265*scale)),contact=131+span;
+     if(profile)add(89,span+326,t=>ExpMotion.paint(g,profile,anchor,h,t,many?.95:.8,profile.sheet?.68:.39,'spell',n,detail));
+     silk(release,anchor,131,span,curse?'#c463e2':heal?'#4deab1':mid,heal?'#eaffd3':light);
+     // State changes stay simultaneous. Only the rim travels outwards.
+     cue(contact,hits);
+     for(const id of targets){
+       const p=at(id),list=hits.filter(e=>e.target===id),restore=list.some(restores);
+       const dark=list.some(e=>e.type==='silence'||e.type==='buff'&&(e.value<0||e.hp<0));
+       const time=contact+Math.min(76,dist(anchor,p)*.37/scale);
+       if(!many)traceTarget(p,contact,restore);
+       if(list.some(e=>e.type==='armor'))crest(p,time-68,.81);
+       if(targets.length<=7)blessing(p,time,restore,dark,many,true);
+       else add(time-66,294,t=>glow(p,32,restore?'#64ffce':mid,pulse(t)*.51));
+     }
+     if(delivery)supply(anchor,delivery,contact+30);
+   }
    function spell(){
      const {c,to}=ctx,text=c?.text||'',slot=point('.h'+n+' .conditions',offset(hero,0,-7.1*scale));
      if(cast&&!n){
@@ -839,7 +928,29 @@ const Sorcery=(()=>{
      const isBeam=/射线|光束|激光|光炮|贯穿/.test(c?.name||'');
      const directed=harm.length&&SpellForce.choreograph(ctx,{g,w,h,scale,lean,school,hits,add,cue,hero,zone,center,
        glow,line,ring,stamp,opaque,shot,lightning,beam,blessing,frostBloom,shard,deep,mid,light});
+     if(cast&&!harm.length&&!summoned.length&&!ctx.volley&&!ctx.hidden){
+       const delivery=events.find(e=>e.type==='draw'||e.type==='burn'||e.type==='shuffle')||events.find(e=>e.type==='gain');
+       if(hits.length?hits.every(e=>restores(e)||modifies(e)):delivery&&!to){
+         support(hits,delivery);return;
+       }
+     }
      if(!directed)charge(from,0,236);
+     // Resource spells resolve on the mana bank. A temporary discount
+     // goes to the hand rather than jumping straight onto the portrait.
+     if(cast&&!hits.length&&!to&&!summoned.length&&!ctx.volley&&!ctx.hidden){
+       const profile=ExpMotion.lookup(c.id,4);
+       const discount=profile?.code==='CORE_EX1_145';
+       if(discount||profile?.code==='GAME_005'||profile?.code==='CORE_EX1_169'){
+         // The expanded fan swaps the compact count for a vertical bank.
+         // Hidden targets have an empty rect at the viewport origin.
+         const dst=discount?hand:point('.h'+n+' .fraction')||point('.h'+n+' .manaCount',hero);
+         const span=198+78*clamp(dist(from,dst)/(350*scale));
+         const [,tone,core]=profile.color;
+         silk(from,dst,101,span,tone,core);
+         add(98,span+247,t=>ExpMotion.paint(g,profile,dst,h,t,.74,.78,'spell',n,detail));
+         return;
+       }
+     }
      if(!directed&&ExpMotion.cast(ctx,{g,h,add,cue,hits:validHits,arrival,summoned,hero,hand,pile,zone,center,portal,contactFX}))return;
      if(!directed){
      if(splits){
@@ -874,7 +985,7 @@ const Sorcery=(()=>{
        const end=shot(from,hand,59,166,'orb',.75);impact(hand,end,124,.82,true);
      }else{
        const p=c?.quest?slot:s.choice?center:hero;
-       shot(from,p,55,185,'orb',.7);gather(p,94,224);
+       silk(from,p,108,235,mid,light);gather(p,228,281);
      }
      }
      const healed=new Map();
@@ -1100,7 +1211,11 @@ const Sorcery=(()=>{
      }
      // Extra time is bounded on multi-wave casts. Every track and every
      // contact still advances on the same clock (including the last pulse).
-     const speed=baseSpeed*(serial?1:isPower?1.14:Math.min(Motion.pace.spell,1+405/length));
+     // A longer fade must not speed up the approach. Bound the time
+     // added to long sequences using the final strike instead of its tail.
+     const lastStrike=contacts.findLast(item=>item.meta?.damageCast);
+     const tempo=lastStrike?Math.min(length,lastStrike.time+235):length;
+     const speed=baseSpeed*(serial?1:isPower?1.14:Math.min(Motion.pace.spell,1+405/tempo));
      const flipMs=button?Math.max(237,385*speed):0;
      const duration=Math.max(flipMs,length*speed);
      let flip;
@@ -1152,8 +1267,9 @@ const Sorcery=(()=>{
              const item=contacts[index++];
              if(item.run){item.run();continue}
              ctx.contact?.(item.list,item.meta);
-             if(item.meta&&time-item.time>18){
-               time=item.time+18;elapsed=time*speed
+             const tolerance=item.meta?.damageCast?10:18;
+             if(item.meta&&time-item.time>tolerance){
+               time=item.time+tolerance;elapsed=time*speed
              }
            }
            if(elapsed>=duration){done();return}

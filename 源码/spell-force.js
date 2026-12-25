@@ -3,6 +3,7 @@
 const SpellForce=(()=>{
  const {sin,cos,PI,hypot,min,max}=Math,tau=PI*2;
  const sat=x=>min(1,max(0,x)),out=x=>1-(1-sat(x))**3;
+ const soft=x=>{const t=sat(x);return t*t*(3-2*t)};
  const noise=i=>{const n=sin(i*31.125+11.7)*8192.81;return n-Math.floor(n)};
  // Low-frequency, warped value noise generates small reusable billows. Build
  // off the action path. Only textured quads are drawn in the animation loop.
@@ -95,9 +96,13 @@ const SpellForce=(()=>{
    }
    const force=intensity(amount(hits),wide?beats[0].filter(isHit).length:1);
    const target=at(tide?.[0]?.target??beats[0][0].target),range=hypot(target.x-hero.x,target.y-hero.y)/s;
-   const prime=pyro?344:fireball?196:salvo?89:storm?114:105+94*force;
-   const flight=pyro?253:fireball?222:storm?95:salvo?166:145+min(97,range*.28);
-   const first=tide?.length?384:wide?(snow?461:storm?422:magma?287:blood?234:holy?361:269+102*force):prime+flight;
+   // Range is in board units. Preserve the beat of a volley when its
+   // target changes, and let a single missile travel visibly across a row.
+   const reach=sat((range-53)/258);
+   const prime=pyro?364:fireball?272:salvo?129:storm?185:161+122*force;
+   const flight=pyro?294+105*reach:fireball?251+109*reach:storm?118:salvo?187:
+     183+115*reach+37*force;
+   const first=tide?.length?384:wide?(snow?510:storm?469:magma?363:blood?285:holy?418:334+113*force):prime+flight;
    // A sweep travels across the row. A barrage launches a fresh shot
    // for every hit even if the previous missile struck the same target.
    const scatterStep=max(108,min(salvo?309:242,3860/max(1,beats.length-1)));
@@ -117,11 +122,13 @@ const SpellForce=(()=>{
      opaque(()=>{g.globalAlpha=a*shade;g.fillStyle=shadow?'#1c0a33':'#140d23';g.fillRect(0,0,w,h)})
    });
    // Bright seeds spiral inward at the hero, tightening before launch.
-   const wait=wide?min(182,first*.65):prime;
-   add(0,wait+74,t=>{
-     const v=t*(wait+74),u=sat(v/wait),a=out(1.4*u)*(1-sat((v-wait)/74));
-     const r=(4+11*u*u)*strength;
-     glow(hero,45*strength,tint,.6*a);
+   const wait=wide?min(246,first*.68):prime;
+   const spill=salvo?86:128;
+   add(0,wait+spill,t=>{
+     const v=t*(wait+spill),u=soft(v/wait),fall=soft((v-wait)/spill);
+     const a=soft(1.7*v/wait)*(1-fall);
+     const r=(4+12*u+1.8*sin(PI*u)-4*fall)*strength;
+     glow(hero,(32+16*u+12*fall)*strength,tint,.6*a);
      opaque(()=>glow(hero,r*1.8,root,.97*a));
      for(let i=0;i<(lean?8:13);i++){
        const q=noise(magic+i),rot=i*2.4+u*2.6,rr=18+q*24;
@@ -134,23 +141,44 @@ const SpellForce=(()=>{
      if(ice)stamp(hero,-u,1.5*r,shard,'#dcffff',a);
      else ring(hero,r*.82,hot,a*.84,1.1,r*.76,v*.013,v*.013+4.18)
    });
+   // A wave has no visible projectile. Carry light out of the source
+   // towards the row before the banks open, even on a small screen.
+   if(wide&&!storm&&!holy&&!ice&&!blood){
+     const start=wait*.63,span=first-start;
+     const rows=new Set(beats[0].filter(isHit).map(e=>e.side));
+     for(const side of rows){
+       const goal=zone(side);
+       add(start,span,t=>{
+         const x=soft(t),v=sin(PI*t)**2;
+         const p={x:hero.x+(goal.x-hero.x)*x,y:hero.y+(goal.y-hero.y)*x};
+         const r=12+84*x*x;
+         opaque(()=>glow(p,39,root,.67*v));
+         glow(p,36,tint,.83*v);
+         for(const sign of [-1,1]){
+           const q=off(p,sign*r,0);
+           line([p,off(p,sign*r*.6,n?-9:9),q],3,tint,.54*v);
+           glow(q,16,hot,.74*v);
+         }
+       })
+     }
+   }
    // Draw a broken, expanding, hollow edge instead of leaving a white disk
    // over the victim. Each ember follows a deterministic ballistic arc.
    function burst(o,t0,weight,small,blocked,index,axis){
      const z=(small?.56:.87)*(blocked?.68:1)*(.76+.74*weight);
-     const seed=magic+index*108,life=small?232:268+132*weight;
+     const seed=magic+index*108,life=small?(salvo?235:283):blocked?290:312+171*weight;
      const count=small?(lean?6:9):(lean?14:23);
      const edge=blocked?'#ffe89e':hot,flank=blocked?'#edb73c':tint;
      // Compress towards the incoming shot, then split round the perimeter.
      // The empty middle leaves the portrait and impact number unobstructed.
      // Volleys and row spells share their own wake instead of one per hit.
      if(!small){
-       const lead=storm?46:86,radius=max(23,min(39,(o.h||64*s)*.46/s));
+       const lead=storm?46:88,radius=max(23,min(39,(o.h||64*s)*.46/s));
        const spin=axis+PI,spread=blocked?.28:ice?.52:flame?1.17:.82;
        add(t0-lead,lead+life*.77,t=>{
          const ms=t*(lead+life*.77)-lead;
-         const approach=sat(-ms/lead),after=sat(ms/(life*.77)),wave=out(after);
-         const alpha=(1-approach)*(1-after)**2;
+         const approach=soft(-ms/lead),after=sat(ms/(life*.77)),wave=out((after-.055)/.945);
+         const alpha=(1-approach)*(1-soft(after));
          const r=radius+approach*approach*15+wave*(blocked?8:14+23*weight);
          const width=.11+.87*(1-approach)+.34*wave;
          const a=spin+spread*wave,b=spin-spread*wave;
@@ -163,8 +191,8 @@ const SpellForce=(()=>{
        })
      }
      add(t0,life,u=>{
-       const ms=life*u,flash=(1-sat(ms/(57+weight*67)))**1.65;
-       const fade=(1-u)**1.5,spread=out(u*1.37),R=z*(9+38*spread);
+       const ms=life*u,flash=1-soft(ms/(small?78:100+weight*54));
+       const fade=(1-u)*(1-u*u),spread=out((u-.035)*1.26),R=z*(9+38*spread);
        if(!blocked){
          opaque(()=>{
            glow(o,R*1.3,root,.58*fade);
@@ -178,9 +206,9 @@ const SpellForce=(()=>{
        glow(o,(34+50*spread)*z,flank,.6*fade);
        glow(o,(21+18*spread)*z,'#fffdec',flash);
        if(!small&&flash){
-         const r=z*(17+47*out(ms/50));
-         line([off(o,-r,0),o,off(o,r,0)],1.4,'#fffbd2',.8*flash);
-         stamp(o,.12,r,[-1,0,-.08,-.055,0,-.49,.08,-.055,1,0,.08,.052,0,.49,-.08,.052],edge,flash)
+         const r=z*(17+47*out(ms/79)),cross=axis+PI*.5;
+         line([point(o,-r,cross),point(o,r,cross)],1.4,'#fffbd2',.8*flash);
+         stamp(o,cross,r,[-1,0,-.08,-.055,0,-.49,.08,-.055,1,0,.08,.052,0,.49,-.08,.052],edge,flash)
        }
        for(let j=0;j<count;j++){
          const r=noise(seed+j*2.91),a=(j+r*.4)*tau/count+seed;
@@ -195,8 +223,10 @@ const SpellForce=(()=>{
            glow(v,(11+8*r)*z,flank,.8*fade);
            if(flame||blood||shadow)glow(v,(4+5*r)*z,edge,.91*fade)
          }
-         const dist=z*(10+(22+56*r)*out(u)),x=cos(a)*dist,y=sin(a)*dist;
-         const end=off(o,x,y+z*(44*u*u-17*u));
+         const age=sat((u-.08*r)/(1-.08*r)),advance=out(age);
+         const dist=z*(10+(22+56*r)*advance);
+         const carry=small||blocked?0:z*(9+17*weight)*advance;
+         const end=off(o,cos(a)*dist+carry*cos(axis),sin(a)*dist+carry*sin(axis)+z*(44*u*u-17*u));
          const alpha=fade*min(1,1.3-u+r);
          if(ice||blocked){
            stamp(end,a+u*(r-.55)*5,(6+10*r)*z*(1-u*.64),shard,edge,alpha,flank);
@@ -214,14 +244,14 @@ const SpellForce=(()=>{
      if(magma||flame){
        // Two folded banks of flame open at the centre as the damage lands.
        add(t0-112,480,t=>{
-         const a=out(t*4)*(1-sat((t-.54)/.46)),gap=out((t-.24)*1.5);
+         const a=soft(t*4)*(1-soft((t-.54)/.46)),gap=out((t-.24)*1.5);
          const height=magma?1:1.14;
          const columns=mobile?17:33;
          for(let bank=0;bank<2;bank++)for(let j=0;j<=columns;j++){
            const f=j/columns,x=f*2-1,z=noise(22*j+magic+idx+bank*33);
            const y=height*(8*sin(13*x+t*7)+5*cos(29*x-t*13)+19*(z-.5)-26*t*t+14*bank);
            const p=off(o,width*x*(.82+.19*out(4*t))+14*(z-.5),y+10*sin(21*x+z*5+t*9));
-           const v=a*sat(1.06+Math.abs(x)*1.17-gap*1.52);
+           const v=a*soft((t-.12*Math.abs(x))/.23)*sat(1.06+Math.abs(x)*1.17-gap*1.52);
            const r=height*(27+19*z+6*sin(j+t*17));
            cloud(g,'ember',p,(2.8+z)*s*r,s*(1.7+z)*r,v*.94,4*z+(bank?-1:1)*t*2.7);
            glow(p,r*.97,'#ff7510',.4*v);glow(p,r*.67,'#ffcb31',.58*v);
@@ -318,7 +348,7 @@ const SpellForce=(()=>{
        if(!storm){
          if(/光束|射线|激光|光炮/.test(name))beam(origin,primary,delay,t0);
          else
-           shot(origin,primary,delay,t0-delay,school==='ARROW'?'arrow':school,scatter?.67:strength,bend)
+           shot(origin,primary,delay,t0-delay,school==='ARROW'?'arrow':school,scatter?.67:strength,bend,true)
        }
      }
      if(prof&&(!i||wide&&i<3)){
@@ -358,7 +388,7 @@ const SpellForce=(()=>{
        if(sweep){
          const list=group.filter(v=>v.target===e.target);
          cue(when,list,{dirs:new Map([[e.target,a]]),size:.19,wide,school:blood?'BLOOD':school,origin,
-           beat:i*16+j,point:o,blocked,stop:24,sequence:true})
+           beat:i*16+j,point:o,blocked,stop:24,sequence:true,damageCast:true})
        }
        seen.add(e.target)
      }
@@ -367,7 +397,7 @@ const SpellForce=(()=>{
        else if(e.type==='heal'||e.type==='armor'||e.type==='buff')blessing(at(e.target),t0,e.type==='heal',e.value<0,true)
      }
      if(!sweep&&contacts.length)cue(t0,group,{dirs,size,wide,sequence:salvo||beats.length>1&&!wave,school:storm?'SKY':blood?'BLOOD':school,origin,beat:i,point:primary,
-       blocked:contacts.every(e=>e.type==='shield'),stop:19+40*size})
+       blocked:contacts.every(e=>e.type==='shield'),stop:19+40*size,damageCast:!wave})
    }
    if(tide?.length){
      // A prevented strike may leave a newly summoned elemental without a lunge.

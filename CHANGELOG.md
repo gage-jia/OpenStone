@@ -2,6 +2,13 @@
 
 [首页](README.md) · [English](#english)
 
+## 1.8 · iOS 构建 17–19
+
+- **19**　竞技场人机改为固定的中间速度，取消快速行动开关和对手回合加速按钮。保留攻击瞄准提示和酒馆独立速度选项。调轻文字描边和状态高光，改善回合按钮、设置和暂停面板的可读性。部分随从的增益数字与浮字同时更新。
+- **18**　手牌在施法时提前补位，长按读牌转拖动、取消时切换手牌展开状态均从当前画面继续移动。提前准备已确定抽到的己方卡面，修正法力特效落点和回合按钮翻转。
+- **17**　调整伤害法术、群伤与多段命中的时序。发现选中的牌从原位飞入手牌，抽牌与战场补位可以重叠。
+- 补充中英文试玩步骤、模式截图和《炉石传说》版权归属说明。GitHub 下载包可直接打开灯塔练习场，完整模式仍需另备本机资源。
+
 ## 1.8 · iOS 构建 16
 
 - 项目和 App 使用 OpenStone 名称，恢复原图标和原有模式名称。主菜单开放「竞技模式 → 地下竞技场」与「酒馆战棋」。
@@ -19,6 +26,13 @@
 ## English
 
 [Home](README.en.md) · [简体中文](CHANGELOG.md)
+
+### 1.8 · iOS builds 17–19
+
+- **19** — Arena opponents use a fixed intermediate pace. Removed both Arena speed controls and retained attack cues and the independent Battlegrounds option. Softened type outlines and highlights, updated turn labels and menus, and synchronized stat changes with buff feedback in supported cases.
+- **18** — Hands close gaps during a cast. Dragging from inspection and returning cards to a moving hand preserve their current positions. The game prepares confirmed draws early and adjusts resource targets and the turn indicator.
+- **17** — Updated direct, area and repeated hits. Discover carries the selected card into the hand. Draws can overlap board movement.
+- Added bilingual first-game instructions, mode screenshots and Hearthstone attribution. Beacon Practice runs from the repository. Full modes still require separate local inputs.
 
 ### 1.8 · iOS build 16
 

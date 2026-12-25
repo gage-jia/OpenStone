@@ -16,7 +16,7 @@
 }
 .battle .piece>*{pointer-events:none}
 .battle .piece.golden{--casting:var(--gilt)}
-.battle .piece.can{--aura:0 0 .32cqh .32cqh #eaffba,0 0 1.02cqh .69cqh #69ff16,0 0 2.2cqh 1.1cqh #2cfa1259}
+.battle .piece.can{--aura:0 0 .32cqh .32cqh #e6ffc0,0 0 1.02cqh .69cqh #98ee62d4,0 0 2.2cqh 1.1cqh #76ed5240}
 .battle .piece.selected{--aura:0 0 .7cqh .5cqh #00ccff}
 .battle .piece.target{--aura:0 0 1.5cqh .7cqh #fa5f0e99}
 .battle .unit.piece.guard:not(.target,.selected){outline:0}
@@ -102,7 +102,7 @@
 }
 .battle .heroRow .blade{background:var(--pewter)}
 .battle .heroRow .skill.can{
- box-shadow:0 0 .16cqh .32cqh #ffe8b0,0 0 .85cqh .79cqh #89ff27,0 0 2.65cqh 1.16cqh #4cff04c4,0 1cqh .34cqh #321009,inset 0 .36cqh .16cqh #fffcce,inset 0 -.36cqh .15cqh #883618
+ box-shadow:0 0 .16cqh .32cqh #ffe8b0,0 0 .85cqh .79cqh #abee6f,0 0 2.4cqh 1cqh #83ec5799,0 1cqh .34cqh #321009,inset 0 .36cqh .16cqh #fffcce,inset 0 -.36cqh .15cqh #883618
 }
 .battle .heroRow .skill>.art,.battle .heroRow .blade>.art{
  inset:12.5%;background-size:cover;background-position:center;

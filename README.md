@@ -1,51 +1,57 @@
-<p align="center"><img src="design/icon-192.png" width="96" alt="OpenStone"></p>
+<p align="center"><img src="design/icon-192.png" width="84" alt="OpenStone"></p>
 
-# OpenStone
+# OpenStone · 《炉石传说》单机版
 
-**简体中文** · [English](README.en.md)
+**简体中文** · [English](README.en.md)　｜　[安装指南](docs/install.md) · [开发指南](docs/development.md) · [更新记录](CHANGELOG.md)
 
-OpenStone 是一款离线单人卡牌游戏，支持电脑、iPhone 和 Android。
+OpenStone 是个人独立开发的**非官方《炉石传说》（Hearthstone）单机版**。在地下竞技场里选出 30 张牌，和本地电脑对手打一轮竞技场，或在酒馆战棋里招募随从、调整阵容。游戏离线运行，进度保存在本机。
 
-| 主菜单 | 可玩内容 |
+**第一次下载？** [下载项目 ZIP](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip) 并解压，双击 `practice.html` 即可试玩独立示例。**下图是有配套资源的竞技场**。GitHub 下载包不含完整卡表、卡图、字体及效果数据，练习场使用另一套规则。
+
+![OpenStone 1.8 地下竞技场对局，展开手牌并查看双方场面](docs/screenshots/arena.jpg)
+
+## 先玩一局
+
+| 你手上有的文件 | 直接打开 | 能玩到什么 |
+| --- | --- | --- |
+| 刚解压的 GitHub 项目 | [practice.html](practice.html) | 独立示例「灯塔练习场」，中英文可切换 |
+| 已构建好的完整本机目录 | `OpenStone.html` 或 `App/index.html` | 竞技模式和酒馆战棋 |
+| 项目源码和配套本机资源 | 按[本机构建步骤](docs/install.md#local)生成入口 | 用最新代码运行两个完整模式 |
+
+### 只有 GitHub 下载包
+
+1. 登录有仓库访问权限的 GitHub 账号，点上面的下载链接，或选 **Code → Download ZIP**。先解压，进入包含 `README.md` 的目录。
+2. 双击 `practice.html`，用浏览器打开。也可以双击 `index.html`，点 **直接试玩灯塔练习场**。无需装开发工具或运行服务器。
+3. 新开局点左下角的 **曙光号**，再点最左边的 **I** 航道。对面是空位，战吼打 3 点，交火再打 4 点，橙色灯塔的光能从 16 降到 9。
+
+每轮出一张牌，双方自动交火。守住青色灯塔，把橙色灯塔的光能降到 0 就赢了。右上角 **?** 查看规则，**EN** 切换语言。
+
+<details>
+<summary>查看独立示例的开局画面</summary>
+
+![灯塔练习场第一回合，左侧航道为空](docs/screenshots/practice.jpg)
+
+</details>
+
+### 已有完整本机目录
+
+双击 `OpenStone.html` 进入主菜单。若只有配套的源文件，先看[资源要求和构建方法](docs/install.md#local)。完整模式使用中文界面。
+
+| 地下竞技场 | 酒馆战棋 |
 | --- | --- |
-| 竞技模式 → 地下竞技场 | 选牌组建套牌，与电脑对战 |
-| 酒馆战棋 | 招募随从、调整站位，观看自动战斗 |
+| ![从三张传说牌中选择一个团队](docs/screenshots/draft.jpg) | ![酒馆招募阶段，商店与己方阵容](docs/screenshots/tavern.jpg) |
+| 选 **竞技模式 → 开始**，选英雄和传说团队，再选满 30 张牌。对局中拖牌上场，从随从拖向目标发动攻击。达到 12 胜或 3 负，本轮结束。 | 选 **酒馆战棋 → 开始游戏**，确认英雄。把商店随从拖到己方英雄处购买，从手牌拖到场上，排好站位后点 **开始战斗**。 |
 
-「传统对战」和「其他模式」暂未开放。
+「传统对战」与「其他模式」尚未开放。19 版固定了竞技场人机的行动节奏，移除了快速行动开关。酒馆的快速战斗仍可独立选择。
 
-## 从哪里开始
+## 更多设备与开发
 
-**本机已有完整资源**时，在项目根目录执行 `python3 scripts/prepare.py personal`，再双击本地的 [index.html](index.html) 进入主菜单。移动项目时请保留生成的页面和资源目录。详见[本机构建与测试](docs/development.md)。
+- **Android**　[下载练习场 APK 或自己构建](docs/install.md#android)。GitHub Actions 产物只包含独立示例。
+- **iPhone**　[用 Xcode 安装](docs/install.md#ios)，或将[练习场网页添加到主屏幕](docs/install.md#web)。
+- **开发者**　[项目结构与回归测试](docs/development.md) · [参与协作](CONTRIBUTING.md) · [安全反馈](SECURITY.md)
 
-**刚从 GitHub 下载**时，`index.html` 只显示入口和本机构建说明。完整游戏所用的卡图、卡表、效果数据、签名及个人安装包留在本机，不随仓库或网站发布。
+## 版权与项目关系
 
-## 独立示例 · 灯塔练习场
+《炉石传说》原作、卡牌原画、角色、美术、原始文本及相关素材的版权归 **Blizzard Entertainment, Inc.（暴雪娱乐）及相应权利人** 所有。Hearthstone 是暴雪娱乐的商标或注册商标。文档截图来自 OpenStone 本机运行画面，其中展示的原作内容仍归原权利人。
 
-解压仓库后，用浏览器直接打开 [practice.html](practice.html) 即可离线玩。练习场支持中英文，规则和存档独立。把牌拖进航道，或依次点选牌和航道。双方同时交火。如果同一航道没有敌人，你的随从就会直接攻击对方灯塔。第 10 回合起，双方灯塔每回合损失光能。
-
-有仓库访问权限的用户可在 [GitHub Actions](https://github.com/gage-jia/OpenStone/actions/workflows/check.yml) 的主分支成功运行记录中下载 `OpenStone-practice`。压缩包包含练习场的 Android 测试 APK 和离线网页。每次构建使用临时签名，跨构建覆盖安装可能失败。
-
-| 设备 | 使用方式 |
-| --- | --- |
-| 电脑 | [本地打开主菜单或练习场](docs/install.md) |
-| Android | [安装练习场 APK 或在本机构建完整版](docs/install.md#android) |
-| iPhone 独立 App | [用 Xcode 和自己的 Apple 账号签名](docs/install.md#ios) |
-| iPhone 免签体验 | [单独部署练习场网页并添加到主屏幕](docs/install.md#web) |
-
-## 开发
-
-从干净的 Git 检出目录运行。下面的检查只需要 Python 3.9 及以上版本和 Git。
-
-```sh
-python3 scripts/check.py
-python3 -m unittest discover -s tests -p 'test_*.py'
-python3 scripts/prepare.py site
-```
-
-[安装与离线使用](docs/install.md) · [开发与测试](docs/development.md) · [更新记录](CHANGELOG.md) · [参与协作](CONTRIBUTING.md) · [安全反馈](SECURITY.md)
-
-## 权利声明
-
-OpenStone 是个人非商业学习和研究项目，与 Blizzard Entertainment 没有隶属、赞助或认可关系。完整游戏所涉及的暴雪美术、卡牌内容、角色、商标等权利属于 **Blizzard Entertainment, Inc. 或相应权利人**。沿用的图标及其他第三方素材归相应权利人所有。本项目无权授予他人使用许可。
-
-项目仍在私有研究阶段，尚未选择开源许可证。原创代码的权利由相应作者保留。学习用途、免费和署名本身不能取得复制或传播许可。详见 [权利归属与发布前检查](NOTICE.md)。
+本项目仅用于个人学习与非商业研究，与暴雪娱乐无隶属、赞助或认可关系。独立编写的代码归各自作者，尚未采用开源许可证。详见[版权声明](NOTICE.md)。

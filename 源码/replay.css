@@ -18,8 +18,8 @@ body:has(main.match) #sea{background:#060712}
 #shell main.match .battle>.ic{top:0;height:7.92cqh;border:0;box-shadow:none;padding:0}
 #shell main.match .battle>.ic[data-a=pause]{right:max(var(--side,1cqh),50% - 99.3cqh);width:13.62cqh;background:url(Cards/Arena/Badge.jpg) center/100% 100%;border-radius:24%;clip-path:inset(0 4% 0 5% round 24%)}
 #shell main.match .battle>.ic[data-a=pause] svg{visibility:hidden}
-#shell main.match .battle .track{left:calc(50% - 76.36cqh);top:28%;width:6.05cqh;height:46%;gap:.52cqh;justify-content:flex-start}
-#shell main.match .battle .track .recent{width:5.33cqh;height:5.33cqh;border-radius:21%;border:.49cqh ridge #37609e;box-shadow:0 .2cqh .6cqh #0b0710,0 0 0 .28cqh #160e13;overflow:hidden}
+#shell main.match .battle .track{--record-size:5.33cqh;--record-gap:.52cqh;left:calc(50% - 76.36cqh);top:28%;width:6.05cqh;height:46%;gap:var(--record-gap);justify-content:flex-start}
+#shell main.match .battle .track .recent{width:var(--record-size);height:var(--record-size);border-radius:21%;border:.49cqh ridge #37609e;box-shadow:0 .2cqh .6cqh #0b0710,0 0 0 .28cqh #160e13;overflow:hidden}
 #shell main.match .battle .track .recent.team1{border-color:#782622}
 #shell main.match .battle .track .recent .art{border-radius:13%;background-size:cover}
 #shell main.match .battle .zone{left:calc(50% - 65.48cqh);width:129.4cqh;gap:4.05cqh;height:21.48cqh;display:flex;align-items:center;padding:0;overflow:visible;z-index:3}

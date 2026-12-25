@@ -116,6 +116,9 @@ const Pieces=(()=>{
        {opacity:0,transform:'scale(1.15)'}],{duration:370*speed,easing:'ease-out'});
      anim.onfinish=anim.oncancel=()=>glint.remove()
    }
+   pulseStats(el,prev,speed)
+ }
+ function pulseStats(el,prev,speed){
    for(const gem of el.querySelectorAll('.gem')){
      const key=gem.classList.contains('edge')?'.edge':'.ruby';
      const old=prev.querySelector('.gem'+key);
@@ -124,5 +127,5 @@ const Pieces=(()=>{
          {duration:318*speed,easing:'ease-out'})
    }
  }
- return {veil,body,describe,statsFor,settle,portrait}
+ return {veil,body,describe,statsFor,settle,pulseStats,portrait}
 })();

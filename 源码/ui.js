@@ -55,7 +55,7 @@ function heroPanel(j,player){
  return '<div class="heroPanel"><div class="fullpaint">'+(hero?artOf(hero):heroImage(j,'Full'))+'</div><div><h2>'+(hero?.name||heroData[j].name)+'</h2><div class="powerCard"><div>'+powerIcon(sk)+'</div><b>'+sk.name+' · '+sk.cost+' 费</b></div><p>'+(changed?sk.text:heroData[hj].desc).replaceAll('\n','<br>')+'</p></div></div>'
 }
 function picker(id,action,replace=false){let c=C(id);return printed(c)?b(action,face(c)+modifier(c,action.startsWith('discover:'))+'<span class="badge">'+rarity(c)+'　'+(c.jobs.includes('中立')?'中立':c.jobs.includes(run.job)?run.job:c.jobs[0])+'</span>','pickcard r'+c.rarity+(replace?' replace':''),'data-id="'+id+'" aria-label="'+c.name+'"'):plate(id,action)}
-let data={run:null,history:[],stats:{games:0,w:0,l:0,best:0,runs:0},opt:{music:true,fx:true,fast:false,motion:true}};
+let data={run:null,history:[],stats:{games:0,w:0,l:0,best:0,runs:0},opt:{music:true,fx:true,motion:true}};
 try{
  // Older installations retain their original keys until the next save.
  const saved=localStorage.getItem(key) ?? localStorage.getItem('tides.arena.37.2.2');
@@ -81,6 +81,7 @@ function arenaPulse(event){
  try{touchBridge.postMessage(event)}catch{/* Feedback is optional. */}
 }
 delete data.opt.clock;
+delete data.opt.fast;
 if(data.run?.s){delete data.run.s.clockAt;delete data.run.s.left}
 let run=data.run, view='home', panels=[], tm,aiTimer,modalScroll=0,filter={type:'全部类型',rarity:'全部稀有度'},sel=null,busy=false,swap=[];
 const win=()=>run.results.filter(x=>x===0).length,loss=()=>run.results.filter(x=>x===1).length;
@@ -225,7 +226,7 @@ function modal(){
  }
  case 'settings':case 'pause':
    title=a==='pause'?'对战暂停':'设置';
-   body=Object.entries({music:'背景音乐',fx:'游戏音效',fast:'人机快速行动',...(touchBridge?{haptics:'触感反馈'}:{})}).map(([k,v])=>b('toggle:'+k,v+'<span class="switch '+(data.opt[k]?'on':'')+'"></span>','setting','role="switch" aria-checked="'+data.opt[k]+'"')).join('');
+   body=Object.entries({music:'背景音乐',fx:'游戏音效',...(touchBridge?{haptics:'触感反馈'}:{})}).map(([k,v])=>b('toggle:'+k,v+'<span class="switch '+(data.opt[k]?'on':'')+'"></span>','setting','role="switch" aria-checked="'+data.opt[k]+'"')).join('');
    body+=b('memory','对手学习打法<span>'+(data.opt.learn?'已开启':'已关闭')+icon('arrow',15)+'</span>','setting');
    if(a==='pause')body+='<div class="choices">'+btn('home','保存并离开')+btn('surrender','本局认输','danger')+'</div>';
    else{
@@ -236,7 +237,7 @@ function modal(){
  case 'memory':
    title='竞技场对手';
    body=b('toggle:learn','学习我的打法<span class="switch '+(data.opt.learn?'on':'')+'"></span>','setting','role="switch" aria-checked="'+data.opt.learn+'"')+
-     '<p>对手会根据你在竞技场的攻击选择、场上随从数和高血量嘲讽调整战术。统计只保存在本机。</p><p>'+ArenaMemory.summary(data)+'</p>';
+     '<p>对手会根据你在竞技场的攻击选择、场上随从数和高血量嘲讽调整战术。统计只保存在本机。</p><p class="memorySummary" aria-live="polite">'+ArenaMemory.summary(data)+'</p>';
    bottom='<div class="row">'+(data.arenaMemory?btn('forget','清除打法记录','danger'):'')+btn('close','完成','primary')+'</div>';break;
  case 'forget':
    title='清除打法记录？';body='<p>对手会忘记之前观察到的打法。当前对局和战绩都会保留。</p>';
@@ -284,7 +285,18 @@ function click(a){
  switch(cmd){
  case 'close':close();break;
  case 'dismiss':panels.splice(1);close();break;
- case 'toggle':if(!['fx','music','fast','learn','haptics'].includes(val))return;data.opt[val]=!data.opt[val];options();save();modal();if(val==='haptics')arenaPulse('grab');break;
+ case 'toggle':{
+   if(!['fx','music','learn','haptics'].includes(val))return;
+   const button=layer.querySelector('[data-a="toggle:'+val+'"]');
+   if(!button)return;
+   data.opt[val]=!data.opt[val];options();save();
+   // Preserve keyboard focus and scroll position while the thumb moves.
+   button.setAttribute('aria-checked',String(data.opt[val]));
+   button.querySelector('.switch').classList.toggle('on',data.opt[val]);
+   if(val==='learn')layer.querySelector('.memorySummary').textContent=ArenaMemory.summary(data);
+   if(val==='haptics')arenaPulse('grab');
+   break;
+ }
  case 'home':if(run?.archived){run.closed=true;save()}page('home');break;
  case 'job':if(view==='jobs'&&data.offered?.includes(jobs[v]))newRun(jobs[v]);break;
  case 'pick':pick(v);break;

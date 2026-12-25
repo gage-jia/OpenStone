@@ -1,7 +1,12 @@
 /* Board-space measurements use the source's 886px high landscape frame.
    Sockets stay on the same axes under device cutouts and shorter windows. */
 :root{--replay-back:url(Cards/BoardV2/Back.jpg)}
-#shell .stageBoard{background:url(Cards/BoardV2/Table.jpg) center/100% 100% no-repeat}
+/* Paint the pool of light into the static table, below the moving pieces. */
+#shell .stageBoard{
+ background:radial-gradient(ellipse 46% 68% at 47% 47%,#ffe2a21f,transparent 68%),
+   radial-gradient(ellipse 70% 75% at 50% 48%,transparent 51%,#1e101736 100%),
+   url(Cards/BoardV2/Table.jpg) center/100% 100% no-repeat
+}
 #shell .stageBoard .furnace{left:73.4%;top:0;width:8%;height:14%;background:radial-gradient(ellipse,#ffc82b81,#ff820042 31%,transparent 68%);mix-blend-mode:screen}
 #shell .stageBoard .candle{left:67%;top:0;width:6%;height:13%;background:radial-gradient(ellipse,#ffef9aa3,transparent 62%);mix-blend-mode:screen}
 #shell .stageBoard .brass{left:52%;top:77%;width:7cqh;height:7cqh;background:radial-gradient(ellipse 5% 52%,#fff9dd,transparent),radial-gradient(ellipse 48% 6%,#fff9dd,transparent),radial-gradient(ellipse closest-side,#fff2ae99,transparent);rotate:30deg}
@@ -18,8 +23,29 @@
 #shell main.match .battle .middle .end{background-image:url(Cards/BoardV2/Control.jpg);left:calc(50% + 55.64cqh)}
 #shell main.match .battle .middle .end.wait{background-image:url(Cards/BoardV2/Foe.jpg)}
 #shell main.match .battle .middle .end.glow{background-image:url(Cards/BoardV2/Done.jpg)}
+/* Keep the outer metal socket. Typeset its small legend at display
+   resolution instead of stretching the lettering on the texture. */
+#shell main.match .battle .middle .end>span{
+ position:absolute;inset:29% 12% 29% 26%;pointer-events:none;
+ display:grid;place-items:center;white-space:nowrap;
+ font:600 2.9cqh/1 var(--kai);letter-spacing:.012em;color:#452912;
+ text-shadow:0 .15cqh .1cqh #ffecaf;
+ clip-path:polygon(0 19%,16% 8%,30% 3%,51% 0,74% 4%,88% 9%,100% 18%,100% 82%,83% 92%,70% 97%,50% 100%,25% 96%,15% 91%,0 82%);
+ background:radial-gradient(ellipse at 51% 10%,#ffdf8d,transparent 76%),linear-gradient(#c99a38,#e7b956 51%,#bb852b);
+ box-shadow:inset 0 0 .8cqh #75421895
+}
+#shell main.match .battle .middle .end.wait{pointer-events:none}
+#shell main.match .battle .middle .end.wait>span{
+ inset:29% 19% 28% 19.5%;color:#352825;text-shadow:0 .14cqh .1cqh #efe1c3;
+ background:linear-gradient(#9a8a75,#c4b69e 55%,#a5967f);box-shadow:inset 0 0 .9cqh #322521b0
+}
+#shell main.match .battle .middle .end.glow>span{
+ color:#213a1e;text-shadow:0 .12cqh .14cqh #f3ffb6;
+ background:radial-gradient(ellipse at 50% 12%,#d5f28a,transparent 70%),linear-gradient(#65a74c,#96cc60 53%,#539736);
+ box-shadow:inset 0 0 .8cqh #2e5816bd
+}
 #shell main.match .battle .h1 .nameplate{left:max(calc(var(--side,0px) + .3cqh),50% - 79.6cqh);width:29cqh}
-#shell main.match .battle .h1 .nameplate b{font-weight:600;font-size:3.54cqh;paint-order:stroke fill;-webkit-text-stroke:.67cqh #0b080e}
+#shell main.match .battle .h1 .nameplate b{font-weight:500;font-size:3.62cqh;letter-spacing:.035em;color:#fff0d2;paint-order:stroke fill;-webkit-text-stroke:.3cqh #25161c;text-shadow:0 .25cqh .42cqh #1c0d10}
 #shell main.match .battle .heroRow .hero{left:calc(50% - .53cqh);width:17.95cqh;height:20.35cqh;padding:0}
 #shell main.match .battle .h1 .hero{top:4.1%}
 #shell main.match .battle .h0 .hero{bottom:3.93%}
@@ -29,7 +55,7 @@
 #shell main.match .battle .hero:not(.target,.can):hover,#shell main.match .battle .hero:active{filter:none}
 #shell main.match .battle .hero:active{transform:translateX(-50%)}
 #shell main.match .battle .h0 .hero .life,#shell main.match .battle .h1 .hero .life{right:-21%;bottom:1%;width:8.28cqh;height:7.47cqh;color:#eee7db}
-#shell main.match .battle .hero .life.hurtLife{color:#d41b15}
+#shell main.match .battle .hero .life.hurtLife{color:#ff6653}
 #shell main.match .battle .hero .armor{left:auto;right:-21%;top:21%;font-size:5.97cqh}
 #shell main.match .battle .hero .power{left:-14%;bottom:2%}
 #shell main.match .battle .h1 .skill{top:9.43%;width:16.1cqh;height:16.1cqh}
@@ -99,14 +125,14 @@
  border-radius:31% 31% 53% 53% / 9% 9% 54% 54%;
  box-shadow:0 1.44cqh 1.73cqh .22cqh #41231261
 }
-#shell main.match .battle .piece.guard.can:not(.place):before{box-shadow:0 0 1.36cqh .65cqh #65ff37}
+#shell main.match .battle .piece.guard.can:not(.place):before{box-shadow:0 0 1.36cqh .65cqh #a2ee64ce}
 #shell main.match .battle .piece .stats .gem:before{filter:saturate(.78) brightness(.89) drop-shadow(.09cqh .21cqh .1cqh #1e0f08)}
-#shell main.match .battle .piece:not(.place)>.stats .gem{left:18.1%;top:81.8%;font-size:5.88cqh;letter-spacing:-.19cqh;-webkit-text-stroke:.68cqh #120908;text-shadow:0 .27cqh .05cqh #28140f;color:#ebe6d9}
+#shell main.match .battle .piece:not(.place)>.stats .gem{left:18.1%;top:81.8%;font-size:5.88cqh;letter-spacing:-.19cqh;-webkit-text-stroke:.50cqh #281617;text-shadow:0 .21cqh .16cqh #321909cf;color:#fff1d8}
 #shell main.match .battle .piece:not(.place)>.stats .edge:before{inset:-55% -31% -10% -46%}
 #shell main.match .battle .piece:not(.place)>.stats .ruby{left:82.6%}
 #shell main.match .battle .piece:not(.place)>.stats .ruby:before{inset:-61% -15% -11%}
-#shell main.match .battle .unit.piece.hurt>.stats .ruby{color:#d12019}
-#shell main.match .battle .piece:not(.place) .stats .gem.higher{color:#2bd220}
+#shell main.match .battle .unit.piece.hurt>.stats .ruby{color:#ff6653}
+#shell main.match .battle .piece:not(.place) .stats .gem.higher{color:#77df58}
 #shell main.match .battle .piece .emblems{
  position:absolute;bottom:-6.8%;height:21%;left:50%;translate:-50% 0;display:flex;align-items:center;z-index:5;
  filter:drop-shadow(0 .25cqh .24cqh #2416138a)
@@ -124,7 +150,7 @@
 #shell main.match .battle .piece .emblems .venom{background:radial-gradient(circle at 36% 64%,#d4f495,#4fbd28 17%,#1b5104 38%,#546c14 44%,#20320f 60%);clip-path:polygon(30% 0,70% 0,76% 15%,66% 23%,67% 35%,87% 54%,88% 76%,75% 92%,50% 98%,24% 92%,12% 76%,13% 54%,33% 35%,34% 23%,24% 15%)}
 #shell main.match .battle .piece .emblems .mute{background:linear-gradient(#d17268,#810f13);clip-path:polygon(12% 5%,50% 36%,87% 5%,99% 19%,66% 50%,99% 81%,87% 95%,50% 64%,12% 95%,0 81%,34% 50%,0 19%)}
 #shell main.match .battle .piece .emblems:has(i+i) i{zoom:.72}
-#shell main.match .battle .unit.piece .restMote{font:900 3cqh/1 Arial,sans-serif;right:6%;top:-4%;color:#51ae38;-webkit-text-stroke:.52cqh #1d451a;text-shadow:none}
+#shell main.match .battle .unit.piece .restMote{font:900 3cqh/1 Arial,sans-serif;right:6%;top:-4%;color:#86c36e;-webkit-text-stroke:.4cqh #28451f;text-shadow:none}
 #shell main.match .battle .zone .piece.shield:after{
  content:"";position:absolute;inset:-6.1% -7.7% -5.6%;border-radius:50%;z-index:2;
  background:radial-gradient(ellipse 31% 14% at 42% 13%,#ffffceb5,transparent),
@@ -270,13 +296,20 @@
 #shell main.match .battle .piece:not(.place)>.stats .gem b{font-weight:700;top:2%;font-size:.91em}
 #shell main.match .battle .piece:not(.place)>.stats .gem.twin b{font-size:.77em;letter-spacing:-.33cqh}
 #shell main.match .battle .piece:not(.place)>.stats .gem.tiny b{font-size:.62em;letter-spacing:-.41cqh}
-#shell main.match .battle .hero :is(.life,.armor,.power){font-size:6.27cqh;letter-spacing:-.35cqh}
-#shell main.match .battle .heroRow .skill .mana{font-size:5.32cqh;top:-2.15cqh}
+#shell main.match .battle .hero :is(.life,.armor,.power){font-size:6.05cqh;letter-spacing:-.21cqh}
+#shell main.match .battle .heroRow .skill .mana{font-size:5.1cqh;top:-2.15cqh}
 #shell main.match .battle .heroRow .skill:not(.spent)>.art{filter:saturate(.9) contrast(.93) blur(clamp(.53px,.074cqh,.71px))}
 #shell main.match .battle .hero :is(.life,.armor,.power),#shell main.match .battle .piece .stats .gem{
- -webkit-text-stroke:.77cqh #1a0c0b;text-shadow:0 .23cqh .1cqh #1b0908
+ -webkit-text-stroke:.54cqh #291618;text-shadow:0 .22cqh .15cqh #30160ee6
 }
 #shell main.match .battle .heroRow .tideBank .manaCount{padding-top:.22cqh}
+#shell main.match .battle .hero .life.hurtLife,
+#shell main.match .battle .unit.piece.hurt>.stats .gem.ruby{
+ -webkit-text-stroke:.59cqh #2b1011
+}
+#shell main.match .battle .heroRow :is(.skill .mana,.tideBank .manaCount,.tideBank .fraction i){
+ color:#fff8e9;paint-order:stroke fill;-webkit-text-stroke:.5cqh #191a32;text-shadow:0 .23cqh .2cqh #14112bcb
+}
 #shell main.match .battle .heroRow .skill .mana:before{filter:brightness(.82) saturate(.77)}
 
 /* Isolate frequently moved surfaces from the painted table on iPhone.
@@ -294,7 +327,7 @@
 #shell.nativeArena main.match .battle .hero .life::before,
 #shell.nativeArena main.match .battle .heroRow .skill .mana::before{filter:none}
 #shell.nativeArena main.match .battle .hand .handcard.can:not(.asleep,.golden,.conditionMet) .handStock{
- filter:drop-shadow(0 0 .62cqh #74ff26)
+ filter:drop-shadow(0 0 .62cqh #9af962df)
 }
 /* Keep the measured slot stable from aim to contact. Scaling the button
    during release makes settleBoard see a fictitious change of size. */
@@ -364,7 +397,7 @@
  --rim:#231b17 66.8%,#231b176b 68%,transparent 70%
 }
 #shell.nativeArena main.match .battle .zone .unit.piece.can:not(.place,.guard){
- --rim:#231b17 66.6%,#e4ffbf 68%,#76fa18 71%,#76fa1882 74%,#73ff1929 80%,transparent 87%
+ --rim:#231b17 66.6%,#e7ffbd 68%,#a5f76c 70%,#8ae7508c 74%,#8bdf552e 79%,transparent 86%
 }
 #shell.nativeArena main.match .battle .zone .unit.piece.selected:not(.place,.guard){
  --rim:#231b17 66.6%,#93eeff 70%,#00ccff70 73%,transparent 80%
@@ -390,4 +423,4 @@
 /* Keep the end-turn button accessible in its overlap with the last slot. */
 #shell main.match .battle .middle .end{z-index:6}
 #shell.nativeArena main.match .battle .unit.piece .stats .gem,
-#shell.nativeArena main.match .battle .unit.piece .stats .gem b{text-shadow:0 .26cqh 0 #28140f}
+#shell.nativeArena main.match .battle .unit.piece .stats .gem b{text-shadow:0 .2cqh .15cqh #351c12cc}
