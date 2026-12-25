@@ -15,6 +15,8 @@
 
 已有自己构建且来源可信的 APK 时，传到 Android 8.0 或更新的手机，在文件管理器里打开。若系统提示，可只对该来源临时允许安装，完成后关闭权限。系统策略可能限制侧载。参阅 [Android 安装说明](https://support.google.com/android/answer/9457058?hl=zh-Hans)。
 
+可从 [自动构建](https://github.com/gage-jia/OpenStone/actions/workflows/check.yml) 的主分支运行下载练习版，产物默认保留 14 天。仓库维护者可以手动重新运行。每次运行使用新的临时签名，跨构建更新可能失败。不要为覆盖安装而贸然删除有进度的应用。长期使用请在本地构建并保留同一签名。
+
 在 macOS 或 Linux 上自行构建练习版，准备 JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0。将 `JAVA_HOME`、`ANDROID_HOME` 指向本机的 JDK 和 SDK。
 
 ```sh

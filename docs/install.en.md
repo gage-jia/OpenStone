@@ -15,6 +15,8 @@ In a complete personal workspace, open `OpenStone.html` to select a mode. The sh
 
 Transfer a trusted, locally built APK to an Android 8.0+ device and open it in the file manager. If prompted, allow installation for that source only, then revoke the permission after installation. Device policies can restrict installation. See [Android installation help](https://support.google.com/android/answer/9457058?hl=en).
 
+The [main branch workflow](https://github.com/gage-jia/OpenStone/actions/workflows/check.yml) produces a practice download retained for 14 days. Maintainers can run it again. Each run uses an ephemeral key. Avoid deleting an app with saved progress to resolve an update conflict. For persistent upgrades, build locally with a stable signing identity.
+
 To build the practice APK on macOS or Linux, install JDK 17, Android SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` to your JDK and SDK paths.
 
 ```sh

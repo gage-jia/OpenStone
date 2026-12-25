@@ -8,6 +8,8 @@
 
 **下载并解压后，双击根目录的 [index.html](index.html) 即可开始。** 不用注册、联网或安装开发工具。请从下载的文件打开，GitHub 文件预览只显示源码。
 
+**直接下载练习版**　有仓库访问权限的用户可从 [GitHub Actions](https://github.com/gage-jia/OpenStone/actions/workflows/check.yml) 打开最近成功的主分支运行，在 Artifacts 区下载 `OpenStone-practice`。解压后包含 Android 测试 APK 和可离线使用的网页。测试包使用临时签名，不适合跨构建覆盖升级。
+
 ## 第一局
 
 你守护青色灯塔。看清哪条航道的敌人要进攻，从手里挑一张牌，点选后点航道，或直接拖进去。两边同时交火。对面空着时，就能打到灯塔。第 10 回合起，双方灯塔都会持续损失光能。

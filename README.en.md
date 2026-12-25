@@ -8,6 +8,8 @@ An offline, single-player card project. This repository includes **Beacon Practi
 
 **Download and extract the project, then open [index.html](index.html) in your browser.** No account, network connection or development tools are needed to play. The GitHub preview displays source code.
 
+**Download a practice build**　Repository members can open the latest successful main run in [GitHub Actions](https://github.com/gage-jia/OpenStone/actions/workflows/check.yml) and download `OpenStone-practice` from Artifacts. Extract it for an Android test APK and an offline website. Each test build uses a temporary signing identity, so it cannot update a previous build signed with a different key.
+
 ## Your first match
 
 Defend the teal beacon. Choose a lane based on the incoming attack. Tap a card and a lane, or drag the card onto the board. Opposing units attack simultaneously. An unopposed unit hits the enemy beacon. Both beacons start losing energy each round from round ten.
