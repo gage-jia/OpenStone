@@ -1,0 +1,63 @@
+/* Fit inside the printed parchment without painting over the name, tribe,
+   mana crystal, rarity gem or live stat dice. */
+.liveRules{
+ position:absolute;display:grid;place-items:center;pointer-events:none;
+ container-type:inline-size;inset:61.3% 17% 20.4%;isolation:isolate;
+ color:#25180e;text-align:center;text-shadow:none;letter-spacing:normal;
+ -webkit-text-stroke:0;line-height:1.08
+}
+.liveRules:before{
+ content:"";position:absolute;inset:0;z-index:-1;border-radius:6% / 14%;
+ background:radial-gradient(ellipse at 51% 60%,#d1bfaa 3%,#cbb9a4 48%,#b4a18e 100%);
+ -webkit-mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent);
+ mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent)
+}
+.liveRules.unitRules:before{
+ clip-path:polygon(0 0,100% 0,100% 72%,94% 78%,89% 92%,87% 100%,15% 100%,11% 90%,7% 84%,0 80%)
+}
+.liveRules.spellRules{inset:62.4% 20.1% 20.3%}
+.liveRules.spellRules:before{
+ background:radial-gradient(ellipse at 50% 56%,#d9c6ae,#c9b6a1 72%,#b6a38f)
+}
+.liveRules.emptySheet:before{display:none}
+.liveRules>span{
+ display:block;position:relative;width:100%;font:500 7cqw/1.08 "PingFang SC","Microsoft YaHei",sans-serif;
+ text-shadow:none;color:inherit;-webkit-text-stroke:0;white-space:nowrap
+}
+.liveRules>span>span{display:block}
+.liveRules strong{font-weight:800}
+.liveRules .ruleProgress{color:#342817;font-style:italic;font-weight:600;font-size:93%}
+#shell .handRead.hasPowers{
+ display:flex;align-items:center;justify-content:center;gap:.45cqh;
+ background:radial-gradient(closest-side,#150c0540,#12090023 72%,transparent)
+}
+#shell .handRead.hasPowers>.readCard{
+ flex:none;position:relative;inset:auto;translate:none;
+ width:min(59cqh,37cqw);height:auto;aspect-ratio:256/388
+}
+.powerGrid{
+ width:min(97cqh,60cqw);container-type:inline-size;display:grid;grid-template-columns:1fr 1fr;
+ gap:.94cqh;filter:drop-shadow(0 .55cqh .42cqh #140d06da)
+}
+.powerGrid>div{min-width:0;display:flex;flex-direction:column;gap:.95cqw}
+.powerTile{
+ position:relative;isolation:isolate;padding:2.25cqw 2.48cqw 2.45cqw;
+ font:400 3.85cqw/1.25 "PingFang SC","Microsoft YaHei",sans-serif;color:#fffaf0;
+ background:linear-gradient(145deg,#453e33 0%,#f4edde 7%,#bdb9ae 18%,#d4d1c8 31%,#665e51 33%,#ebe6db 34%,#8c897e 55%,#deddd8 65%,#777165 77%,#c7c4bc 93%,#645947);
+ clip-path:polygon(1.28cqw 0,calc(100% - 1.28cqw) 0,100% 1.28cqw,100% calc(100% - 1.3cqw),calc(100% - 1.3cqw) 100%,1.28cqw 100%,0 calc(100% - 1.28cqw),0 1.28cqw);
+ text-shadow:0 .18cqw .18cqw #150e08;letter-spacing:normal;text-align:left
+}
+.powerTile:before{
+ content:"";position:absolute;z-index:-1;inset:1cqw;border-radius:.85cqw;
+ background:radial-gradient(ellipse at 43% 44%,#524f4b 2%,#423f3b 68%,#34302c);
+ box-shadow:inset 0 .68cqw 1.25cqw .34cqw #1b1612,0 0 .34cqw .25cqw #28241f
+}
+.powerTile>div{display:flex;align-items:center;justify-content:space-between;gap:.5cqw;margin-bottom:.14cqw}
+.powerTile strong{
+ color:#fffaf3;font:900 4.05cqw/1.17 var(--kai);paint-order:stroke fill;
+ -webkit-text-stroke:.48cqw #090704;text-shadow:0 .27cqw .03cqw #0c0905
+}
+.powerTile small{font:700 2.55cqw/1.2 "PingFang SC",sans-serif;white-space:nowrap;color:#f8de9c}
+.powerTile p{color:inherit;margin:0;font:inherit;overflow-wrap:anywhere}
+.powerTile.spent{filter:grayscale(.85) brightness(.79)}
+.powerTile.spent small,.powerTile.noTarget small{color:#eee8d5}

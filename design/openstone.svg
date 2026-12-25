@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>OpenStone</title>
+  <defs>
+    <radialGradient id="sky" cx=".46" cy=".37" r=".69"><stop stop-color="#155264"/><stop offset=".63" stop-color="#0a2336"/><stop offset="1" stop-color="#060f20"/></radialGradient>
+    <linearGradient id="water" x2=".3" y2="1"><stop stop-color="#76ffe8"/><stop offset=".64" stop-color="#0ad1c4"/><stop offset="1" stop-color="#1683b6"/></linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2=".48" y2="1"><stop stop-color="#fffbd1"/><stop offset=".6" stop-color="#ffcd75"/><stop offset="1" stop-color="#f2753f"/></linearGradient>
+    <linearGradient id="shade" x1="0" y1="1" x2=".3" y2=".1"><stop stop-color="#23629a"/><stop offset="1" stop-color="#00a4b0"/></linearGradient>
+    <path id="spark" d="M0 -39 Q5 -5 33 0 Q5 4 0 39 Q-5 4 -33 0 Q-5 -5 0 -39Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1024V1024H0Z"/>
+  <g fill="none" stroke="#c8fdfc" opacity=".21">
+    <circle cx="512" cy="522" r="412" stroke-width="3" stroke-dasharray="2 20"/>
+    <circle cx="512" cy="522" r="390" stroke-width="1.7"/>
+  </g>
+  <path fill="#061024" d="M512 118 864 320V736L512 935 160 736V320Z"/>
+  <path fill="url(#water)" d="M512 130 846 320 684 414 512 315 340 414 178 320Z"/>
+  <path fill="#ddfff6" d="M178 320 512 130 408 253Z"/>
+  <path fill="#24b5bf" d="M408 253 512 315 340 414Z"/>
+  <path fill="#5ff2de" d="M408 253 648 251 512 315Z"/>
+  <path fill="#1791aa" d="M648 251 684 414 512 315Z"/>
+  <path fill="url(#water)" d="M164 344 327 438V625L498 725V914L164 722Z"/>
+  <path fill="#1a659b" d="M164 722 327 625 498 914Z"/>
+  <path fill="#52e1df" d="M164 344 327 625 164 722Z"/>
+  <path fill="#adfff1" d="M164 344 231 520 164 722Z"/>
+  <path fill="url(#shade)" d="M526 725 697 625V438L860 344V722L526 914Z"/>
+  <path fill="#19becc" d="M697 625 860 722 526 725Z"/>
+  <path fill="#0a749a" d="M860 344 860 722 785 539Z"/>
+  <path fill="#3ce1d6" d="M697 438 860 344 697 625Z"/>
+  <path fill="url(#sun)" d="M512 331 553 471 651 525 553 577 512 695 471 577 373 525 471 471Z"/>
+  <path fill="#fff8cd" d="M512 331V524L373 525 471 471Z"/>
+  <path fill="#ef964b" d="M512 525H651L553 577 512 695Z"/>
+  <g fill="#fff5c6"><use href="#spark" x="198" y="200"/><use href="#spark" x="843" y="808"/><circle cx="783" cy="185" r="9"/><circle cx="248" cy="849" r="7"/></g>
+</svg>

@@ -1,0 +1,21 @@
+#shell main.match .battle .h1 button.pile{touch-action:none}
+#shell main.match .battle .h1 .pile[data-pile-hold]{overflow:visible;z-index:10;filter:none;transform:none}
+.pilePeek{
+ position:absolute;right:calc(100% + 2.7cqh);bottom:62%;pointer-events:none;
+ display:grid;justify-items:center;gap:.9cqh;padding:1.55cqh 3.3cqh 1.35cqh;
+ color:#fff4df;white-space:nowrap;font:600 3.2cqh/1 "PingFang SC","Microsoft YaHei",sans-serif;
+ background:linear-gradient(145deg,#45362b,#211b1a 85%);border:.43cqh solid #d1ae73;border-radius:1.4cqh;
+ box-shadow:inset 0 0 0 .35cqh #342014,0 0 0 .38cqh #241406,0 .63cqh 1.45cqh #1309138a;
+ text-shadow:0 .25cqh .22cqh #0c0703;transform-origin:100% 74%
+}
+.pilePeek::after{
+ content:"";position:absolute;left:100%;top:70%;width:2.2cqh;aspect-ratio:1;
+ transform:translate(-42%,-50%) rotate(45deg);background:#211b1a;
+ border-top:.43cqh solid #d1ae73;border-right:.43cqh solid #d1ae73
+}
+.pilePeek strong{font:700 3.72cqh/1 var(--kai);color:#ffe4ab}
+.pilePeek b{font:700 4.43cqh/1 Georgia,serif;color:#ffc660}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) .pilePeek{animation:pileAppear .12s cubic-bezier(.19,.74,.22,1) backwards}
+}
+@keyframes pileAppear{from{opacity:.32;transform:scale(.91)}}

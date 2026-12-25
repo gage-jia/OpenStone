@@ -1,0 +1,22 @@
+/* The two frame textures share the dimensions of the supplied landscape
+   captures. The icon is beneath the hollow medallion, never a second badge. */
+.powerRead{position:absolute;pointer-events:none;container-type:inline-size;z-index:142;left:calc(50% - 34.61cqh);top:27.82cqh;width:46.82cqh;height:67.18cqh;isolation:isolate;color:white;transform-origin:85% 82%;text-align:center}
+.powerRead.foe{left:calc(50% - 34.27cqh);top:0;height:67cqh;transform-origin:85% 24%}
+.powerRead .prFrame{position:absolute;inset:0;background:url(Cards/BoardV2/PowerBlue.webp) center/100% 100% no-repeat;filter:drop-shadow(.15cqw .62cqw .52cqw #20120f7a)}
+.powerRead.foe .prFrame{background-image:url(Cards/BoardV2/PowerRed.webp)}
+.powerRead .prIcon{position:absolute;left:28%;top:13.25%;width:44%;aspect-ratio:1;overflow:hidden;border-radius:50%;background:#34291b}
+.powerRead.foe .prIcon{width:43%;left:28.5%;top:11.45%}
+.powerRead .prIcon .art{background-size:cover;background-position:center;border-radius:50%}
+.powerRead .prTitle,.powerRead .prCost{display:block;position:absolute;width:100%;left:0;top:51%;transform:translateY(-50%);font:600 6.9cqw/1 "Kaiti SC","STKaiti","PingFang SC",serif;paint-order:stroke fill;-webkit-text-stroke:1.4cqw #0a0605;text-shadow:0 .55cqw .2cqw #090501;letter-spacing:.22cqw}
+.powerRead.foe .prTitle{top:48.85%}
+.powerRead .prCost{top:9.7%;transform:translateY(-52%) scaleY(1.18);font:900 17.8cqw/1 Georgia,"Times New Roman",serif;-webkit-text-stroke:1.52cqw #06060a;letter-spacing:0}
+.powerRead.foe .prCost{top:6.5%}
+.powerRead .prRules{position:absolute;left:19.5%;width:61%;height:20.5%;top:65.45%;display:flex;align-items:center;justify-content:center;font:500 7.5cqw/1.13 "PingFang SC","Microsoft YaHei",sans-serif;color:#0d0906;letter-spacing:0}
+.powerRead.foe .prRules{top:62.85%}
+.powerRead .prRules>div{width:100%;flex:none;line-break:strict}
+.powerRead .prRules b,.powerRead .prRules span{display:block;white-space:pre-line;text-wrap:balance}
+.powerRead .prRules b{font-weight:800}
+@media (prefers-reduced-motion:no-preference){
+ #shell:not(.still) .powerRead{animation:prAppear .115s cubic-bezier(.14,.78,.25,1) backwards}
+}
+@keyframes prAppear{from{transform:scale(.9);opacity:.36}}

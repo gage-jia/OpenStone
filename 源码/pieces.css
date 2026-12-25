@@ -1,0 +1,202 @@
+/* The playing surface is viewed obliquely. Keep all offsets within the hit slots.
+   Raised casting, dark undercut, inner lip, picture, lens, and finally the counters. */
+.battle {
+ --pewter:conic-gradient(from -24deg,#604f40,#c6bca3 5%,#fffce0 8%,#897d6a 13%,#443738 20%,#bea983 26%,#625048 32%,#aba68e 38%,#4a403b 44%,#211a1d 49%,#826e60 56%,#cdc5a9 60%,#7a685b 67%,#443638 72%,#b49e81 81%,#fffad2 86%,#a39681 92%,#443737 97%,#604f40);
+ --gilt:conic-gradient(from 22deg,#7b3f0e,#ffe692 8%,#b57628 13%,#693711 24%,#e79b30 32%,#fff4a7 35%,#9a541e 42%,#59310c 48%,#f9c963 56%,#ba7425 63%,#fce38c 68%,#783907 71%,#ffa235 80%,#fff6b4 85%,#d5943f 92%,#7b3f0e);
+ --edge-light:0 -.09cqh .15cqh #ffebbe,0 .12cqh .13cqh #221416;
+}
+.battle .unit.piece{
+ --casting:var(--pewter);
+ --aura:0 0 0 transparent;
+ --weight:0 .32cqh .08cqh #5d4d45,0 .59cqh .11cqh #382421,0 .78cqh .22cqh #1c1112ab,
+   .3cqh 1.1cqh .7cqh #2710099e,.56cqh 1.55cqh 1.72cqh #270f0980;
+ transform-origin:center;isolation:isolate;overflow:visible;
+ border-radius:50%;border:.34cqh solid #291c19;background:var(--casting);
+ box-shadow:var(--edge-light),var(--aura),var(--weight);
+}
+.battle .piece>*{pointer-events:none}
+.battle .piece.golden{--casting:var(--gilt)}
+.battle .piece.can{--aura:0 0 .32cqh .32cqh #eaffba,0 0 1.02cqh .69cqh #69ff16,0 0 2.2cqh 1.1cqh #2cfa1259}
+.battle .piece.selected{--aura:0 0 .7cqh .5cqh #00ccff}
+.battle .piece.target{--aura:0 0 1.5cqh .7cqh #fa5f0e99}
+.battle .unit.piece.guard:not(.target,.selected){outline:0}
+.battle .piece .buckler{
+ position:absolute;inset:-6% -12% -5%;z-index:-2;
+ background:var(--metal-guard) center/100% 100% no-repeat;
+ filter:drop-shadow(.3cqh .65cqh .4cqh #1a0d09b0)
+}
+.battle .piece.can .buckler{filter:drop-shadow(0 0 .55cqh #98ff35) drop-shadow(0 0 .78cqh #3bff00)}
+.battle .piece.guard:before{
+ content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+ background:var(--casting);box-shadow:0 0 .25cqh .25cqh #2b2122
+}
+.battle .unit.piece>.art{
+ inset:4.3% 5.1% 4.7%;border-radius:inherit;
+ box-shadow:0 0 .08cqh .23cqh #2b211b,0 .21cqh .12cqh .24cqh #fff4ce99,inset .2cqh .48cqh .68cqh #170b08bb,inset -.1cqh -.8cqh 1.1cqh #16091678;
+}
+.battle .unit.piece>.art.source{background-size:cover;background-position:50% 32%}
+.battle .piece .lens{
+ position:absolute;inset:.35%;border-radius:50%;
+ background:radial-gradient(ellipse 40% 13% at 38% 8%,#fffbd751,transparent 83%),
+   radial-gradient(ellipse at 49% 41%,transparent 51%,#190b1a22 68%,#0e030760 74%,transparent 76%),
+   linear-gradient(126deg,#fff9cd31 8%,transparent 35%,transparent 71%,#fff6e634);
+ box-shadow:inset .12cqh .26cqh .15cqh #fff9dfaa,inset -.16cqh -.28cqh .22cqh #12060799
+}
+.battle .piece .lens:before{content:"";position:absolute;border-radius:50%;width:82%;height:79%;top:7%;left:9%;border-top:.42cqh solid #ffffed77;transform:rotate(-34deg)}
+.battle .piece.ice:not(.target){outline-color:transparent;filter:none}
+.battle .piece.ice .lens{background:linear-gradient(146deg,#d5ffffbf,transparent 50%,#74f7ffcc);box-shadow:0 0 .8cqh .46cqh #90ffff,inset 0 0 2.1cqh .7cqh #97fbfe}
+.battle .unit.piece.shield:after{
+ inset:-5% -7% -6%;z-index:1;pointer-events:none;
+ background:radial-gradient(ellipse 26% 13% at 28% 15%,#fffedd9c,transparent),
+   radial-gradient(ellipse at 50% 50%,#ffe74c0a 48%,#ffe75b4d 62%,#fcf66491 68%,#fffddd44);
+ border:.39cqh solid #fffac3;
+ box-shadow:0 0 .96cqh .35cqh #ffc945,inset 0 0 .8cqh .33cqh #ffdc42,inset 0 0 2.3cqh #fff7a0
+}
+.battle .unit.piece.place{
+ background:linear-gradient(#342326,#6e513b,#302024);border-radius:50% 50% 9% 9% / 27% 27% 8% 8%;
+ border-color:#2e2221
+}
+.battle .unit.piece.place>.art{inset:9% 8% 11%;border-radius:50% 50% 3% 3% / 28% 28% 5% 5%;background-size:cover}
+.battle .stonePortal,.battle .portcullis{position:absolute;inset:-2%;background:var(--metal-portal) center/100% 100% no-repeat}
+.battle .portcullis{inset:0;background-image:var(--metal-gate);border-radius:inherit;overflow:hidden;display:grid;place-items:center;color:#ffe6a9;font:900 4cqh/1 Georgia;text-shadow:var(--ink)}
+.battle .unit.piece .placeMark{top:15%;font-size:2.8cqh}
+.battle .unit.piece .stats,.battle .heroRow .blade .stats{bottom:1%;left:-3%;right:-3%;z-index:3}
+.battle .unit.piece .stats .gem,.battle .heroRow .blade .stats .gem{
+ width:39%;height:auto;aspect-ratio:1;box-shadow:none;background:none;border:0;
+ font:900 min(5.64cqh,2.83cqw)/1 Georgia,"Times New Roman",serif;
+ letter-spacing:-.18cqh;paint-order:stroke fill;-webkit-text-stroke:.91cqh #100909;
+ text-shadow:0 .39cqh .14cqh #180e0e,0 .15cqh 0 #210f08;
+ color:#fffef5;display:grid;place-items:center;isolation:isolate;
+}
+.battle .stats .gem:before,.battle .hero .life:before,.battle .hero .power:before,.battle .hero .armor:before{
+ content:"";position:absolute;inset:-46% -5% -6%;z-index:-1;
+ background:var(--metal-ruby) center bottom/100% 100% no-repeat;
+ filter:drop-shadow(.18cqh .32cqh .18cqh #1c070bab)
+}
+.battle .stats .gem.edge:before,.battle .hero .power:before{inset:-40% -19% -18% -30%;background-image:var(--metal-edge)}
+.battle .stats .gem.wearGem:before,.battle .hero .armor:before{inset:-18% -8% -9%;background-image:var(--metal-wear)}
+.battle .stats .gem b{font-weight:900;position:relative;top:-2%}
+.battle .piece .stats .gem.twin b,.battle .blade .stats .gem.twin b{font-size:.85em;letter-spacing:-.32cqh;transform:scaleX(.92)}
+.battle .piece .stats .gem.tiny b,.battle .blade .stats .gem.tiny b{font-size:.64em;letter-spacing:-.26cqh;transform:scaleX(.86)}
+.battle .unit.piece.hurt .stats .ruby{color:#ff4c3e}
+.battle .unit.piece .stats .gem.higher,.battle .blade .stats .gem.higher{color:#82ff53}
+
+/* A single set of materials from the opening deal through the last draw. */
+.battle .backs i,.battle .heroRow .pile,#shell .mv-back,#shell .opBack{
+ background:var(--metal-back) center/100% 100% no-repeat;
+ border:0;box-shadow:0 .55cqh .87cqh #10050acf;border-radius:8%
+}
+.battle .backs i:after,#shell .mv-back:after,.battle .backs i svg,.battle .heroRow .pile svg,#shell .opBack svg,#shell .mv-back svg{display:none}
+.battle .heroRow .pile{
+ --leaves:repeating-linear-gradient(to right,#593643,#dbc0a1 .18cqh,#905d46 .41cqh,#402835 .54cqh);
+ right:14.6%;width:4.45%;height:17.6%;isolation:isolate;
+ box-shadow:.53cqh -.11cqh .08cqh #b97953,.92cqh -.12cqh .12cqh #392315,1.7cqh 0 0 #bd8964,2.1cqh .35cqh .25cqh #34191d,2.6cqh 1cqh 1.4cqh #130b13b3
+}
+.battle .heroRow .pile:after{content:"";position:absolute;inset:2% -17% 2% 98%;border-radius:0 .7cqh .7cqh 0;background:var(--leaves);z-index:-1}
+.battle .heroRow .pile i{position:relative;color:#fff4d5;paint-order:stroke fill;-webkit-text-stroke:.9cqh #1f0e0b;background:#28151ba1;border-radius:50%;padding:.5cqh}
+.battle .h1 .pile{top:22%}
+.battle .h0 .pile{bottom:23%}
+.battle .heroRow .skill,.battle .heroRow .blade{
+ border:none;background:var(--gilt);isolation:isolate;
+ box-shadow:0 0 0 .35cqh #382219,0 .62cqh .12cqh .38cqh #5e3823,0 1.32cqh 1.15cqh .38cqh #1809079e,inset 0 .25cqh .16cqh #fff5d4,inset 0 -.3cqh .12cqh #43200b
+}
+.battle .heroRow .blade{background:var(--pewter)}
+.battle .heroRow .skill.can{
+ box-shadow:0 0 .16cqh .32cqh #ffe8b0,0 0 .85cqh .79cqh #89ff27,0 0 2.65cqh 1.16cqh #4cff04c4,0 1cqh .34cqh #321009,inset 0 .36cqh .16cqh #fffcce,inset 0 -.36cqh .15cqh #883618
+}
+.battle .heroRow .skill>.art,.battle .heroRow .blade>.art{
+ inset:12.5%;background-size:cover;background-position:center;
+ box-shadow:0 0 0 .18cqh #341617,0 .08cqh .1cqh .47cqh #fae1a7,inset .1cqh .7cqh 1.3cqh #170904c4
+}
+.battle .heroRow .skill:before,.battle .heroRow .blade:before{
+ content:"";position:absolute;inset:3%;border-radius:50%;background:repeating-conic-gradient(from 16deg,#553213 0deg,#fcf8e8 1.7deg,transparent 3.2deg 45deg);opacity:.54
+}
+.battle .hero .arch{background:var(--pewter);padding:.87cqh;box-shadow:inset 0 .29cqh .12cqh #fdf2d5,0 0 0 .39cqh #28151a,0 .67cqh .16cqh .15cqh #4e3932,.3cqh 1.08cqh 1.8cqh #170b0c}
+.battle .hero .arch>div{box-shadow:0 0 .08cqh .31cqh #f9d891,inset 0 0 1.6cqh #160913}
+.battle .hero .arch>div:after{box-shadow:inset .2cqh .7cqh 2.1cqh #160714e6}
+.battle .hero .life,.battle .hero .power,.battle .hero .armor{
+ border:0;background:none;isolation:isolate;letter-spacing:-.38cqh;paint-order:stroke fill;-webkit-text-stroke:1cqh #14090c;text-shadow:0 .35cqh .18cqh #1e0303;position:absolute
+}
+.battle .hero .life{right:-12%;bottom:1%;font-size:6.9cqh}
+.battle .hero .armor{top:24%;left:-17%}
+.battle .hero .power{left:-13%}
+.battle .hero .hurtLife{color:#ff4034}
+.battle .skill .mana,.battle .manaCount{background:none;box-shadow:none;text-shadow:0 .3cqh .14cqh #0b081a;isolation:isolate;-webkit-text-stroke:.91cqh #090612;letter-spacing:-.27cqh;border:none}
+.battle .skill .mana:before,.battle .manaCount:before{content:"";position:absolute;inset:-.95cqh;z-index:-1;clip-path:none;box-shadow:none;background:var(--metal-mana) center/contain no-repeat;filter:drop-shadow(0 .4cqh .25cqh #211122a1)}
+.battle .manaCount:before{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:11cqh;height:11cqh}
+.battle .h0 .manaCount{bottom:19%;right:18.6%}
+.battle .h1 .manaCount{left:18.3%;top:20%}
+.battle .middle .end{
+ color:#3b200a;text-shadow:0 .23cqh .14cqh #fff0aa;
+ background:linear-gradient(#ffeb8a,#e9b448 30%,#f0ae32 68%,#b36913) padding-box,var(--pewter) border-box;
+ border:1.13cqh solid transparent;border-radius:38% / 30%;outline:.38cqh solid #2c1817;
+ box-shadow:inset 0 0 .1cqh .43cqh #75441c,inset 0 .84cqh .33cqh #fff7a4,inset 0 -.82cqh .34cqh #995421,0 .61cqh .17cqh #45302a,.2cqh 1cqh 1.34cqh #10070bd6;
+ width:9.4%;right:14.8%;height:10.3%;font-size:min(3.64cqh,1.93cqw)
+}
+.battle .middle .end.wait{filter:grayscale(.88);color:#312619}
+.battle .middle .end.glow{filter:drop-shadow(0 0 1.5cqh #ffed75)}
+.battle .h1 .nameplate,.battle .h0 .nameplate{background:linear-gradient(88deg,transparent,#100a0ec7 13%,#120b0ebd 70%,transparent);padding:.8cqh 4cqh}
+.battle .h1 .nameplate{left:12.6%}
+.battle .h0 .nameplate{left:5%}
+.battle>.ic{border:.58cqh solid transparent;background:linear-gradient(#50423b,#261c18) padding-box,var(--pewter) border-box;box-shadow:inset 0 0 0 .4cqh #28191b,0 .38cqh .1cqh #1c0a0e,0 .8cqh .96cqh #1d0a0fc4}
+.battle>.ic svg{filter:drop-shadow(0 .48cqh .22cqh #160b0a)}
+@media(max-aspect-ratio:1.8){
+ .battle .unit.piece .stats .gem,.battle .heroRow .blade .stats .gem{font-size:min(4.76cqh,2.55cqw)}
+ .battle .middle .end{right:13.7%;width:10.1%}
+ .battle .hero .life{font-size:5.7cqh}
+ .battle .skill .mana,.battle .manaCount{font-size:4.9cqh}
+ .battle .h0 .manaCount{bottom:21%}
+}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) .battle .unit.piece.can .lens:after{
+   content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(120deg,transparent 27%,#fff8cd3d 38%,transparent 51%);opacity:0;
+   animation:etchedLight 5.8s ease-in-out infinite;pointer-events:none
+ }
+ #shell:not(.still) .battle .unit.piece.can:nth-child(even) .lens:after{animation-delay:-2.7s}
+ @keyframes etchedLight{0%,53%,91%,100%{opacity:0}70%{opacity:.68}}
+}
+
+.battle .piece .gildFlash{position:absolute;inset:-4%;border-radius:50%;pointer-events:none;border:.55cqh solid #fff6bf;box-shadow:inset 0 0 1.8cqh .7cqh #ffb41c,0 0 1.6cqh #ffe767}
+/* Match the physical counters on the two tavern rows, retaining their
+   existing shop prices, rarity glints, lock state, and larger numbers. */
+.tavern .bgRow .bgPiece:not(.bgSpell,.bgGolden)>.bgBody{
+ background:conic-gradient(#726854,#fff1c5 9%,#473b33 25%,#a99d8a 34%,#3b3535 46%,#957a62 56%,#4b4146 68%,#e3d6b9 89%,#726854);
+ box-shadow:0 0 0 .26cqh #231817,inset 0 .32cqh .26cqh #ffebc6a3,0 .47cqh .1cqh #403437,.35cqh 1.1cqh 1.45cqh #270f0bb5
+}
+.tavern .bgRow .bgTaunt:not(.bgSpell)>.bgBody{border-radius:50%;outline:none}
+.tavern .bgRow .bgTaunt:not(.bgSpell):after{content:"";position:absolute;inset:-4% -10%;z-index:-1;background:var(--metal-guard) center/100% 100% no-repeat;pointer-events:none}
+.tavern .bgRow .bgPiece:not(.bgSpell) .bgArt{inset:5% 6%;box-shadow:0 0 .1cqh .22cqh #281712,inset .17cqh .68cqh 1.25cqh #13081abc}
+.tavern .bgRow .bgPiece .bgN{
+ background:none;border:none;box-shadow:none;bottom:1%;font-size:min(5cqh,2.45cqw);paint-order:stroke fill;-webkit-text-stroke:.82cqh #120705;isolation:isolate;
+ text-shadow:0 .37cqh .18cqh #110817;min-width:40%;height:31%
+}
+.tavern .bgRow .bgPiece .bgN:before{content:"";position:absolute;z-index:-1;inset:-38% -20% -15% -26%;background:var(--metal-edge) center/contain no-repeat}
+.tavern .bgRow .bgPiece .bgLife:before{inset:-46% -9% -5%;background-image:var(--metal-ruby)}
+.tavern .bgRow .bgPiece .bgAttack{left:-2%}
+.tavern .bgRow .bgPiece .bgLife{right:-2%}
+.tavern .bgRow .bgPiece .bgWide{font-size:min(3.52cqh,1.68cqw);letter-spacing:-.29cqh}
+.tavern .bgRow .bgPiece .bgHuge{font-size:min(2.92cqh,1.42cqw);letter-spacing:-.27cqh}
+
+/* Generated cards use the illustrated token instead of a printed face. */
+.battle .bottomhand .hand .handcard.tokenhand>.art{
+ background-size:cover;background-position:center;border:.64cqh solid #80634e;
+ box-shadow:0 0 0 .24cqh #1f1310,0 .57cqh 1.27cqh #180707bf,inset 0 .42cqh .62cqh #270e0dde;
+ border-radius:11% 11% 6% 6%
+}
+.battle .bottomhand .hand .handcard.tokenhand.can>.art{
+ box-shadow:0 0 .36cqh .34cqh #a5fc59,0 0 1.2cqh .43cqh #63ef248c,inset 0 .4cqh .68cqh #1d1115bf
+}
+.battle .bottomhand .hand .handcard.tokenhand>b{
+ color:#fff3cd;border-radius:.65cqh;background:linear-gradient(#a88858,#49302a 22%,#291c1a 75%,#b18a58);text-shadow:var(--ink)
+}
+.battle .bottomhand:not(.fanOpen) .hand .handcard.tokenhand>.art{top:2.8cqh;height:19.3cqh}
+.battle .bottomhand:not(.fanOpen) .hand .handcard.tokenhand>b{bottom:24%;font-size:min(2.44cqh,1.31cqw);padding:.6cqh .42cqh}
+.battle .bottomhand .hand .handcard.tokenhand .mana{
+ border:0;background:var(--metal-mana) center/100% 100% no-repeat;box-shadow:none;paint-order:stroke fill;-webkit-text-stroke:.5cqh #12112c;color:white
+}
+.battle .bottomhand .hand .handcard.tokenhand .stats i{border:0;box-shadow:none;paint-order:stroke fill;-webkit-text-stroke:.61cqh #100c0c;color:white;text-shadow:0 .25cqh #1c0d0a;font-weight:900;line-height:1}
+.battle .bottomhand .hand .handcard.tokenhand .stats i:first-child{background:var(--metal-edge) center/contain no-repeat}
+.battle .bottomhand .hand .handcard.tokenhand .stats i+i{background:var(--metal-ruby) center/contain no-repeat}
+.battle .bottomhand .hand .handcard.tokenhand .stats.wear i+i{background-image:var(--metal-wear)}
+.battle .heroRow .skill.spent:before{inset:12%;opacity:1;background:radial-gradient(ellipse at 34% 20%,#635f5b,#292832 68%)}
+.battle .heroRow .skill.spent:after{inset:24%}

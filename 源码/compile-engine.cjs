@@ -1,0 +1,17 @@
+// Use the same season registry and rule modules in the browser, worker and offline tests.
+const fs=require('node:fs'),read=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
+function source(){
+ const current=JSON.parse(read('catalog.json')),old=JSON.parse(read('compat.json'));
+ let n=1760;
+ for(const [code,c] of Object.entries(old)){
+   if(current[code])continue;
+   // Previous definitions are private effect dependencies and fixed training scenarios.
+   // Never expose them as pack contents, random discoveries or book entries.
+   if(n===2000)n=4186;
+   current[code]={...c,number:n++,legacy:true}
+ }
+ for(const c of Object.values(current))for(const k of ['flavor','artist','howToEarn','howToEarnGolden','dbfId','collectionText'])delete c[k];
+ const rules=['jobsA.js','jobsB.js','quests.js','exp-units.js','exp-casts.js','exp-features.js','exp-assembly.js','exp-highlight.js'].map(read).join('\n');
+ return require('./model/embed.cjs')+'\n'+read('engine.js').replace('/*CATALOG*/',()=>JSON.stringify(current)).replace('/*DRAFTDATA*/',()=>read('draftdata.json')).replace('/*JOBS*/',()=>rules).replace('/*TOKEN_FACES*/',()=>read('exp-token-faces.js'))
+}
+module.exports=source;

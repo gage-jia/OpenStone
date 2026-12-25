@@ -1,0 +1,28 @@
+/* The carved plates are part of the painted background. Match their centres
+   in normalised coordinates so labels and hit areas move as a single unit. */
+main.home{padding:0;background:var(--lobby) center / 100% 100% no-repeat;display:block}
+.lobbyTab,.lobbyGear{position:absolute}
+.lobbyTab{font:500 4.95cqh/1 var(--kai);letter-spacing:.10em;color:#43291a;text-shadow:0 .18cqh .14cqh #fff2eb;left:34.1%;width:31.8%;height:12.9%;border-radius:3cqh;isolation:isolate}
+.lobbyTab span{padding-left:.1em;pointer-events:none;transform:scaleX(1.05)}
+.lobbyTab:disabled{opacity:1;cursor:default;color:#483120;-webkit-text-fill-color:#483120}
+.tab1,.tab4{left:36.5%;width:27%}
+.tab1{top:24.6%}.tab2{top:38.25%}.tab3{top:52.3%}.tab4{top:66.5%}
+.tab3 span{font-weight:600}
+.tab3:before{content:"";position:absolute;inset:11% 3.6% 13%;clip-path:polygon(0 0,100% 0,95% 100%,5% 100%);background:radial-gradient(ellipse,#ffedb6b3,transparent 78%);opacity:.25;transition:opacity .13s;z-index:-1}
+.tab3:is(:hover,:focus-visible,:active):before{opacity:1}
+.lobbyTab:active:not(:disabled){transform:none;filter:none}
+.tab3:active span{transform:translateY(.3cqh) scale(.98)}
+.lobbyGear{top:0;right:max(4.5%,var(--side));width:max(11.4cqh,44px);height:max(10cqh,44px);align-items:flex-start;justify-content:center;padding-top:.8cqh;filter:drop-shadow(0 .4cqh .45cqh #0d0711)}
+.lobbyGear span{position:relative;width:100%;height:7.8cqh;display:grid;place-items:center;border:.67cqh ridge #96877b;background:linear-gradient(#382c2c,#171114 26%,#2b2122 69%,#1c191d);box-shadow:inset 0 0 .7cqh #000,0 0 0 .45cqh #120f13;border-radius:21% / 50%}
+.lobbyGear svg{width:5.9cqh;height:5.9cqh;stroke:#372824;fill:#beb3a1;stroke-width:1.1;filter:drop-shadow(0 -.22cqh .07cqh #fbf2d9) drop-shadow(.15cqh .37cqh .28cqh #090512)}
+.lobbyGear svg circle{fill:#403438}
+.lobbyGear:active svg{transform:rotate(32deg)}
+.panel-settings .settingsLinks{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:2cqh;padding:1cqh 0}
+.panel-settings .settingsLinks .btn{padding:1cqh 0;font-size:3.65cqh}
+.panel-settings .sheetbody>.btn.danger{grid-column:1/-1;justify-self:center;min-width:45%;margin-top:1.7cqh}
+@media(pointer:fine){.lobbyGear:hover svg{fill:#f3d899}}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) .lobbyGear svg{transition:transform .2s,fill .15s}
+ #shell:not(.still) .tab3:before{animation:ember 4.8s ease-in-out infinite}
+}
+@keyframes ember{0%,100%{opacity:.18}50%{opacity:.5}}

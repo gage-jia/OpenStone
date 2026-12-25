@@ -1,0 +1,23 @@
+/* Touch targets extend slightly beyond their engraved rims. */
+.battle .track{z-index:9;touch-action:none!important}
+.battle .track .recent{touch-action:none!important;cursor:help}
+.battle .track .recent .art{pointer-events:none;inset:0}
+.battle .track .recent:before{content:'';position:absolute;inset:-.92cqh -1.55cqh}
+.battle .track .recent.team1{border-color:#8b3026}
+.battle .track .recent.reading{outline:.43cqh solid #fff0ad;box-shadow:0 0 2.5cqh #ffe389;filter:brightness(1.18)}
+.battle .recordPeek{position:absolute;z-index:18;pointer-events:none;left:20%;top:20%;height:72%;width:64%;display:flex;align-items:center;transform-origin:left;isolation:isolate}
+.recordPeek .recordFace{position:relative;width:100%;height:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 1cqh #fffbec) drop-shadow(0 .7cqh 1cqh #351c1380)}
+.recordPeek>.recordFace{flex:none;width:min(44cqh,25cqw)}
+.recordPeek .face{width:100%;height:100%;object-fit:contain;display:block}
+.recordPeek .recordArrow{position:relative;z-index:3;flex:none;width:8.4cqw;height:17cqh;margin:1cqh -2cqw 0;filter:drop-shadow(0 0 1.2cqh #89beff) drop-shadow(0 0 .5cqh white)}
+.recordPeek .recordProducts{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));width:min(44cqh * var(--cols),34.5cqw);height:100%;flex:none;align-items:center}
+.recordFace .recordCount,.recordFace .change{position:absolute;top:11%;right:3%;color:#ffe990;background:linear-gradient(#695142,#2d1e16);border:.46cqh solid #f3ce81;padding:.35cqh 1.25cqh;border-radius:1.5cqh;font:900 4.1cqh Georgia;text-shadow:var(--ink)}
+.recordFace .change{inset:auto auto 4%;font:700 3.05cqh var(--kai)}
+.recordToken{position:relative;width:83%;max-height:85%;aspect-ratio:.71;display:flex;flex-direction:column;align-items:center;background:linear-gradient(#4c3933,#cca876 53%,#f0d6a4 60%,#e6c999);border:1cqh ridge #ae8e5d;border-radius:5%;color:#1d1610;box-shadow:inset 0 0 0 .5cqh #251c1a;container-type:size;height:84%}
+.recordToken>div{width:84%;height:53%;position:relative;border:3cqw ridge #9d7740;border-radius:48%;overflow:hidden;margin-top:3.5cqw;flex:none}
+.recordToken .art{background-position:center;background-size:cover}
+.recordToken strong{display:block;margin-top:-5cqh;position:relative;text-shadow:var(--ink);font:900 9cqw/1.4 var(--kai);background:linear-gradient(#e6bc7b,#956943);color:white;border-radius:10%;width:100%;text-align:center}
+.recordToken small{padding:4cqw 7cqw;text-align:center;font-size:7.3cqw;line-height:1.25;overflow:hidden}
+.recordToken small strong{display:inline;font:inherit;background:none;color:inherit;text-shadow:none}
+.recordToken .mana{position:absolute;left:-6cqw;top:-2cqw;width:24cqw;height:24cqw;font-size:17cqw}
+.recordToken .stats{position:absolute;left:-6cqw;right:-6cqw;bottom:-3cqw}.recordToken .stats i{font-size:17cqw;width:24cqw;height:24cqw}

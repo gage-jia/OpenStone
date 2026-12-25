@@ -1,0 +1,4 @@
+#shell .unit.piece .godPips{position:absolute;left:50%;transform:translateX(-50%);bottom:2.4%;display:flex;gap:.22cqh;pointer-events:none;z-index:6;filter:drop-shadow(0 .2cqh .25cqh black)}
+#shell .godPips i{display:block;height:1.53cqh;width:1.16cqh;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:radial-gradient(ellipse at 45% 38%,#fffbd5 8%,#96eeff 28%,#2a68cc 46%,#ffcd7c 55%,#774411 73%)}
+.assemblyText{position:absolute;inset:59.4% 16.3% 19.5%;background:linear-gradient(115deg,#cdbda4,#e1d7c7 66%,#baa795);box-shadow:inset 0 0 .24em #48331f66;overflow:hidden;border-radius:8%;container-type:inline-size;color:#241613;display:grid;place-items:center;pointer-events:none}
+.assemblyText>span{font-family:"PingFang SC",sans-serif;font-weight:600;line-height:1.14;text-align:center;text-wrap:balance;padding:2%;text-shadow:none}

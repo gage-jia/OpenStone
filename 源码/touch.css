@@ -1,0 +1,121 @@
+/* Active hand geometry is in fan.css, shared by touch and mouse. */
+.handGone{visibility:hidden!important}
+.battle .preview .photo,.battle .preview .photo *{touch-action:none!important}
+.handRead,.handRead *,.handFlight,.handFlight *,.handAim,.handBadge{pointer-events:none!important}
+.handRead{
+ position:absolute;inset:0;z-index:67;--read-x:30%;pointer-events:none
+}
+.handRead.fromLeft{--read-x:70%}
+.handRead .readCard{
+ position:absolute;left:var(--read-x);top:48%;translate:-50% -50%;width:61cqh;height:93cqh;
+ filter:drop-shadow(0 .6cqh .75cqh #150f0cd9) drop-shadow(0 0 1.1cqh #fff9dda6)
+}
+.handRead .readCard>.recordFace{width:100%}
+.handRead.legalRead .readCard>.face{
+ filter:drop-shadow(0 0 .38cqh #c2ff85) drop-shadow(0 0 1.15cqh #33ea19)
+}
+/* Avoid re-filtering the full board on every arrow update. */
+#shell main.match .battle :is(.hero,.piece).target{
+ animation:none;filter:none;box-shadow:0 0 1.25cqh .36cqh #ff711266
+}
+#shell main.match .battle .piece.handCasting{scale:1.055;z-index:5}
+#shell main.match .battle .piece.handCasting,#shell main.match .battle .unit:active{transform:none}
+.handFlight{
+ position:absolute;z-index:54;left:0;top:0;transform-origin:center;will-change:transform;
+ filter:drop-shadow(0 1.2cqh .76cqh #170909aa)
+}
+.handFlight.handPlayable>:is(.face,.heldToken){
+ filter:drop-shadow(0 0 .69cqh #86ff48)
+}
+.handFlight.handLegal>:is(.face,.heldToken){
+ filter:drop-shadow(0 0 .36cqh #fff5a4) drop-shadow(0 0 .73cqh #ffb817)
+}
+.handFlight .face,.readCard .face{position:absolute;display:block;inset:0;width:100%;height:100%;object-fit:contain}
+.handFlight .mana,.readCard .mana{
+ position:absolute;top:5%;left:1%;height:15%;width:auto;aspect-ratio:1;font-size:4.1cqh;color:#c7ff91;z-index:3
+}
+.readCard .mana{font-size:8.2cqh}
+.heldToken{
+ position:absolute;inset:5%;background:linear-gradient(#504745,#281d19);box-shadow:inset 0 0 1cqh #000;
+ border:.95cqh ridge #d6b36d;border-radius:8%
+}
+.heldToken .art{position:absolute;inset:5%;border-radius:8%}
+.heldToken b{position:absolute;inset:auto 0 17%;padding:.6cqh 0;text-align:center;color:#ffebc4;font:700 3.3cqh var(--kai);background:#181113eb}
+.readCard .heldToken b{font-size:5cqh}
+.heldToken .stats{bottom:0}
+.handGap{flex:0 1 15%;height:91%;position:relative;pointer-events:none;border-radius:50%}
+/* Neighbours slide apart to preview the position without drawing a target slot. */
+.handGap:not(.handMerge){background:none;outline:none;box-shadow:none}
+.battle .z0:has(:nth-child(7)) .handGap{flex-basis:12%}
+.handGap.handPlace{border-radius:16%}
+.handInsert{
+ position:absolute;left:0;top:0;z-index:49;pointer-events:none;width:.7cqh;height:18cqh;
+ border-radius:50%;background:linear-gradient(transparent,#fff1ac 24%,#fffbd9 50%,#fff1ac 76%,transparent);
+ box-shadow:0 0 .85cqh .12cqh #ffaf426e
+}
+.handGap .art{border-radius:inherit;background-size:155% auto}
+.handGap.handMerge{position:absolute;top:5%;transform:translateX(-50%);outline-color:#aeecff;z-index:4;box-shadow:0 0 2cqh #62d3ff,inset 0 0 2cqh #8ce7ff}
+.handMerge .art{opacity:.45}
+.handMerge::after{
+ content:'';position:absolute;inset:6%;border:.55cqh dashed #acffff;border-radius:50%;box-shadow:0 0 1.3cqh #16b7ff
+}
+.battle .h0 .handPile{outline:.55cqh solid #ffda75;outline-offset:.5cqh;box-shadow:0 0 1.4cqh 1cqh #f4a40088;transition:transform .13s ease-out}
+.battle .h0 .handPile.handOver{outline-color:#b9ff6e;box-shadow:0 0 2cqh 1cqh #8aff4c;transform:scale(1.09)}
+/* Keep the portrait readable while the open fan glides back to the right. */
+#shell main.match .battle .h0 .hero.target.castClear{z-index:14}
+/* A static rim stays behind health and attack. Animate only the pointers. */
+#shell main.match .battle :is(.hero,.piece).target.handFocus{
+ outline-color:#fff4bb!important;box-shadow:0 0 0 1.05cqh #ff7213,0 0 1.9cqh .8cqh #ff6223c9
+}
+.handReticle{
+ position:absolute;left:0;top:0;z-index:56;pointer-events:none;will-change:transform
+}
+.handReticle::before,.handReticle::after{
+ content:'';position:absolute;inset:50% -6% auto auto;width:17%;aspect-ratio:.94;
+ transform:translateY(-50%);clip-path:polygon(0 50%,100% 0,79% 50%,100% 100%);
+ background:linear-gradient(#ffce52,#fff9de 36%,#ffcc4c 54%,#b96717 63%,#ffc85b)
+}
+.handReticle::after{left:-6%;right:auto;transform:translateY(-50%) scaleX(-1)}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) .handReticle::before,#shell:not(.still) .handReticle::after{animation:lockSnap .14s ease-out}
+}
+@keyframes lockSnap{from{opacity:.45;scale:1.3}68%{scale:.92}to{scale:1}}
+.handAim{
+ position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:55;
+ fill:none;stroke-linecap:butt
+}
+.handAim .aimRail{--red:#cf2518;--shade:#691514;--glaze:#ff9068}
+.handAim.locked .aimRail{--red:#ee2713;--shade:#871805;--glaze:#ffbe7a}
+.handAim .aimRail>path:not(.aimTail){stroke-dasharray:1.69 .75}
+.handAim .aimEdge{stroke:var(--shade);stroke-width:1}
+.handAim .aimFill{stroke:var(--red);stroke-width:.887}
+.handAim .aimShine{stroke:var(--glaze);stroke-width:.055;transform:translateY(-.39px);opacity:.86}
+.handAim :is(.aimTip,.aimTail){stroke:var(--shade);fill:var(--red);stroke-width:.066;stroke-linejoin:round}
+.handAim .aimFacet{fill:var(--glaze);opacity:.55}
+@keyframes aimFlow{to{stroke-dashoffset:-2.44}}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) .handAim .aimRail>path:not(.aimTail){animation:aimFlow .45s linear infinite}
+}
+.still .handGap::after{animation:none}
+.handBadge{
+ position:absolute;left:0;top:0;z-index:58;white-space:nowrap;color:#ffe8cf;
+ padding:.5cqh 2cqh;border:.4cqh solid #ffc392;background:#781c14;border-radius:5cqh;
+ font:700 3.8cqh var(--kai);box-shadow:0 .5cqh 1cqh #0009
+}
+.handBadge:empty{display:none}
+.handBadge.handYes{background:#183828;border-color:#d6fe92;color:#eeffb4}
+/* Give the game the whole gesture, including iOS vertical drags. */
+.battle .handcard,.battle .handcard *{touch-action:none!important}
+.battle .handcard{cursor:grab}
+.battle .castCue{
+ display:flex;align-items:center;justify-content:center;gap:1.2cqh;
+ padding:.7cqh 1.3cqh .7cqh 2.3cqh;border:.46cqh solid #b18e50;border-radius:1.8cqh;
+ box-shadow:inset 0 .3cqh .55cqh #f0cda344,0 .7cqh 1.6cqh #100812bd;
+ background:linear-gradient(#573e33,#281c1a);color:#ffebad;text-shadow:var(--ink);
+ font:800 3.8cqh var(--kai);white-space:nowrap
+}
+.battle .castCue .text{
+ color:#52260e;padding:0 2cqh;height:8.5cqh;font:inherit;text-shadow:0 .2cqh #f7f2cc;
+ border:.6cqh solid #c58b38;border-radius:1cqh;background:linear-gradient(#ffe5a9,#f1c488);
+ box-shadow:inset 0 0 .6cqh #fff4d1,0 .4cqh .5cqh #1d1014
+}

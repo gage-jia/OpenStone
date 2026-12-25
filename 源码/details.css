@@ -1,0 +1,51 @@
+#shell .holdPreview:has(.faceOnly){background:#08061555}
+#shell .holdPreview>div:has(.faceOnly){width:61cqh;overflow:visible}
+#shell .holdPreview .recordPeek.faceOnly{height:92cqh;width:61cqh}
+#shell .holdPreview .faceOnly>.recordFace{width:100%;height:100%}
+#shell .holdPreview .faceOnly .face{width:100%;height:100%;max-height:none;object-fit:contain}
+#shell .battle .bottomhand .hand .handcard.handReading{z-index:auto;translate:none;filter:brightness(1.1)}
+#shell .battle .bottomhand.fanOpen:not(.fanHeld) .hand .handcard:not(.handGone):hover{translate:none}
+#shell .battle .recordPeek{left:max(3cqw,50% - 68cqh);top:9%;height:82%;width:min(87cqw,147cqh)}
+#shell .battle .recordPeek>.recordFace{width:min(53cqh,30cqw)}
+#shell .battle .recordPeek>.recordProducts{max-width:calc(100% - min(53cqh,30cqw) - 5cqw)}
+#shell .battle .track .recent{cursor:pointer}
+#shell .battle .track .recent.reading{outline:.3cqh solid #fff3d5;filter:brightness(1.17);box-shadow:0 0 1.7cqh #fff6dc9d}
+
+/* The intro shares the table underneath the pick screen. */
+.opPrologue,.dealSkip{position:absolute;inset:0;width:100%;height:100%;z-index:11;overflow:hidden;pointer-events:none}
+.dealSkip{z-index:12;pointer-events:auto;cursor:pointer;background:none!important;box-shadow:none!important;border:0}
+.opPrologue>*{position:absolute;opacity:0}
+.versusHero{top:15.3%;width:44.6cqh;left:calc(50% - 64.6cqh);text-align:center;line-height:1.25;color:#f3e4d0;text-shadow:0 .3cqh .45cqh #05000b}
+.versusHero.v0{left:calc(50% + 20.2cqh)}
+.versusHero .arch{width:100%;height:49cqh;position:relative;display:block;inset:auto;translate:none;transform:none;padding:1.58cqh;
+ border-radius:52% 52% 2% 2% / 49% 49% 2% 2%;border:.37cqh solid #452b19;
+ background:linear-gradient(125deg,#c4903c,#fff2b7 18%,#835a22 35%,#ffe892 52%,#b98a48 69%,#ffefb4 83%,#69482d);
+ box-shadow:inset 0 0 .54cqh #462310,0 0 .8cqh #fcc97777,0 1.25cqh 1cqh #110915}
+.versusHero .arch>div{overflow:hidden;position:relative;inset:0;width:100%;height:100%;border:1.15cqh solid #151119;border-radius:inherit}
+.versusHero .heroart{position:absolute;inset:0;width:100%;height:100%;background-size:cover;background-position:center;box-shadow:inset 0 0 2.2cqh #160d15}
+.versusHero b,.versusHero small{display:block;white-space:nowrap}
+.versusHero b{margin:.96cqh -8cqh 0;font:700 3.72cqh var(--kai)}
+.versusHero small{font:600 2.75cqh var(--kai);color:#eee0dc}
+.versusMark{top:27%;left:calc(50% - 14.2cqh);width:28.4cqh;height:35cqh;filter:drop-shadow(0 .65cqh .22cqh #210507)}
+.versusMark i{position:absolute;left:0;top:0;font:900 26cqh/.92 Georgia,serif;text-shadow:none;color:transparent;background:linear-gradient(#f99b44 4%,#c7361d 16%,#921d13 52%,#641116 75%,#d45726);background-clip:text;-webkit-background-clip:text;-webkit-text-stroke:.55cqh #be502b;filter:drop-shadow(0 .33cqh .11cqh #4c0807) drop-shadow(.38cqh .15cqh 0 #fab052)}
+.versusMark i+i{left:45%;top:33%;rotate:17deg}
+.firstMedal{top:42%;left:72%;width:14%;height:25%;display:grid;justify-items:center;align-content:start}
+.firstMedal.fourth{left:80%}
+.firstMedal>div{width:18.6cqh;height:18.6cqh;background:conic-gradient(#fff4be,#cb8935,#f8d286,#c68623,#fff0b8,#bb7120,#fff4be);border:.62cqh solid #ffe1a2;border-radius:50%;padding:1.1cqh;box-shadow:0 .5cqh 0 .3cqh #834719,0 0 2cqh #ffa320b3,inset 0 0 .53cqh #955113}
+.firstMedal b{display:block;border-radius:50%;text-align:center;background:radial-gradient(closest-side,#fee094,#ffc668 72%,#c78032 96%);box-shadow:0 0 .47cqh #6b3517,inset 0 0 .89cqh #915312;font:900 13cqh/15cqh Georgia;color:#fbe4ac;text-shadow:.05cqh .5cqh .12cqh #9e5622,0 -.25cqh 0 #fff5c1}
+.firstMedal strong{display:grid;place-items:center;margin-top:-5cqh;position:relative;white-space:nowrap;color:#523310;width:53cqh;height:15cqh;font:900 3.25cqh var(--kai);background:radial-gradient(ellipse closest-side,#fffeca 3%,#ffe85b 32%,#ffc32896 60%,transparent);text-shadow:0 .1cqh .39cqh white}
+#shell .mulligan .openingFoot .opRole:last-child{padding-right:1cqw}
+#shell .mulligan .openingFoot .opRole{top:42%;font-size:3.36cqh}
+#shell .mulligan .openingFoot .opRole small{font-size:2.75cqh}
+#shell .mulligan .openingFoot{top:83.7%}
+#shell .mulligan .openingFoot .confirm{color:#284e67;background:radial-gradient(#fff,#cbf4ff 78%);text-shadow:0 0 .3cqh white}
+#shell .mulligan:has(.opPrologue) .opening:not(.opLocked) .pickcard:not(.replace) .face{filter:drop-shadow(0 .6cqh .8cqh #18131b99)}
+#shell .mulligan .ic[data-a=home]{z-index:14;top:1%;height:6.9cqh;width:12cqh;padding:0;border-radius:2.8cqh;opacity:.86}
+#shell .mulligan .mullRibbon{top:8.6%;width:65cqh}
+
+/* Outlines are painted independently of the opaque illustrations. */
+#fx .mv-spellTrace{position:absolute;pointer-events:none;width:35cqh;height:53cqh;z-index:7;will-change:transform,opacity}
+.mv-spellTrace svg{width:100%;height:100%;overflow:visible;stroke:#e1fcff;stroke-width:1.05;filter:drop-shadow(0 0 .22cqh #e4f8ff) drop-shadow(0 0 .78cqh #307ff9)}
+.mv-spellTrace path:first-child{fill:#7bc0ff45}
+.mv-spellTrace path:last-child{fill:#8fdbff44}
+.mv-spellTrace circle{fill:#89b7ff8c;stroke-width:1.7}

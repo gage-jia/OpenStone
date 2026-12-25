@@ -1,0 +1,951 @@
+// Gestures are local to this board. No costs, positions or targets are
+// committed until a legal action is handed to perform().
+let drag=null;
+function stopDrag(){HandUI.reset()}
+const HandUI=(()=>{
+ let source=null,spreadState=null,hoverCard=null;
+ // A pointer belongs to the finger only until release. Store accepted
+ // intentions by entity, never by DOM position or by the next pointer ID.
+ const strikes=[];
+ let wake=null;
+ function markStrikes(){
+   for(const {action} of strikes)getUnit(action.from)?.classList.add('queuedAttack');
+ }
+ function clearStrikes(){
+   for(const {action} of strikes)getUnit(action.from)?.classList.remove('queuedAttack');
+   strikes.length=0;
+ }
+ function reset(){clearStrikes();cancel()}
+ function untilAttack(s,work){
+   if(s.active||s.choice||s.phase!=='battle')return work;
+   if(strikes.some(item=>item.s===s))return Promise.resolve();
+   const gate={s};
+   const signal=new Promise(resolve=>gate.resolve=resolve);
+   wake=gate;
+   return Promise.race([work,signal]).finally(()=>{if(wake===gate)wake=null});
+ }
+ function flush(){
+   if(busy||drag)return false;
+   while(strikes.length){
+     const {action,s,turn}=strikes.shift();
+     getUnit(action.from)?.classList.remove('queuedAttack');
+     if(document.hidden||panels.length||!isMatch()||run.s!==s||s.turn!==turn||
+        s.active||s.choice||s.phase!=='battle'||autoYogg(s)){
+       clearStrikes();return false
+     }
+     // A secret, a death, a new taunt or another attack can invalidate
+     // the original pair. Never silently transfer a hit to a neighbour.
+     const next=E.attackActions(s,action.from).find(a=>a.target===action.target);
+     if(!next){say('战场已变化，原攻击已取消');continue}
+     perform(next);return true
+   }
+   return false
+ }
+ function reserve(action){
+   const s=run.s;
+   strikes.push({s,turn:s.turn,action});
+   markStrikes();
+   if(wake?.s===s)wake.resolve();
+   flush()
+ }
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const canMove=()=>data.opt.motion&&!reduced.matches;
+ const expanded=s=>spreadState===s;
+ // Keep the printed face and current cost in a single rotating
+ // plane. Motion and Opener also read the resolved angle from the button.
+ function arc(i,n,open){
+   const offset=i-(n-1)/2;
+   const fraction=n>1?offset*2/(n-1):0;
+   const slope=open?Math.min(24,(n-1)*6):[0,0,2,4.5,15][n]??24;
+   const drop=open?Math.min(6.3,(n-1)**2*.39):Math.min(3.25,(n-1)**3*.052);
+   return {angle:(fraction*slope).toFixed(2)+'deg',dip:(drop*fraction*fraction).toFixed(2)+'cqh'};
+ }
+ function cardStyle(i,n,open){
+   const {angle,dip}=arc(i,n,open);
+   return '--column:'+(i-(n-1)/2)+';--angle:'+angle+';--dip:'+dip;
+ }
+ const box=el=>el.getBoundingClientRect();
+ const center=r=>({x:r.left+r.width/2,y:r.top+r.height/2});
+ const inside=(r,x,y,pad=0)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
+ const bounds=el=>{
+   const r=box(el),s=box(shell);
+   return {x:r.left+r.width/2-s.left,y:r.top+r.height/2-s.top,w:r.width,h:r.height}
+ };
+ const front=el=>el.querySelector('.handStock,.face,.art')||el;
+ const handCard=k=>$('.handcard[data-a="hand:'+k+'"]');
+ // Use the illustrated face, not the much smaller strip of clickable
+ // space. Its bounding box is larger than the card when the fan tilts.
+ function pose(el){
+   const image=front(el),r=bounds(image);
+   const transform=getComputedStyle(el).transform;
+   const m=transform==='none'?new DOMMatrixReadOnly():new DOMMatrixReadOnly(transform);
+   const angle=Math.atan2(m.b,m.a)*180/Math.PI;
+   const t=getComputedStyle(image).transform;
+   const art=t==='none'?null:new DOMMatrixReadOnly(t);
+   const scale=Math.hypot(m.a,m.b);
+   return {...r,w:image.offsetWidth*scale,h:image.offsetHeight*scale,
+     angle:angle+(art?Math.atan2(art.b,art.a)*180/Math.PI:0)};
+ }
+ function origin(){
+   const rect=source?.state===run?.s&&sel?.type==='play'&&source.k===sel.k?source.rect:null;
+   // Motion.capture has sampled the visible neighbours. Return the spacer
+   // to its actual insertion index before the real minion replaces it.
+   if(source?.gap)finishGap(source.gap);
+   source=null;
+   return rect;
+ }
+ function capture(d){
+   const surface=d.flight;
+   source={state:run.s,k:d.k,rect:{...d.rect,surface},gap:d.gap};
+   // lift() takes ownership before the next paint. Rejected, skipped or
+   // reduced-motion actions leave no unclaimed artwork on the board.
+   queueMicrotask(()=>{if(surface.classList.contains('handFlight'))surface.remove()});
+ }
+ function animate(el,frames,duration,done,easing='cubic-bezier(.18,.74,.23,1)'){
+   if(!canMove()||!el.animate){done?.();return}
+   const a=el.animate(frames,{duration,easing});
+   if(done)a.onfinish=a.oncancel=done;
+   return a;
+ }
+ // Sample the in-flight positions before retargeting so a change of
+ // direction does not first snap the whole row to its previous endpoint.
+ const transitions=new WeakMap();
+ function settle(el){
+   transitions.get(el)?.cancel();transitions.delete(el);
+ }
+ function reflow(nodes,change,old){
+   if(!nodes.length||!canMove()){change();return}
+   old??=nodes.map(box);
+   nodes.forEach(settle);
+   change();
+   const after=nodes.map(el=>box(el));
+   nodes.forEach((el,i)=>{
+     const a=old[i],r=after[i],x=a.left-r.left+(a.width-r.width)/2,y=a.top-r.top+(a.height-r.height)/2;
+     if(!r.width||Math.abs(x)+Math.abs(y)<1)return;
+     const anim=animate(el,[{transform:'translate3d('+x+'px,'+y+'px,0) scale('+a.width/r.width+','+a.height/r.height+')'},{transform:'none'}],196,null,'cubic-bezier(.2,.8,.25,1.07)');
+     transitions.set(el,anim);
+   });
+ }
+ function fan(open){
+   const holder=$('.bottomhand:not(.open)');if(!holder||holder.classList.contains('fanOpen')===open)return;
+   const cards=$$('.handcard');
+   if(!cards.length)return;
+   const before=canMove()&&cards.map(pose);
+   cards.forEach(settle);
+   spreadState=open?run.s:null;
+   holder.classList.toggle('fanOpen',open);
+   cards.forEach((el,i)=>{
+     const {angle,dip}=arc(i,cards.length,open);
+     el.style.setProperty('--angle',angle);el.style.setProperty('--dip',dip);
+     el.setAttribute('aria-expanded',String(open));
+   });
+   if(!before)return;
+   const after=cards.map(pose),r=box(shell);
+   const cardsAt=cards.map(el=>box(el));
+   cards.forEach((el,i)=>{
+     if(el.classList.contains('incoming')){
+       el.dispatchEvent(new Event('fanchange'));
+       return;
+     }
+     if(el.classList.contains('handGone'))return;
+     const a=before[i],b=after[i],hit=cardsAt[i];
+     if(!b.w||!b.h)return;
+     el.style.transformOrigin=(b.x+r.left-hit.left)+'px '+(b.y+r.top-hit.top)+'px';
+     const start='translate3d('+(a.x-b.x)+'px,'+(a.y-b.y)+'px,0) rotate('+(a.angle-b.angle)+'deg) scale('+(a.w/b.w)+','+(a.h/b.h)+')';
+     const duration=(open?263:218)+Math.min(6,open?i:cards.length-i-1)*8;
+     const hop=Math.min(b.h*.078,Math.hypot(a.x-b.x,a.y-b.y)*.055);
+     const settleAt='translate3d('+((b.x-a.x)*.016)+'px,'+(-hop*.26)+'px,0) rotate('+((b.angle-a.angle)*.036)+'deg) scale(1.012)';
+     const anim=animate(el,[
+       {transform:start,easing:'cubic-bezier(.21,.68,.27,1)'},
+       {transform:settleAt,offset:.79,easing:'ease-in-out'},
+       {transform:'none'}
+     ],duration,null,'linear');
+     transitions.set(el,anim);
+   });
+ }
+ // Only a tap outside the hand folds it. Pressing a visible face only reads it.
+ function tap(k){
+   const el=handCard(k);
+   if(el&&!drag&&!sel)fan(true);
+   return true;
+ }
+ let readingTap=false;
+ // Sliding from one button to another dispatches click on the common hand.
+ // Eat only that synthetic click, without delaying the next physical press.
+ document.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary)return;
+   readingTap=!!e.target.closest('.battle .track [data-history]');
+   // A new physical press can follow a long press without a debounce delay.
+   if(isMatch()&&e.target.closest('.battle'))ignoreClick=0;
+ },true);
+ document.addEventListener('click',e=>{
+   if(readingTap&&(e.detail||e.pointerType)){readingTap=false;e.stopImmediatePropagation()}
+ },true);
+ function collapse(){clearHover();if($('.fanOpen'))fan(false)}
+ // Mobile WebKit may omit a synthetic click on an empty stretch of board.
+ document.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||busy||drag||panels.length||!isMatch()||e.target.closest('button,.preview,.prompt'))return;
+   collapse();
+ },true);
+ document.addEventListener('click',e=>{
+   if(!drag&&!busy&&!panels.length&&Date.now()>=ignoreClick&&!e.target.closest('.handcard'))collapse();
+ },true);
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&strikes.length){e.stopImmediatePropagation();reset();return}
+   if(e.key==='Escape'&&!busy&&!panels.length&&(drag||$('.fanOpen'))){
+     e.stopImmediatePropagation();if(drag)cancel();else collapse()
+   }
+ },true);
+
+ function cardArt(k,c,cost,kind){
+   const p=run.s.p[0];
+   c??=C(p.hand[k]);cost??=E.cost(run.s,p,k);kind??=E.payment(run.s,p,k);
+   const price=cost===(C(c.originalId)||c).cost&&kind==='mana'?'':fee(cost,kind);
+   return printed(c)?handFace(c)+(!c.xDonor?ActiveText.face(run.s,p,c,k):"")+price:
+     '<span class="heldToken">'+artOf(c)+fee(cost,kind)+'<b>'+c.name+'</b>'+stats(c)+'</span>';
+ }
+ function detail(d){
+   if(!d||d!==drag&&d!==hoverCard||d.moving||!d.el.isConnected||panels.length||!isMatch())return;
+   const unit=d.unit,c=C(unit?unit.id:run.s.p[0].hand[d.k]);
+   if(!c)return;
+   const pane=document.createElement('div');
+   pane.className='handRead r'+c.rarity+(!unit&&d.el.classList.contains('conditionMet')?' conditionMet':'')+(d.el.classList.contains('can')&&!unit?' legalRead':'')+
+     ((unit&&bounds(d.el).x<shell.clientWidth*.48)?' fromLeft':'');
+   // Generated units without a printed bitmap still need self-contained rules.
+   const owner=run.s.p[unit?.side??0];
+   const live=unit&&unit.hp&&!unit.location?{...c,originalId:c.originalId||c.id,atk:unit.atk,hp:unit.hp}:c;
+   const info=unit&&!c.xDonor?ActiveText.face(run.s,owner,c,-1,unit):'';
+   const art=printed(c)?(unit?handFace(live)+info:cardArt(d.k)):PlayHistory.cardView(c);
+   const panel=ActiveText.panel(run.s,owner,c,unit);
+   if(panel)pane.classList.add('hasPowers');
+   pane.innerHTML='<div class="readCard recordPeek">'+art+'</div>'+panel;
+   if(!unit&&d.el.classList.contains('handcard')){
+     const x=shell.clientWidth*(.298+.407*(d.k/Math.max(1,run.s.p[0].hand.length-1)));
+     pane.style.setProperty('--read-x',clamp(x,shell.clientHeight*.37,shell.clientWidth-shell.clientHeight*.37)+'px');
+   }
+   const scanning=d.touch&&d.wasRead;
+   fx.append(pane);d.detail=pane;d.wasRead=true;d.readAt=performance.now();
+   d.el.classList.add('handReading');
+   if(!scanning)animate(pane.firstElementChild,[{opacity:.45,transform:'translateY(1%) scale(.96)'},{opacity:1,transform:'none'}],94);
+ }
+ function endRead(d){
+   clearTimeout(d.timer);d.timer=null;
+   d.detail?.remove();d.detail=null;d.el.classList.remove('handReading');
+ }
+ function clearHover(){
+   if(hoverCard)endRead(hoverCard);
+   hoverCard=null;
+ }
+ const fanHit=el=>el?.closest('.battle .fanOpen:not(.fanHeld) .handcard:not(.incoming,.handGone)');
+ function browse(el){
+   if(hoverCard?.el===el)return;
+   clearHover();
+   if(!el||!isMatch()||sel||panels.length)return;
+   hoverCard={el,k:+el.dataset.a.split(':')[1]};
+   detail(hoverCard);
+ }
+ function held(k,src){
+   const el=document.createElement('div');el.className='handFlight';
+   // Reuse already decoded art, cost, live counters and stat overlays.
+   const stock=src?.querySelector('.handStock');
+   if(stock)for(const child of stock.children)el.append(child.cloneNode(true));
+   else el.innerHTML=cardArt(k);
+   fx.append(el);return el;
+ }
+ const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+ const mix=(a,b,t)=>a+(b-a)*t;
+ const smooth=t=>t*t*(3-2*t);
+ // The lifted card has one backing layer. Finger motion changes only its
+ // transform, never its layout size. No layout reads in the pointer loop.
+ function transform(el,r){
+   const {w,h}=el.base;
+   // Match Motion.lift's projection, including the last pose of a flick.
+   return 'translate3d('+(r.x-w/2)+'px,'+(r.y-h/2)+'px,0) perspective(800px) rotate('+
+     (r.angle||0)+'deg) rotateY('+(r.yaw||0)+'deg) scale('+(r.w/w)+','+(r.h/h)+')';
+ }
+ function move(el,r,base=r){
+   if(!el.base){
+     el.base={w:base.w,h:base.h};
+     el.style.width=base.w+'px';el.style.height=base.h+'px';
+     el.style.setProperty('--carried-width',base.w+'px');
+   }
+   el.style.transform=transform(el,r);
+ }
+ function paint(d,changed=false){
+   if(d!==drag)return;
+   const now=performance.now(),moving=canMove();
+   // First-paint timing starts after the art and insert slot are ready.
+   // A synchronous layout or a cold decode must not skip the grab pose.
+   d.lift??=now;
+   const rise=d.mouse?78:158;
+   const t=moving?clamp(Math.max((now-d.lift)/rise,d.travel),0,1):1;
+   // From an open inspection, shrink the large face under the fingertip
+   // instead of abruptly replacing it with another copy in the fan.
+   const ease=d.readLift?1-(1-t)**2.7:smooth(t);
+   // Let the art finish lifting at its original pace while the contact
+   // point already follows the finger.
+   const grip=d.touch&&moving?smooth(clamp(Math.max((now-d.lift)/96,d.travel),0,1)):ease;
+   const a=d.pick,b=d.dest,dt=now-d.paintAt;
+   d.paintAt=now;
+   // The centre tracks the latest finger sample immediately. Only the
+   // rotation has inertia. Use elapsed time so 60/120 Hz settle alike.
+   const decay=moving?Math.exp(-(now-d.movedAt)/56):0;
+   const follow=moving?1-Math.exp(-dt/29):1;
+   d.angle=mix(d.angle,d.bank*decay,follow);
+   d.yaw=mix(d.yaw,d.turn*decay,follow);
+   const turning=Math.max(Math.abs(d.angle),Math.abs(d.yaw),Math.abs(d.turn)*decay,Math.abs(d.bank)*decay)>.09;
+   if(!turning)d.yaw=d.angle=0;
+   const size=moving?1+(d.readLift?-.064:.022)*Math.sin(Math.PI*t):1;
+   // Start exactly at the visible fan angle and grab point. Only blend the
+   // finger offset and screen margins, never two different pointer samples.
+   // Clamping to full carry height on frame one would jump half a card.
+   d.rect={x:mix(a.x+d.dx,b.x,grip),y:mix(a.y+d.dy,b.y,grip),
+     w:mix(a.w,b.w,ease)*size,h:mix(a.h,b.h,ease)*size,angle:mix(a.angle,d.angle,ease),yaw:d.yaw*ease};
+   // Rasterize at carry size even on a small closed hand.
+   move(d.flight,d.rect,d.carry);
+   if(d.arrow&&!d.deck&&(t<1||!d.aimAtRest||changed)){
+     point(d,d.xx,d.yy,d.ok);
+     d.aimAtRest=t===1
+   }
+   if(moving&&!d.releasing&&(t<1||turning))queueFrame(d);
+ }
+ // Only the lift and residual tilt need a clock. Never wait on this callback
+ // to move the card or arrow when WebKit delivers a new pointer sample.
+ function queueFrame(d){
+   if(d.frame||d.dropped)return;
+   d.frame=requestAnimationFrame(()=>{
+     d.frame=0;
+     if(d!==drag||d.dropped)return;
+     if(d.flight)paint(d);
+   })
+ }
+ function rebound(el,to,a){
+   if(!el)return;
+   if(!canMove()||!to?.isConnected||!a){to?.classList.remove('handGone');el.remove();return}
+   const b=pose(to),dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy);
+   const frame=(t,lift,scale,tilt)=>({transform:transform(el,{
+     x:a.x+t*dx,y:a.y+t*dy-lift,w:mix(a.w,b.w,t)*scale,h:mix(a.h,b.h,t)*scale,
+     angle:mix(a.angle||0,b.angle,t)+tilt,yaw:(a.yaw||0)*Math.max(0,1-t)
+   })});
+   to.classList.add('handGone');
+   el.classList.remove('handLegal');
+   animate(el,[
+     {...frame(0,0,1,0),easing:'cubic-bezier(.28,.12,.57,.62)'},
+     {...frame(.54,Math.min(dist*.12,b.h*.19),1.02,clamp(dx*.026,-8,8)),offset:.36,easing:'cubic-bezier(.15,.55,.31,1)'},
+     {...frame(1.012,0,.981,0),offset:.78,easing:'ease-out'},
+     frame(1,0,1,0)
+   ],clamp(180+dist*.27,188,305),()=>{to.classList.remove('handGone');el.remove()},'linear');
+ }
+
+ // Insertion is a visual spacer, never a real unit or a target. Use the
+ // pre-drag centres when crossing neighbours; the layout itself is moving.
+ function rowSnapshot(d){
+   d.row=$('.z0');d.area=box(d.row);
+   d.units=Array.from(d.row.querySelectorAll('.unit'));
+   d.unitRects=d.units.map(box);
+   d.stops=d.unitRects.map(r=>r.left+r.width/2)
+ }
+ function finishGap(g,remove=false){
+   for(const el of g.units){
+     settle(el);
+     if(g.shifts.has(el)){
+       el.style.removeProperty('transition');
+       el.style.removeProperty('translate')
+     }
+   }
+   if(remove)g.el.remove();
+   else if(g.index!==g.at)g.row.insertBefore(g.el,g.units[g.at]||null)
+ }
+ function gapAt(d,pos){
+   const {row,units,card,gap:prior}=d;
+   const u=run.s.p[0].board[pos];
+   const merge=card.magnetic&&u&&!u.dormant&&C(u.id).tribes.some(t=>t==='机械'||t==='全部');
+   // A normal slot and a unit have identical width. Keep a single flex
+   // spacer in the row so even a seven-slot row only lays out once. Each
+   // crossing then moves only the neighbours between the old and new slot.
+   if(prior&&!prior.merge&&!merge){
+     const lo=Math.min(prior.at,pos),hi=Math.max(prior.at,pos);
+     for(let i=lo;i<hi;i++){
+       const el=units[i],shift=(+(i>=pos)-+(i>=prior.index))*prior.step;
+       if(!prior.shifts.has(el)&&canMove())el.style.transition='translate 190ms cubic-bezier(.2,.78,.25,1)';
+       prior.shifts.add(el);
+       el.style.translate=shift+'px'
+     }
+     prior.at=pos;return prior
+   }
+   const gap=document.createElement('div');
+   gap.className='handGap'+(merge?' handMerge':'')+(card.type==='location'?' handPlace':'');
+   if(merge)gap.innerHTML=Pieces.portrait(card);
+   if(merge){
+     const r=d.unitRects[pos];
+     gap.style.left=(d.stops[pos]-d.area.left)+'px';
+     gap.style.width=r.width+'px';
+   }
+   const place=()=>{if(prior)finishGap(prior,true);row.insertBefore(gap,units[pos]||null)};
+   reflow(units,place,d.openedGap?undefined:d.unitRects);
+   d.openedGap=true;
+   if(merge)animate(gap,[{opacity:.2,scale:'.72'},{opacity:1,scale:'1'}],156);
+   const step=!merge&&units.length?box(gap).width+parseFloat(getComputedStyle(row).columnGap):0;
+   return {el:gap,row,units,merge,index:pos,at:pos,step,shifts:new Set()};
+ }
+ function clearGap(d,animateBack=false){
+   if(!d.gap)return;
+   const clear=()=>{finishGap(d.gap,true);d.gap=null;d.pos=null};
+   if(animateBack&&d.row.isConnected)reflow(d.units,clear);else clear();
+ }
+ function acquireTargets(d){
+   const result=[];
+   for(const a of d.commits){
+     if(a.target==null)continue;
+     const el=getUnit(a.target);if(!el)continue;
+     const rect=box(el);
+     result.push({el,action:a,rect,mid:center(rect),marked:el.classList.contains('target')})
+   }
+   // Only a legal hero target needs the side offset. Reacquire its
+   // bounds with the other targets after a queued board replacement.
+   d.home=d.card?.type==='spell'&&result.find(t=>t.action.target===0);
+   if(d.home)d.homeSide??=d.x<d.home.mid.x?-1:1;
+   return result
+ }
+ function rebind(d){
+   // The pointer capture belongs to main, which survives the board swap.
+   // Keep the lifted artwork and exact finger pose while relinking the DOM.
+   const el=d.type==='play'?handCard(d.k):getUnit(d.k);
+   if(!el||d.early.id!=null&&+el.dataset.id!==d.early.id)return;
+   endRead(d);
+   d.el=el;d.early=null;
+   if(!d.moving)return;
+   const previousTarget=d.focus?.dataset.uid;
+   d.gap=null;
+   if(d.flight){
+     d.pile=$('.h0 .pile');d.pileRect=box(d.pile);
+     d.el.classList.add('handGone');
+     d.el.closest('.bottomhand').classList.add('fanHeld');
+     if(d.other)d.pile.classList.add('handPile');
+     if(d.places.length){
+       rowSnapshot(d);
+       if(!d.dropped)d.pos=null;
+     }
+   }
+   if(d.aim){
+     d.from=center(box(d.el));
+     d.targets=acquireTargets(d);
+     // render() builds this board without a selection. A preserved target
+     // class is ours to remove on release even if the DOM survived.
+     d.targets.forEach(t=>{t.marked=false;t.el.classList.add('target')});
+     if(d.home)d.home.el.classList.add('castClear');
+     d.el.classList.add('handCasting')
+     if(d.lockedHit){
+       d.reflowHit=d.lockedHit;
+       const hit=d.targets.find(t=>t.action.target===d.lockedHit.uid);
+       focusTarget(d,hit);
+       point(d,d.xx,d.yy,!!hit)
+     }else if(previousTarget!=null){
+       focusTarget(d,d.targets.find(t=>t.el.dataset.uid===previousTarget))
+     }
+   }
+ }
+ function update(){
+   clearHover();
+   if(strikes.length){
+     if(strikes[0].s!==run.s||strikes[0].turn!==run.s.turn||run.s.choice||run.s.active)clearStrikes();
+     else markStrikes()
+   }
+   if(drag?.early)rebind(drag);
+   if(drag&&!drag.el.isConnected)cancel();
+   if(!sel||sel.type!=='play'||source?.state!==run.s)source=null;
+   // A board refresh (for example the other player drawing) should not
+   // fold a fan that the player is reading.
+   const row=$('.bottomhand:not(.open) .hand');
+   if(!row||!row.querySelector('.handcard')||!expanded(run.s))spreadState=null;
+   row?.parentElement.classList.toggle('fanOpen',!!spreadState);
+   const open=String(!!spreadState);
+   $$('.handcard').forEach(el=>{if(el.getAttribute('aria-expanded')!==open)el.setAttribute('aria-expanded',open)});
+ }
+ function blockedReason(k){
+   const s=run.s,p=s.p[0],c=C(p.hand[k]),price=E.cost(s,p,k),resource=E.payment(s,p,k);
+   const turns=E.locked(p,k);
+   if(turns)return '被困 '+turns+' 回合';
+   if(resource==='armor'&&price>p.armor)return '护甲不足';
+   if(resource==='mana'&&price>p.mana)return '法力值不足';
+   if(resource==='corpses'&&price>p.corpses)return '残骸不足';
+   if(resource==='hp'&&price>=p.hp||resource==='enemyHp'&&price>=s.p[1].hp)return '生命值不足';
+   if((c.hp||c.type==='location')&&p.board.length>=E.boardLimit)return '战场已满';
+   return '条件不满足';
+ }
+ function dragStart(d){
+   // A queued drag can start midway through a heavy impact. Get the
+   // stationary geometry before capturing slots, reticle and finger pose.
+   Motion.steadyCamera(true);
+   const cards=d.type==='play';
+   d.commits=d.actions.filter(a=>matches(a,d.type,d.k));
+   d.direct=d.commits.find(a=>a.target==null);
+   d.other=cards&&d.actions.find(a=>matches(a,'trade',d.k)||matches(a,'forge',d.k)||matches(a,'prepare',d.k));
+   d.places=cards&&d.commits.length?E.positions(run.s,d.k):[];
+   d.aim=!d.direct&&d.commits.some(a=>a.target!=null);
+   d.battlecry=d.aim&&d.places.length>0;
+   // Snapshot all hitboxes together, before applying any highlight or
+   // removing the magnified face. Dragging never has to remeasure targets.
+   d.shell=box(shell);
+   d.from=center(box(d.el));
+   if(cards){
+     d.readLift=!d.mouse&&!!d.detail&&performance.now()-d.readAt>72&&canMove();
+     d.pick=pose(d.el);
+     if(d.readLift){
+       // Transfer the enlarged face to a grip just above the thumb. The
+       // preview is centred for reading and can be half a screen away.
+       const h=d.shell.height,H=h*.68,w=H*256/388;
+       d.pick={x:clamp(d.x-d.shell.left,w/2,d.shell.width-w/2),
+         y:clamp(d.y-d.shell.top-h*.2,H/2,h-H/2),w,h:H,angle:0};
+     }
+     d.card=C(run.s.p[0].hand[d.k]);
+     d.pile=$('.h0 .pile');d.pileRect=box(d.pile);
+     const h=d.shell.height*(d.places.length?.372:.447);
+     d.carry={w:h*256/388,h};
+     if(d.places.length)rowSnapshot(d);
+   }
+   if(d.aim){
+     d.targets=acquireTargets(d);
+   }
+   d.pos=null;
+   sel={type:d.type,k:d.k};
+   endRead(d);endPress();d.moving=true;d.el.classList.remove('pressReady');
+   if(cards){
+     if(!d.commits.length)d.reason=blockedReason(d.k);
+     d.flight=held(d.k,d.el);
+     d.flight.classList.toggle('conditionMet',d.el.classList.contains('conditionMet'));
+     d.angle=d.bank=d.yaw=d.turn=d.travel=0;d.prevX=d.x;d.prevY=d.y;
+     d.movedAt=d.paintAt=performance.now();
+     settle(d.el);
+     d.el.classList.add('handGone');
+     d.flight.classList.toggle('handPlayable',!!d.commits.length);
+     // Keep the existing fan for placements. Aimed spells tuck it away
+     // once the selected artwork is on its independent flight layer.
+     d.el.closest('.bottomhand').classList.add('fanHeld');
+     if(d.other)d.pile.classList.add('handPile');
+   }
+   if(d.aim){
+     d.targets.forEach(t=>t.el.classList.add('target'));
+     if(d.home)d.home.el.classList.add('castClear');
+     if(d.card?.type==='spell'&&expanded(run.s)){
+       d.restoreFan=true;fan(false)
+     }
+     d.arrow=aimArrow();fx.append(d.arrow);
+     d.el.classList.add('handCasting');
+   }
+   try{main.setPointerCapture(d.id)}catch{}
+   if(d.touch&&d.commits.length)arenaPulse('grab');
+ }
+ function aimArrow(){
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('class','handAim');
+   svg.setAttribute('aria-hidden','true');
+   // One matrix keeps the bevel, head and moving red segments together.
+   svg.innerHTML='<g class="aimRail"><path class="aimEdge"/><path class="aimFill"/><path class="aimShine"/>'+
+     '<path class="aimTail" d="M-.24 0 -.49 -.41 .28 -.41 .72 0 .28 .41 -.49 .41Z"/>'+
+     '<g class="aimHead"><path class="aimTip" d="M.16 0 -.64 -.62 -.54 -.39 -1.02 -.39 -.8 0 -1.02 .39 -.54 .39 -.64 .62Z"/>'+
+     '<path class="aimFacet" d="M.06 0 -.58 -.51 -.5 -.33 -.93 -.33 -.79 -.12Z"/></g></g>';
+   return svg;
+ }
+ function point(d,x,y,ok){
+   const r=d.shell,start=d.flight?d.rect:{x:d.from.x-r.left,y:d.from.y-r.top};
+   // Keep the arrowhead and shaft outside the portrait and its counters.
+   // Only the painted tip moves; the release still uses the raw pointer.
+   if(d.home&&d.focus===d.home.el){
+     const home=d.home,side=d.homeSide;
+     x=home.mid.x-r.left+side*(home.rect.width*.5+r.height*.028);
+     y=home.rect.top-r.top-r.height*.008;
+     if((start.x-x)*side<0){
+       d.arrow.classList.add('locked');d.arrow.style.visibility='hidden';return
+     }
+   }
+   aimLine(d.arrow,start,x,y,r.height,ok,d.mouse);
+ }
+ // The opponent borrows only the public arrow geometry. No selection,
+ // pointer capture, legality lookup or local hand state is involved.
+ function opponentAim(from,to){
+   if(drag||!canMove()||document.hidden)return;
+   const arrow=aimArrow();
+   arrow.classList.add('rivalAim');
+   arrow.style.transformOrigin=from.x+'px '+from.y+'px';
+   aimLine(arrow,from,to.x,to.y,shell.clientHeight,true);
+   fx.append(arrow);
+   return arrow;
+ }
+ function aimLine(arrow,start,x,y,height,ok,mouse=false){
+   const dx=x-start.x,dy=y-start.y,len=Math.hypot(dx,dy);
+   arrow.classList.toggle('locked',ok);
+   const visibility=len<19?'hidden':'visible';
+   if(arrow.style.visibility!==visibility)arrow.style.visibility=visibility;
+   if(len<19)return;
+   // A stationary tip can be delivered again on release. A legal-state
+   // change only affects the paint, so leave the SVG geometry untouched.
+   if(arrow.sx===start.x&&arrow.sy===start.y&&arrow.tx===x&&arrow.ty===y)return;
+   arrow.sx=start.x;arrow.sy=start.y;arrow.tx=x;arrow.ty=y;
+   // The first vertex of .aimTip extends .16 units past the head origin.
+   const size=Math.min(height*.064,len*.26),distance=len/size-(mouse ? .16 : 0);
+   const rail=arrow.firstElementChild;
+   rail.setAttribute('transform','translate('+start.x+' '+start.y+') rotate('+(Math.atan2(dy,dx)*180/Math.PI)+') scale('+size+')');
+   if(arrow.span===distance)return;
+   arrow.span=distance;
+   const path='M.88 0 H'+(distance-1.13);
+   const [edge,fill,shine,,tip]=rail.children;
+   for(const line of [edge,fill,shine])line.setAttribute('d',path);
+   tip.setAttribute('transform','translate('+distance+' 0)');
+ }
+ function targetAt(d,x,y){
+   // Use a fixed origin for the dead band. Slow intentional motion must
+   // still leave it even when every individual move spans only one pixel.
+   if(d.reflowHit){
+     const {x:x0,y:y0,uid}=d.reflowHit;
+     if(Math.hypot(x-x0,y-y0)<=7)return d.targets.find(t=>t.action.target===uid);
+     d.reflowHit=null;
+   }
+   // Keep the last visibly locked UID through a row reflow and the
+   // small coordinate change WebKit can report as a fingertip lifts.
+   const hit=d.lockedHit;
+   if(d.releasing&&hit&&Math.hypot(x-hit.x,y-hit.y)<=7)
+     return d.targets.find(t=>t.action.target===hit.uid);
+   // Prefer a direct hit. In the small touch margin choose the nearest
+   // legal centre, so adjacent units never steal one another's hits.
+   const pad=d.touch?clamp(d.shell.height*.03,8,15):4;
+   let best,dist=Infinity;
+   for(const t of d.targets){
+     if(inside(t.rect,x,y))return t;
+     if(!inside(t.rect,x,y,pad))continue;
+     const n=(t.mid.x-x)**2+(t.mid.y-y)**2;
+     if(n<dist){best=t;dist=n}
+   }
+   return best;
+ }
+ function slot(d,x){
+   // A small dead band prevents two neighbouring units from vibrating
+   // when the fingertip rests exactly over their shared insertion boundary.
+   // Keep the indicated slot when a finger lifts inside the same dead band.
+   const dead=d.pos==null?0:d.touch?6:d.releasing?0:3;
+   let order=0;
+   while(order<d.stops.length&&x>d.stops[order]+(order>=d.pos?dead:-dead))order++;
+   if(d.places.includes(order))return order;
+   // Magnetic plays on a full board can only merge with a legal mech.
+   return d.places.reduce((best,j)=>Math.abs(d.stops[j]-x)<Math.abs(d.stops[best]-x)?j:best,d.places[0]);
+ }
+ function insertion(d,x){
+   const pos=slot(d,x);
+   if(pos===d.pos)return;
+   sel.pos=d.pos=pos;
+   if(!d.stops.length)return;
+   // Mark the insertion point without shifting an ally away from the finger.
+   if(!d.marker){
+     d.marker=document.createElement('div');d.marker.className='handInsert';
+     fx.append(d.marker);
+   }
+   const lt=d.stops[pos-1],rt=d.stops[pos],half=d.shell.height*.093;
+   const left=lt==null?rt-half:rt==null?lt+half:(lt+rt)/2;
+   d.marker.style.transform='translate3d('+(left-d.shell.left)+'px,'+(d.area.top+d.area.height/2-d.shell.top)+'px,0) translate(-50%,-50%)';
+ }
+ function focusTarget(d,focus){
+   const r=d.shell;
+   if(d.focus!==focus?.el)d.focus?.classList.remove('handFocus');
+   d.focus=focus?.el;
+   if(focus){
+     d.focus.classList.add('handFocus');
+     // Reuse one pair of pointers when sweeping across a row.
+     if(!d.reticle){
+       d.reticle=document.createElement('div');
+       d.reticle.className='handReticle';
+     }
+     const mark=d.reticle,rect=focus.rect;
+     mark.style.width=rect.width+'px';mark.style.height=rect.height+'px';
+     mark.style.transform='translate3d('+(rect.left-r.left)+'px,'+(rect.top-r.top)+'px,0)';
+     if(!mark.isConnected)fx.append(mark);
+   }else d.reticle?.remove();
+ }
+ function hover(e,d){
+   const x=e.clientX,y=e.clientY,r=d.shell,h=r.height,dx=x-d.x,dy=y-d.y;
+   const distance=Math.hypot(dx,dy);
+   // The centre card of an expanded fan can start directly over the hero.
+   // A lifted spell may return there after leaving the portrait.
+   const returning=d.home&&d.leftHome&&inside(d.home.rect,x,y);
+   const far=returning||distance>clamp(h*.037,12,20);
+   if(d.home&&y<d.home.rect.top-h*.018)d.leftHome=true;
+   const deck=!!d.other&&far&&inside(d.pileRect,x,y,9);
+   // The whole desk accepts a drop. The x coordinate decides the order,
+   // never whether the action is legal. Only the hand and HUD are outside.
+   const arena=inside(r,x,y)&&Math.abs(x-r.left-r.width/2)<=Math.min(r.width*.485,h*.787)&&
+     y>=r.top+h*.077&&y<=r.top+h*.783;
+   const row=d.places.length&&arena&&!deck;
+   let action=null,text='',focus,lock;
+   if(deck){
+     action=d.other;
+   }else if(d.aim&&far){
+     const target=targetAt(d,x,y);
+     // One gesture covers both insertion and aiming. Crossing our row
+     // sets the slot; a flick straight to any legal target works too.
+     if(d.battlecry&&(inside(d.area,x,y)||d.pos==null&&target))insertion(d,x);
+     if(target){
+       action=d.battlecry?{...target.action,pos:d.pos}:target.action;
+       focus=target;lock=target.mid;
+     }
+   }else if(row&&far&&!d.aim){
+     const i=slot(d,x);
+     if(d.pos!==i){
+       if(!d.early&&(!d.releasing||d.gap))d.gap=gapAt(d,i);
+       sel.pos=d.pos=i
+     }
+     action={...d.direct,pos:i};
+   }else if(!d.places.length&&d.direct&&arena&&far)action=d.direct;
+   if(d.touch&&d.type==='attack'&&!d.releasing)
+     d.lockedHit=action?{x,y,uid:action.target}:null;
+   if(d.gap&&(deck||!action))clearGap(d,true);
+   if(d.marker)d.marker.hidden=deck||!far;
+   if(d.focus!==focus?.el)focusTarget(d,focus);
+   if(d.other)d.pile.classList.toggle('handOver',deck);
+   const ok=!!action;
+   const xx=x-r.left,yy=y-r.top;
+   // A finger benefits from aim assist. Keep the mouse tip at the cursor.
+   // The legal target always uses the raw release point.
+   const pull=lock&&!d.mouse ? .14*smooth(clamp(1.22-Math.max(Math.abs(x-lock.x)*2/focus.rect.width,
+     Math.abs(y-lock.y)*2/focus.rect.height),0,1)):0;
+   d.xx=lock?mix(xx,lock.x-r.left,pull):xx;
+   d.yy=lock?mix(yy,lock.y-r.top,pull):yy;d.deck=deck;d.ok=ok;
+   if(d.arrow&&d.wasDeck!==deck){d.arrow.style.display=deck?'none':'';d.wasDeck=deck}
+   if(d.flight){
+     const pile=d.pileRect;
+     // Trade and forge use the same card. Ease the art towards the pile
+     // without widening its actual drop zone.
+     const edge=Math.max(pile.left-x,x-pile.right,pile.top-y,y-pile.bottom);
+     const near=d.other&&far?clamp(1-(edge-9)/(h*.086),0,1):0;
+     // Lift clear of the finger while browsing the fan. As the finger
+     // enters the board, lower the piece over the chosen slot. A spell
+     // stays closer to the hand so its destination remains visible.
+     const aim=d.aim?(1-near)*clamp(distance/(h*.24),0,1):0;
+     // As the finger approaches a legal self-cast, park the spell beside
+     // the hero. Stay on the pickup side when crossing the portrait centre.
+     const home=d.home?.rect;
+     const margin=home?Math.max(home.left-x,x-home.right,home.top-y,y-home.bottom):Infinity;
+     const clear=home&&!deck?smooth(clamp((h*.175-margin)/(h*.175-clamp(h*.03,8,15)),0,1)):0;
+     const height=mix(mix(d.carry.h,h*.275,aim)*(1-.39*near),h*.243,clear);
+     const width=height*256/388;
+     const lift=clamp((yy/h-.56)/.32,0,1);
+     // A fixed separation keeps targets visible without pinning a spell
+     // back at the hand when the player aims across the entire board.
+     const back=aim*Math.min(.43,h*.192/Math.max(1,distance));
+     const travel=clamp(distance/(h*.276),0,1);
+     let px=xx-dx*back;
+     let py=yy-dy*back-(d.mouse?0:height*(.09+.32*lift)*(1-aim));
+     if(clear){
+       px=mix(px,d.home.mid.x-r.left+d.homeSide*h*.343,clear);
+       py=mix(py,d.home.mid.y-r.top-h*.183,clear)
+     }
+     if(!d.releasing&&(x!==d.prevX||y!==d.prevY)){
+       // Measure in board heights per second, independent of resolution.
+       // The outside cards also turn gently when lifted straight upwards.
+       const now=performance.now(),rate=1000/(h*Math.max(8,now-d.movedAt));
+       const vx=(x-d.prevX)*rate,vy=(y-d.prevY)*rate;
+       d.bank=clamp(vx*1.24,-6.4,6.4);
+       d.turn=clamp(vx*4.5+clamp(d.pick.angle*.08,-1,1)*clamp(vy*1.6,-7,7),-20,20);
+       d.prevX=x;d.prevY=y;d.movedAt=now;
+     }
+     d.travel=Math.max(d.travel,travel);d.dx=dx;d.dy=dy;
+     d.dest={x:clamp(px,width*.52,r.width-width*.52),y:clamp(py,height*.5,h-height*.5),w:width,h:height};
+     d.flight.classList.toggle('handLegal',ok);
+     paint(d,true);
+   }else if(d.arrow)point(d,d.xx,d.yy,ok);
+   if(!d.aim&&!ok&&far&&yy<h*.8)text=d.reason||'';
+   if(!d.flight&&!d.aim&&ok)text='✓';
+   if(text&&!d.badge){
+     d.badge=document.createElement('span');d.badge.className='handBadge';fx.append(d.badge);
+   }
+   if(d.badge){
+     if(d.badge.textContent!==text)d.badge.textContent=text;
+     d.badge.classList.toggle('handYes',ok);
+     d.badge.style.transform='translate('+(xx+(deck?0:32))+'px,'+(yy-h*.12)+'px) translate(-50%,-50%)';
+   }
+   return action;
+ }
+ function finishDrag(d,commit){
+   drag=null;endRead(d);d.el.classList.remove('pressReady');
+   if(strikes.length&&!busy)queueMicrotask(flush);
+   if(d.moving||d.blocked||d.wasRead||d.expandedRead)readingTap=true;
+   if(!d.moving)return;
+   if(d.frame)cancelAnimationFrame(d.frame);
+   d.el.classList.remove('handCasting');
+   try{if(main.hasPointerCapture(d.id))main.releasePointerCapture(d.id)}catch{}
+   d.arrow?.remove();d.marker?.remove();d.badge?.remove();d.reticle?.remove();d.focus?.classList.remove('handFocus');
+   d.pile?.classList.remove('handPile','handOver');
+   d.targets?.forEach(t=>{if(!t.marked)t.el.classList.remove('target')});
+   if(d.home)d.home.el.classList.remove('castClear');
+   if(d.flight&&d.el.isConnected){
+     d.el.closest('.bottomhand')?.classList.remove('fanHeld');
+   }
+   // Preserve the gap until the next board render. Motion.capture uses the
+   // positions of both neighbours to continue the landing from this frame.
+   if(!commit)clearGap(d,true);
+   if(!commit){
+     if(d.el.isConnected)sel=d.previous;
+     if(d.restoreFan&&d.el.isConnected)fan(true);
+     rebound(d.flight,d.el,d.rect);
+     if(!d.flight||!d.el.isConnected)d.el.classList.remove('handGone');
+   }else{
+     if(d.flight)capture(d);
+   }
+ }
+ function cancel(){
+   clearHover();
+   if(drag)finishDrag(drag,false);
+ }
+ // A shallow diagonal from either end of a full fan crosses several
+ // other cards before reaching the hero. Keep horizontal browsing intact
+ // unless this is a deliberate rise into the interior of a legal portrait.
+ function selfLift(d,e){
+   const r=d.heroArea;
+   if(!r||!inside(r,e.clientX,e.clientY,-r.height*.09))return false;
+   const src=d.origin&&performance.now()-d.scannedAt<125?d.origin:d;
+   return src.y-e.clientY>r.height*.18&&C(run.s.p[0].hand[src.k])?.type==='spell'&&
+     d.actions.some(a=>matches(a,'play',src.k)&&a.target===0)
+ }
+ document.addEventListener('pointerdown',e=>{
+   const mouse=e.pointerType==='mouse';
+   if(e.isPrimary&&(!mouse||hoverCard?.el!==e.target.closest('.handcard')))clearHover();
+   if(drag?.dropped&&e.isPrimary)return;
+   if(drag||!isMatch()||run.s.choice&&!main.querySelector('.choiceLayer.peeking')||!e.isPrimary||e.button!==0||panels.length||Date.now()<ignoreClick)return;
+   const el=e.target.closest('.battle button');
+   if(!el)return;
+   // After render() the new board is authoritative even if the previous
+   // draw or landing is still settling. Let the next drag start immediately,
+   // but never accept the incoming card itself or submit two actions at once.
+   const early=busy&&!sel?Motion.early(run.s,el):null;
+   const drawing=busy&&!run.s.active&&!run.s.choice&&!sel&&(early||
+     Motion.presented(run.s)&&el.matches('.handcard:not(.incoming),.unit.can,.hero.can,.skill.can')||
+     !!$('.handcard.incoming')&&el.matches('.handcard:not(.incoming)'));
+   const expandedRead=!early&&!!fanHit(el);
+   if(busy&&!drawing&&(!expandedRead||!Motion.presented(run.s)))return;
+   const [cmd,val]=(el.dataset.a||'').split(':'),k=early?.slot??+val;
+   if(!['target','skill','hand'].includes(cmd))return;
+   const v=cmd==='target'?E.entity(run.s,k):null;
+   const type=v?v.location?'location':v.building?'launch':'attack':cmd==='skill'?'skill':'play';
+   if(strikes.length&&(type!=='attack'||strikes.some(item=>item.action.from===k))){
+     readingTap=true;return
+   }
+   const actions=run.s.active||autoYogg(run.s)||run.s.choice?[]:
+     type==='attack'?E.attackActions(run.s,k):E.actions(run.s);
+   const can=(!busy||drawing)&&!autoYogg(run.s)&&!run.s.active&&!run.s.choice&&(cmd==='hand'||!v?.side&&(!v||!sel||sel.type==='attack'||sel.type===type&&sel.k===k)&&
+     actions.some(a=>matches(a,type,k)));
+   const read=cmd==='hand'||v&&k>=2;
+   if(can&&cmd==='hand'&&canMove())ExpMotion.preload(run.s.p[0].hand[k]);
+   if(!read&&!can)return;
+   drag={el,type,k,early,mouse,touch:e.pointerType==='touch',drawing,expandedRead,unit:v,previous:sel,id:e.pointerId,x:e.clientX,y:e.clientY,actions,moving:false,can};
+   if(can&&drag.touch&&type==='attack'&&canMove())el.classList.add('pressReady');
+   // A previous attack can replace the pressed button before the very
+   // first move. Keep WebKit's capture on the persistent board in that gap.
+   if(early&&can&&drag.touch&&type==='attack'){
+     try{main.setPointerCapture(drag.id)}catch{}
+   }
+   if(expandedRead&&can&&actions.some(a=>a.type==='play'&&a.target===0))drag.heroArea=box(getUnit(0));
+   if(read){
+     endPress();const d=drag;
+     if(expandedRead&&hoverCard?.el===el&&hoverCard.k===k&&hoverCard.detail){
+       d.detail=hoverCard.detail;d.readAt=hoverCard.readAt;d.wasRead=true;hoverCard=null;
+     }else{
+       clearHover();
+       // Do not flash the full-size preview on the way into a quick flick.
+       if(expandedRead&&!d.touch)detail(d);
+       else d.timer=setTimeout(()=>{d.timer=null;detail(d)},expandedRead?56:holdTime);
+     }
+   }
+ });
+ document.addEventListener('pointermove',e=>{
+   const d=drag;
+   if(!d){
+     if(e.pointerType==='mouse'&&!e.buttons)browse(fanHit(e.target));
+     return;
+   }
+   if(d.id!==e.pointerId||d.dropped)return;
+   if((busy&&!d.drawing&&!d.expandedRead)||!isMatch()||panels.length||!d.el.isConnected||run.s.choice&&!main.querySelector('.choiceLayer.peeking')){cancel();return}
+   if(!d.moving){
+     const dx=e.clientX-d.x,dy=e.clientY-d.y;
+     if(Math.hypot(dx,dy)<(d.touch?5:3))return;
+     if(d.expandedRead){
+       const rising=dy<-(d.touch?6:4);
+       const upward=rising&&-dy>Math.abs(dx)*.28||selfLift(d,e);
+       const over=upward?null:fanHit(document.elementFromPoint(e.clientX,e.clientY));
+       const lifting=upward||rising&&!over;
+       // A diagonal throw may cross several tightly overlapped cards in a
+       // frame. Only change the play source after resting on another face.
+       if(lifting&&d.origin&&performance.now()-d.scannedAt<125){
+         endRead(d);
+         Object.assign(d,d.origin);
+       }
+       if(!lifting){
+         if(d.el!==over||dy>20)endRead(d);
+         if(over&&over!==d.el){
+           const now=performance.now();
+           // A diagonal flick may cross several faces. Bound it by the
+           // first crossing, not the most recent one in a long browse.
+           if(!d.origin||now-d.lastScan>=125){
+             d.origin={el:d.el,k:d.k,x:d.x,y:d.y};d.scannedAt=now;
+           }
+           d.lastScan=now;
+           d.el=over;d.k=+over.dataset.a.split(':')[1];d.x=e.clientX;d.y=e.clientY;detail(d);
+         }else if(over&&!d.timer&&!d.detail&&Math.abs(dy)<18)detail(d);
+         return;
+       }
+     }
+     if(!d.can){endRead(d);d.blocked=true;return}
+     dragStart(d);
+     hover(e,d);return
+   }
+   const input=e.getCoalescedEvents?.();
+   hover(input?.length?input[input.length-1]:e,d);
+ });
+ document.addEventListener('pointerup',e=>{
+   const d=drag;if(!d||d.id!==e.pointerId)return;
+   if(d.dropped)return;
+   if(busy&&!d.drawing||!isMatch()||panels.length||run.s.active||!d.el.isConnected){cancel();return}
+   // A fast flick can end before WebKit dispatches its first move.
+   if(!d.moving&&d.can&&d.origin&&performance.now()-d.scannedAt<125&&selfLift(d,e)){
+     endRead(d);Object.assign(d,d.origin)
+   }
+   if(!d.moving&&d.can&&!d.blocked&&(!d.expandedRead||e.clientY<d.y-12)&&
+      Math.hypot(e.clientX-d.x,e.clientY-d.y)>(d.touch&&d.type==='attack'?5:24))dragStart(d);
+   if(!d.moving||!sel){cancel();return}
+   // A queued attack can span a slide into a new row position.
+   if(d.drawing&&d.targets&&!d.early)for(const t of d.targets){
+     t.rect=box(t.el);t.mid=center(t.rect);
+   }
+   // Never rely on the last move being at the released position.
+   d.releasing=true;
+   if(d.frame){cancelAnimationFrame(d.frame);d.frame=0}
+   const action=hover(e,d);
+   if(action?.type==='attack'&&(busy||strikes.length)){
+     finishDrag(d,action);sel=null;
+     reserve(action);return
+   }
+   function release(){
+     finishDrag(d,action);
+     if(action)perform(action);
+   }
+   if(!busy||!action)return release();
+   // The original command still owns the save and animation cycle. Let
+   // it finish before submitting this gesture once, in the same match.
+   const state=run.s,turn=state.turn,handId=d.type==='play'?state.p[0].hand[d.k]:null;
+   d.dropped=true;readingTap=true;if(d.frame){cancelAnimationFrame(d.frame);d.frame=0}
+   const resume=()=>{
+     if(d!==drag)return;
+     if(document.hidden||panels.length||!d.el.isConnected||!isMatch()||run.s!==state||
+        state.turn!==turn||state.choice||state.active||!sel||handId!=null&&state.p[0].hand[d.k]!==handId)return cancel();
+     if(busy)requestAnimationFrame(resume);
+     else if(d.early)cancel();
+     else release()
+   };
+   requestAnimationFrame(resume);
+ });
+ document.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId)cancel()});
+ document.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId&&drag.moving&&!drag.dropped&&e.target===main)cancel()});
+ document.addEventListener('pointerleave',()=>{clearHover();if(drag&&!drag.moving)cancel()});
+ window.addEventListener('blur',reset);
+ window.addEventListener('pagehide',reset);
+ return {tap,update,origin,cancel,reset,flush,untilAttack,cardStyle,cardArt,expanded,opponentAim};
+})();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopDrag();endPress();save()}});
+window.addEventListener('pagehide',()=>{if(!busy)save()});

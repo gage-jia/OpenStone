@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" preserveAspectRatio="none">
+<defs>
+<linearGradient id="age" x2=".77" y2=".65"><stop stop-color="#8d704f"/><stop offset=".17" stop-color="#e4dbb0"/><stop offset=".36" stop-color="#6b503e"/><stop offset=".56" stop-color="#ffe4a2"/><stop offset=".69" stop-color="#ae8250"/><stop offset="1" stop-color="#3e2c26"/></linearGradient>
+<linearGradient id="p"><stop stop-color="#413331"/><stop offset=".15" stop-color="#ac9274"/><stop offset=".32" stop-color="#e0d1b6"/><stop offset=".4" stop-color="#9e8265"/><stop offset=".75" stop-color="#66503f"/><stop offset="1" stop-color="#312321"/></linearGradient>
+<linearGradient id="h" x2="0" y2="1"><stop stop-color="#ffebba"/><stop offset=".17" stop-color="#aa8361"/><stop offset=".38" stop-color="#423435"/><stop offset=".63" stop-color="#736059"/><stop offset=".96" stop-color="#231b20"/></linearGradient>
+<g id="col" stroke="#392524" stroke-width="2">
+<path d="M6 62H26V174H5Z" fill="url(#p)"/>
+<path d="M1 54H31L27 72H6ZM6 148H26L31 170H1Z" fill="url(#h)"/>
+<path d="M4 61 16 47 28 61 16 81Z" fill="url(#age)"/>
+<path d="M11 62 16 55 21 62 16 72Z" fill="#4a2a17"/>
+<path d="M11 84V143M20 81V143" stroke-opacity=".5" stroke-width="3"/>
+</g>
+</defs>
+<path d="M13 166V57Q17 25 80 11Q144 25 147 57V166" stroke="#281920" fill="none" stroke-width="25"/>
+<path d="M9 63Q12 26 80 11Q148 26 151 63L131 59Q128 34 80 27Q32 34 29 59Z" fill="url(#age)" stroke="#51362a" stroke-width="3"/>
+<path d="M13 52Q15 28 79 13L60 21Q28 28 13 52M91 17Q135 28 145 43L127 31Z" fill="#fff4c5"/>
+<path d="M31 33 40 42M53 20 58 32M107 20 103 32M130 33 119 43" stroke="#563923" stroke-width="3"/>
+<path d="M55 9 80 2 105 9 93 34 80 44 67 34Z" fill="url(#age)" stroke="#37241e" stroke-width="3"/>
+<path d="M69 16 80 8 91 16 80 34Z" fill="#459ca8" stroke="#32272c" stroke-width="4"/>
+<path d="M70 16 80 9V28Z" fill="#aafffa"/>
+<use href="#col"/><use href="#col" x="128"/>
+<path d="M6 165H154L158 180V192L145 197H15L2 192V180Z" fill="url(#h)" stroke="#291d1a" stroke-width="4"/>
+<path d="M1 182H155M9 168H137" stroke="#fff3b7" stroke-width="3"/>
+<path d="M24 187H124M35 175H138" stroke="#332424" stroke-width="4"/>
+</svg>

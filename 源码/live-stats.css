@@ -1,0 +1,52 @@
+/* 256 x 388 printed minion faces. Preserve both pips' centres as the card
+   moves between the fan, the reading pane and the flight layer. */
+.liveStat{
+ position:absolute;left:17.19%;top:82.73%;width:25%;aspect-ratio:1;transform:translate(-50%,-50%);
+ display:block;pointer-events:none;z-index:2;isolation:isolate
+}
+.liveStat.hp{left:83.59%}
+.liveStat:before,.liveStat:after{position:absolute;display:block;content:"";z-index:-1}
+.liveStat:before{inset:13% 15%;border-radius:39%;background:#35291d}
+.liveStat.wide:before{inset:14% 4%;box-shadow:inset 0 0 0 1px #846443}
+.liveStat.atk:after{inset:-14% -5% 0 -8%;background:var(--metal-edge) center/100% 100% no-repeat}
+.liveStat.hp:after{inset:-18% 2% 0;background:var(--metal-ruby) center/100% 100% no-repeat}
+.liveStat svg{display:block;width:100%;height:100%;overflow:visible}
+.liveStat text{
+ text-anchor:middle;font-family:Georgia,serif;font-weight:900;fill:currentColor;
+ stroke:#120e0a;stroke-width:5.4;stroke-linejoin:round;paint-order:stroke fill
+}
+#shell .liveStat.statUp,#shell .stats i.statUp{color:#8cff57}
+#shell .liveStat.statDown,#shell .stats i.statDown{color:#ff6e5e}
+#shell .mv-proxy .stats{inset:auto 1% 1%}
+#shell .mv-proxy .stats i,#shell .handFlight .stats i{
+ width:7cqh;height:7cqh;font-size:5.2cqh;paint-order:stroke fill;-webkit-text-stroke:.75cqh #1d1110
+}
+/* The usual fan deliberately runs off the screen. Bring the lower corners
+   back into view for a changed hand, while keeping all hit areas on the cards. */
+#shell .battle .bottomhand.fanOpen .hand.liveHand{
+ --fan-width:min(21cqh,calc(min(83cqw,148cqh) / var(--n)));--fan-interval:1;--fan-span:9
+}
+#shell .battle .bottomhand.fanOpen .hand.liveHand .handcard{
+ --fan-y:calc(83.7% - var(--dip) * .79)
+}
+#shell .battle .bottomhand:not(.fanOpen) .hand.liveHand:not(:has(>.handcard:nth-child(5))){
+ --fan-width:min(14.4cqh,calc(47cqh / var(--n)));--fan-interval:.97;--fan-span:2.91;--fan-y:88%;--fan-x:calc(50% + 52.3cqh)
+}
+
+#shell main.match .battle:has(.bottomhand:not(.fanOpen) .hand.liveHand) .h0 .tideBank{bottom:21.8%}
+/* Only the rotated surface should receive a touch at a neighbouring corner. */
+#shell .battle .bottomhand.fanOpen .hand.liveHand .handcard{pointer-events:none}
+/* An effect can also change a two-digit printed cost, as on a 1/1 copy. */
+#shell .battle .hand .handcard .handStock>.liveStat~.mana,
+#shell #fx :is(.handFlight,.readCard,.mv-card)>.liveStat~.mana{
+ inset:7.1% auto auto .3%;width:31%
+}
+#shell .readCard .recordToken .stats i{
+ paint-order:stroke fill;-webkit-text-stroke:2cqw #1d1110;text-shadow:0 .07em #100a07
+}
+#shell :is(.mv-proxy,.handFlight,.readCard) .stats i{
+ border:0;border-radius:0;box-shadow:none;background:var(--metal-edge) center/contain no-repeat
+}
+#shell :is(.mv-proxy,.handFlight,.readCard) .stats i+i{
+ background-image:var(--metal-ruby)
+}

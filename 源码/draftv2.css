@@ -1,0 +1,181 @@
+/* The prototype uses 1920 × 886 coordinates. Narrower screens crop the
+   timber at the left and right while keeping the card faces undistorted. */
+#shell:has(>main:is(.arLobby,.arFelt,.arReady)){
+ width:min(100vw,216.704dvh);height:min(100dvh,56.25vw);background:#1c100c;
+ --room:min(216.704cqh,115cqw);--ar-light:#bffcff;
+ --ar-ink:0 .17cqh .18cqh #0a0304,0 .2cqh .49cqh #13060a;
+}
+body:has(main:is(.arLobby,.arFelt,.arReady)) #sea{background:#100904}
+#shell main:is(.arLobby,.arFelt,.arReady){
+ position:absolute;inset:0 auto 0 50%;translate:-50% 0;width:var(--room);height:100%;
+ padding:0;display:block;background:var(--room-art) center/100% 100% no-repeat #24160e;
+ font:600 3.4cqh/1.15 var(--kai);color:#fff;text-align:center;isolation:isolate
+}
+.arLobby{--room-art:url(Cards/DraftV2/Hall.jpg)}
+.arFelt{--room-art:url(Cards/DraftV2/Felt.jpg)}
+.arReady{--room-art:url(Cards/DraftV2/Ready.jpg)}
+.arLobby>*,.arReady>*,.arFelt>*,.arTeam>*,.arReel>*,.arDrawer>*{position:absolute}
+.arLobby button,.arReady button{font:500 2.68cqh var(--kai);color:#3d2917;letter-spacing:.02em;text-shadow:0 .1cqh #ffedcf}
+.arDigits,.arCaption,.arRank,.arCloth b,.arHeroFocus>div,.arBust b,.arPower i,.arTicket,.arMark,.arCounter{
+ color:#fff;font-weight:700;text-shadow:var(--ar-ink);-webkit-text-stroke:.34cqh #100611;paint-order:stroke fill
+}
+.arDigits{font:900 5.5cqh/1 "Times New Roman",serif;-webkit-text-stroke:.65cqh #180d0f;letter-spacing:-.02em;font-variant-numeric:lining-nums}
+.arLobby h2{left:28%;top:31.3%;width:25%;color:#332327;font:600 3.9cqh var(--kai);letter-spacing:.05em}
+.arMark{top:38.1%;left:34.5%;width:11.7%;font-size:2.85cqh}
+.arBest{position:absolute;left:31.1%;width:17.2%;top:52.1%;height:10%;font:600 2.61cqh var(--kai);color:#463239}
+.arBest .arDigits{display:block;color:#311f2a;text-shadow:0 .1cqh #ffe7d7;-webkit-text-stroke:0;font-size:5.1cqh}
+.arTicket{left:72%;width:16.3%;top:48.5%;font-size:3.25cqh;letter-spacing:.08em}
+.arChest>.arDigits{position:absolute;display:grid;place-items:center;width:100%;height:52%;top:39%;font-size:3.24cqh;-webkit-text-stroke:.5cqh #100711}
+.arRules{left:23.7%;top:67.5%;width:32.1%;color:#194b46;font:600 2.97cqh/1.29 var(--kai);text-shadow:0 .08cqh #ffe9c4}
+.arRules strong{display:block;font:600 3.49cqh var(--kai);letter-spacing:.045em;margin-bottom:4.65cqh}
+.arRules p{font-family:"PingFang SC",sans-serif;font-weight:500;font-size:2.92cqh}
+.arGo{border-radius:50%;isolation:isolate;overflow:visible}
+.arGo:before{content:'';position:absolute;inset:4%;box-shadow:0 0 2.35cqh .73cqh #60d9ff,inset 0 0 1.45cqh .42cqh #7cffff;border-radius:50%;animation:arPulse 2.6s ease-in-out infinite;z-index:-1}
+.arGo:after{content:'';position:absolute;inset:3%;background:conic-gradient(transparent 0deg 286deg,#2c92ff33 300deg,#b5fffeea 328deg,transparent 329deg);border-radius:50%;
+ mask-image:radial-gradient(closest-side,transparent 86%,#000 90%,transparent 100%);animation:arArc 6s linear infinite;mix-blend-mode:screen}
+.arReady .arGo:before{inset:9%}.arReady .arGo:after{inset:7%}
+.arGo.arDone span{font:700 4.6cqh/1.1 var(--kai);text-shadow:var(--ink);color:#fff;background:radial-gradient(#1966b1,#122344 69%);border-radius:50%;width:76%;height:76%;display:grid;place-items:center}
+.arGo:active:not(:disabled){transform:none;filter:none;background:radial-gradient(ellipse at center,#c9f9ff80,#63eeff29 56%,transparent 71%)}
+.arLobby button:not(.arGo):active,.arReady button:not(.arGo):active{background:radial-gradient(ellipse,#ffdf965e,transparent 73%)}
+.arLast{width:12%;top:1.42%;left:44.05%;height:3.44%;font:500 2.55cqh/1.1 var(--kai);color:#321e11;background:linear-gradient(180deg,#ccb595,#f5ebd6 37%,#d8c4a2 80%,#b39775);mask-image:linear-gradient(90deg,transparent,#000 11% 89%,transparent)}
+.arWins{left:24%;width:8%;top:24.6%;height:11.9%;display:grid;place-items:center}
+.arWins .arDigits{display:block;font-size:11.31cqh;scale:1 1.11;animation:arLand .45s both;letter-spacing:-.06em;-webkit-text-stroke:1.18cqh #1c100f}
+.arRank{left:36%;width:28%;top:12.3%;font-size:2.97cqh}.arRank b{display:block;font-size:3.53cqh;margin-top:1.17cqh}
+.arReady .arChest .arDigits{font-size:5.55cqh;top:34%;-webkit-text-stroke:.81cqh #190d10}
+.arLoss{left:65.6%;width:15.1%;top:26.7%;height:8.22%;display:flex;justify-content:space-between}
+.arLoss i{height:100%;aspect-ratio:1;border-radius:.7cqh;border:1.13cqh solid #d7c1b2;background:linear-gradient(#695457,#9c8383);box-shadow:inset 0 .2cqh .48cqh #472319,0 .4cqh .33cqh .3cqh #241919,0 -.19cqh .29cqh #fff}
+.arLoss i.lost:after{content:'×';font:900 10.9cqh/5cqh Georgia;color:#ba1710;-webkit-text-stroke:.28cqh #611d0d;text-shadow:0 .24cqh #130a0a;display:block;animation:arLand .3s}
+/* Brushed-gold hero arch and dyed class cloth, independent of portrait art. */
+.arGate{width:100%;height:100%;position:relative;display:block;isolation:isolate;flex:none;overflow:hidden;background:url(Cards/DraftV2/Gate.jpg) center/100% 100%;clip-path:polygon(0% 100%,0% 46%,1% 40%,4% 30%,8% 24%,15% 17%,22% 12%,34% 5%,50% 0%,66% 5%,78% 12%,85% 17%,92% 24%,96% 30%,99% 40%,100% 46%,100% 100%)}
+.arWindow{position:absolute;inset:10.77% 10.2% 8.28% 9.67%;overflow:hidden;isolation:isolate;border-radius:50% 50% 1% 1% / 49% 49% 1% 1%}
+.arWindow:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 1cqh .45cqh #0b0608db,inset 0 1.21cqh 1.6cqh #1308136b;border-radius:inherit}
+#shell .arWindow .art,#shell .arPower .art{position:absolute;inset:0;z-index:0;width:100%;height:100%;background-size:cover;background-position:50% 43%;filter:contrast(.944) saturate(.934) blur(.035cqh)}
+.arCaption{top:16.68%;left:17%;width:65%;font:600 3.78cqh/1.2 var(--kai);letter-spacing:.06em;-webkit-text-stroke:.41cqh #120714}
+.jobs .arCaption{top:18.15%;font-size:3.69cqh}
+.arFelt .joblist{position:absolute;inset:24% 17.99% 24.3% 16.38%;align-items:stretch;justify-content:space-around;display:flex;gap:0}
+.arFelt .joblist .job{width:28%;height:100%;isolation:isolate;position:relative;display:flex;align-items:center;justify-content:flex-start;filter:drop-shadow(0 .68cqh .88cqh #0e0a0eb8);animation:arIn .38s ease-out calc(.08s * var(--ord)) backwards}
+.job .arGate{width:80.5%;height:69.95%}
+.arCloth{position:relative;width:63%;height:17.7%;display:grid;place-items:center;padding-bottom:5%}
+.arCloth:before,.arCloth:after{content:'';position:absolute;z-index:-1;inset:0;background:url(Cards/DraftV2/Cloth.jpg) center/100% 100%;clip-path:polygon(0 0,100% 0,100% 62%,94% 62%,81% 81%,65% 96%,50% 98%,35% 96%,19% 81%,6% 62%,0 62%)}
+.arCloth:after{inset:0 9% 8%;mix-blend-mode:color;background:var(--color)}
+.arCloth b{font:600 3.66cqh/1.1 var(--kai);letter-spacing:.04em}
+.arFelt .job .hname{color:#b8f8fc;font:500 3.47cqh/1.15 var(--kai);margin-top:2.19cqh;text-shadow:0 .25cqh .38cqh #023333}
+.arFelt .arArrow{background:url(Cards/DraftV2/Arrow.jpg) center/100% 100%;clip-path:polygon(14% 0,86% 0,100% 34%,100% 68%,86% 100%,14% 100%,0 68%,0 34%)}
+.arHeroFocus{position:absolute;left:50%;translate:-50% 0;top:21%;width:43.9cqh;height:49.67cqh;filter:drop-shadow(0 .8cqh 1.2cqh #160d0edb);animation:arLand .25s both;pointer-events:none}
+.arHeroFocus>div{margin-top:1.3cqh;font:500 3.32cqh var(--kai);white-space:nowrap;letter-spacing:.02em}
+.arConfirm{position:absolute;z-index:2;background:url(Cards/DraftV2/Select.jpg) center/100% 100%;clip-path:polygon(0 17%,18% 5%,40% 0,60% 0,82% 5%,100% 17%,100% 83%,82% 95%,60% 100%,40% 100%,18% 95%,0 83%);pointer-events:auto}
+#layer:has(.arHeroFocus):before,.arTeam:before{content:'';position:absolute;z-index:1;left:50%;top:86.9%;width:30cqh;height:15cqh;border-radius:50%;translate:-50% -50%;background:#60f8ff;filter:blur(1.8cqh);animation:arPulse 1.73s ease-in-out infinite;pointer-events:none}
+#layer:has(.arHeroFocus) .arConfirm{left:50%!important;width:29.7cqh!important;translate:-50% 0}
+.arBust{position:absolute;top:58.35%;left:21.8%;height:29.1%;width:11.91%;filter:drop-shadow(0 .35cqh .48cqh #100a0dbb);pointer-events:none}
+.arBust b{position:absolute;left:9.88%;width:80%;bottom:8.19%;height:22.75%;font:600 2.56cqh/6.4cqh var(--kai);
+ text-align:left;padding-left:16.8%;background:linear-gradient(90deg,#080509 60%,#01020888);white-space:nowrap}
+.arPower{position:absolute;width:36.55%;aspect-ratio:1;left:-13.7%;bottom:1.45%;background:linear-gradient(#d0a048,#633e1e 42%,#f0bb49 88%);border-radius:50%;border:.65cqh ridge #ffcf68;box-shadow:0 0 .3cqh #111}
+#shell .arPower .art{inset:9%;width:82%;height:82%;box-shadow:0 0 0 .31cqh #ffe394}
+.arPower i{position:absolute;left:30%;top:-24%;height:47%;width:42%;font:900 2.78cqh/1.45 Georgia;color:white;display:grid;place-content:center;background:radial-gradient(#5c90dd,#132c5e 65%,#84b4ff);clip-path:polygon(20% 0,80% 0,100% 50%,80% 100%,20% 100%,0 50%)}
+.arReady .arGraph,.arDrawer .arGraph{padding:0;display:grid;grid-template-columns:repeat(8,1fr);gap:.64cqh;background:none;box-shadow:none;border-radius:0}
+:is(.arReady,.arDrawer) .arBar{height:97%;border-radius:1.8cqh;overflow:hidden;background:linear-gradient(90deg,#021419,#07332f,#021619);box-shadow:inset 0 .19cqh .59cqh #030b12,0 0 0 .32cqh #dbd0d9,0 .13cqh .36cqh .44cqh #9b8a98}
+:is(.arReady,.arDrawer) .arBar i{border-radius:.39cqh .28cqh 1.46cqh 1.46cqh;background:radial-gradient(ellipse at 46% 85%,#47efe0,#0ccdc3 57%,#09857e);box-shadow:0 0 .61cqh #45fafb80}
+:is(.arReady,.arDrawer) .arBar i:before{content:'';position:absolute;inset:0;background:radial-gradient(#eaffff80 9%,transparent 24%) center/.88cqh 1.3cqh;opacity:.56}
+:is(.arReady,.arDrawer) .arBar b,:is(.arReady,.arDrawer) .arBar em{display:none}
+/* Card and row geometry. The kit always shows the full membership, including
+   repeated companions and the rare teams of six cards. */
+.arFelt.draft .offers,.arFlare{position:absolute;inset:21.4% 20.94% 25.1% 20.45%;display:grid;grid-template-columns:repeat(3,1fr);padding:0;gap:0;place-items:center}
+.arFelt.draft .offers .pickcard,.arFlare>div:not(.arTrail){display:block;position:relative;max-width:none;width:87%;height:100%;min-width:0;min-height:0}
+.arFelt.draft .offers .pickcard{animation:arDeal .33s ease-out backwards}
+.arFelt.draft .offers .pickcard .face,.arFlare .face{display:block;pointer-events:none;width:100%;height:100%;object-fit:fill;transform:scale(1.04);filter:drop-shadow(0 .86cqh 1.22cqh #000b)}
+.arFelt.draft .offers .pickcard:nth-child(2){animation-delay:48ms}
+.arFelt.draft .offers .pickcard:nth-child(3){animation-delay:96ms}
+.arFelt.draft .offers .badge{display:none}
+.arFelt .arCounter{left:30.63%;top:83.07%;width:15.65%;height:13.54%;background:url(Cards/DraftV2/Counter.jpg) center/100% 100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding-left:2.2%}
+.arCounter .arDigits{font-size:5.22cqh}.arCounter small{font-size:2.82cqh}
+.arCheck{background:url(Cards/DraftV2/Deck.jpg) center/100% 100%}
+.arRunes{right:14.5%;bottom:11%;font:600 2.75cqh var(--kai);color:#c1fffe;text-shadow:var(--ink)}
+#layer:has(.arTeam,.arHeroFocus) .shade{background:radial-gradient(ellipse at center,#13081117 30%,#08040894);backdrop-filter:blur(.6cqh);-webkit-backdrop-filter:blur(.6cqh)}
+.arTeam{position:absolute;left:50%;translate:-50% 0;top:0;height:100%;width:var(--room);pointer-events:none;z-index:1}
+.arTeam:before{top:75%;width:22cqh;height:11.6cqh}
+.arLeader{left:19.7%;top:14.41%;width:20.28%;height:67.58%;pointer-events:auto;transform:rotate(-11deg);animation:arLeaderIn .31s cubic-bezier(.17,.8,.25,1) both}
+.arLeader:active:not(:disabled){transform:rotate(-11deg) scale(.98)}
+.arLeader .face,.arZoom .face{height:100%;width:100%;object-fit:fill;filter:drop-shadow(0 .8cqh 1.6cqh #0d040899);pointer-events:none}
+.arKit{left:41.56%;top:25.51%;width:16.25%;height:38.83%;background:url(Cards/DraftV2/Group.jpg) center/100% 100%;pointer-events:auto;
+ box-shadow:0 .65cqh 2.34cqh .37cqh #0b040ad4;border-radius:2.1cqh;animation:arLand .28s ease-out}
+.arKit.arKitFull{height:48%;top:19.4%}
+.sheetbody.arIncludes,.arDrawer .arDeck{position:absolute;inset:17.8% 9.3% 5.9% 6.6%;padding:0;overflow:hidden;background:radial-gradient(ellipse at 53% 86%,#073f45,#03090e 83%);box-shadow:inset 0 0 1.3cqh #080608;border-radius:1cqh}
+.arIncludes .arCard,.arDeck .arCard,.arTrail .arCard{font:600 3.7cqh/1 var(--kai);-webkit-text-stroke:.33cqh #130d11;paint-order:stroke fill;text-shadow:var(--ar-ink);gap:1.11cqh;
+ background:linear-gradient(15deg,#15151a,#534244 80%);border:.96cqh ridge #514851;border-radius:.74cqh 1.35cqh 1.32cqh .78cqh;margin:0;
+ box-shadow:0 .09cqh .22cqh .16cqh #080708;align-items:center}
+.arIncludes .arCard{height:min(24%,100% / var(--count));padding-left:.35cqh}
+.arIncludes .arCard.arLegend,.arDeck .arCard.arLegend{border-color:#dda54c}
+.arIncludes .arCardName,.arDeck .arCardName,.arTrail .arCardName{flex:none;max-width:3.31em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arIncludes .arMana,.arDeck .arMana{height:113%;margin-left:-.65cqh}
+.arIncludes .arCard.arViewing,.arDeck .arCard.arViewing{z-index:5;box-shadow:0 0 1.43cqh .34cqh #00a4ff,inset 0 0 .93cqh .56cqh #7ff7ff;border-color:#adf6ff;filter:brightness(1.48)}
+.arViewing:after{content:'';position:absolute;pointer-events:none;inset:0;background:linear-gradient(76deg,transparent 19%,#95edff9f 66%,#efefff98)}
+.arZoom{display:block;position:absolute;left:59.84%;width:26.1%;top:5%;height:82.5%;pointer-events:none;z-index:8}
+.arZoom img{animation:arZoom .11s ease-out}
+#layer:has(.arDrawer){padding:0}
+#layer:has(.arDrawer) .shade{backdrop-filter:none;-webkit-backdrop-filter:none;background:#09050975}
+#layer .sheet.arBook:has(.arDrawer){position:absolute;inset:0 auto auto 50%;translate:-50% 0;width:var(--room);max-width:none;height:100%;max-height:none;background:none;border:none;box-shadow:none;padding:0;display:block;pointer-events:none;animation:none}
+.arDrawer{position:absolute;left:39.58%;width:51.76%;top:0;height:100%;background:url(Cards/DraftV2/Drawer.jpg) center/100% 100%;pointer-events:auto;box-shadow:-.73cqh 0 2.39cqh #0e060ad4;animation:arDrawOpen .23s cubic-bezier(.1,.67,.21,1)}
+.arDrawer .arBust{top:9%;left:10.35%;width:39.1%;height:49.6%}
+.arDrawer .arBust b{font-size:3.94cqh;line-height:10.38cqh;padding-left:19.4%}
+.arDrawer .arPower{left:-11.5%;bottom:3.1%}
+.arDrawer .arPower i{font-size:4.54cqh}
+.arDrawer .arGraph{position:absolute;left:12.48%;top:68%;width:35.17%;height:18.9%;gap:1cqh}
+.arDrawer .arDeck{inset:10.1% 3.24% 4.22% 62.48%;overflow-y:auto;scrollbar-width:none;border-radius:1.76cqh}
+.arDrawer .arDeck .arCard{height:10.64%;font-size:4.12cqh}
+.arDrawer .arDeck .arCardName{max-width:3.81em}
+.arDrawer .arDeck .arMana b{font-size:4.86cqh}
+.arDeck p{font:700 3.57cqh var(--kai);text-align:center;color:#d5b68d}
+.arDrawer .arZoom{top:2.9%;height:101.1%;left:.3%;width:60.3%}
+#layer .arBook:has(.arDrawer)>.ic{left:9.19%;width:10.58%;height:14%;top:83.06%;pointer-events:auto;background:url(Cards/DraftV2/Arrow.jpg) center/100% 100%;border-radius:30%;border:none}
+#layer .arBook:has(.arDrawer)>.ic svg{visibility:hidden}
+.arFlare{z-index:8;pointer-events:none;width:calc(.5861 * var(--room));left:50%;right:auto;translate:-50% 0}
+.arFlare>div>span,.arFlare>div>i{position:absolute;inset:10% 10% 7% 10%;border-radius:5%;background:radial-gradient(#fff2c8,#ff8e27 61%,#ee4b12);box-shadow:0 0 2cqh .69cqh #ff9307;mix-blend-mode:screen;animation:arPuff .45s both}
+.arFlare>div.arPicked>span{background:#00e7ff;box-shadow:0 0 2cqh .76cqh #43dfff}
+.arFlare>div>i{inset:var(--y) auto auto var(--x);width:.4cqh;height:.61cqh;box-shadow:0 0 .47cqh .36cqh #ffa428;animation:arMote .4s var(--d) both}
+.arFlare .arPicked>i{background:#fff;box-shadow:0 0 .64cqh .43cqh #77ffff}
+.arFlare .face{animation:arAsh .43s both}
+.arTrail{position:absolute;top:46%;width:30%;height:15.6%;left:calc((var(--from) - 21%) * 1.67 - 15%);animation:arTake .59s ease-in .08s both}
+.arTrail .arCard{height:100%;filter:brightness(2.6);box-shadow:0 0 .67cqh .6cqh #bff5ff,inset 0 0 1cqh .86cqh #7eeeff}
+#shell:has(.arFlare) .draft .offers .pickcard{animation-delay:.37s}
+#shell:has(.arFlare) .draft .offers{pointer-events:none}
+.arFlare *{pointer-events:none}
+/* Reel: endless bands spin behind two independently anchored brass pins. */
+#layer:has(.arReel) .shade{background:#140c1180;backdrop-filter:grayscale(.74) blur(.56cqh);-webkit-backdrop-filter:grayscale(.74) blur(.56cqh)}
+.arReel{position:absolute;left:50%;top:3.4%;width:calc(var(--room) * .63542);height:93.34%;translate:-49% 0;
+ color:#402c14;background:url(Cards/DraftV2/Reel.jpg) center/100% 100%;font:600 3.3cqh/1.2 var(--kai);
+ clip-path:polygon(0 7%,3% 4.3%,26% 4.3%,30% 0,70% 0,75% 4.3%,97% 4.3%,100% 7%,100% 92%,97% 96.45%,59% 96.45%,58% 100%,41% 100%,40% 96.45%,2% 96.45%,0 92%);animation:arLand .28s both}
+.arDrum{top:16.93%;left:33.43%;width:33%;height:49.87%;overflow:hidden;border-radius:2%;background:#2d0a01;color:white}
+.arDrum:before,.arDrum:after{content:'';position:absolute;inset:0;z-index:2;background:linear-gradient(#070305fa,#0a00078a 21%,transparent 43% 55%,#18030794 78%,#0a0305fb);box-shadow:inset 0 0 .8cqh .24cqh #160807}
+.arDrum:after{top:39%;bottom:39%;background:none;border-block:1.24cqh ridge #bb9033;box-shadow:0 .06cqh .5cqh .29cqh #240c08}
+.arDrum>i{position:absolute;inset:0;animation:arRush 2.25s linear both;background:repeating-linear-gradient(90deg,#bd3f2b 0,#76211b .42cqh,#a22920 .75cqh,#ba483d 1.54cqh,#8a1715 1.98cqh),linear-gradient(#b14026,#541214)}
+.arDrum>i:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 41%,#ff481f 45%,transparent 48%);animation:arRushGlint .52s linear infinite}
+.arDrum>div{position:absolute;inset:0;animation:arRoll 2.92s cubic-bezier(.18,.5,.32,.94) both}
+.arDrum span{width:100%;display:grid;place-content:center;height:16.66%;background:linear-gradient(#6a100d,#b34816 11%,#8c160f 28%,#9e2114 72%,#410804);font:600 3.48cqh var(--kai);text-shadow:var(--ink);border-bottom:.36cqh solid #2e0906}
+.arPin{z-index:3;top:33.22%;left:26.21%;width:12%;height:17.43%;background:url(Cards/DraftV2/Lance.jpg) center/100% 100%;clip-path:polygon(0 2%,100% 51%,0 100%,12% 52%);transform-origin:0 50%;animation:arTick .125s alternate 20}
+.arPin.right{left:62.55%;scale:-1 1;translate:100% 0}
+.arWait{position:absolute;top:52%;left:70.3%;width:23.94%;height:17.3%;font:500 2.48cqh/1.36 var(--kai);display:grid;place-content:center;text-align:center;color:#d2bdbc;text-shadow:var(--ink);animation:arIn .26s .8s backwards}
+.arWait b{color:white}
+.arTip{left:7%;width:86%;top:77%;height:10%;text-align:center;display:grid;place-items:center}
+.arCancel{left:40.2%;top:87.8%;width:18.36%;height:12.2%;background:url(Cards/DraftV2/Return.jpg) center/100% 100%}
+.arSparks{inset:0;pointer-events:none}
+.arSparks i{position:absolute;top:50%;left:var(--side);width:.48cqh;height:.55cqh;border-radius:50%;background:#fff6c9;box-shadow:0 0 .51cqh .19cqh #ff960d;animation:arSpark .61s linear var(--delay) infinite}
+.arFound .arSparks{opacity:0;transition:opacity .16s}
+.arFound .arDrum:after{box-shadow:inset 0 0 1.18cqh .39cqh #f58b2b,0 0 1cqh #ffab1b}
+@keyframes arArc{to{transform:rotate(360deg)}}
+@keyframes arIn{from{opacity:0;transform:translateY(5cqh) scale(.87)}}
+@keyframes arLeaderIn{from{opacity:.3;transform:translateX(28%) scale(.71) rotate(0)}}
+@keyframes arDeal{from{opacity:0;transform:translateY(1cqh) scale(.92);filter:brightness(2)}}
+@keyframes arZoom{from{opacity:.5;transform:scale(.92)}}
+@keyframes arDrawOpen{from{transform:translateX(70%);opacity:.3}}
+@keyframes arPuff{0%,100%{opacity:0}38%{opacity:.9}86%{opacity:.18}}
+@keyframes arMote{0%{opacity:0}35%{opacity:1}100%{opacity:0;transform:translate(1.4cqh,-7cqh) rotate(.6turn)}}
+@keyframes arAsh{0%{opacity:1}35%{opacity:.9;filter:brightness(1.4)}100%{opacity:0;filter:brightness(.1) blur(1.32cqh)}}
+@keyframes arTake{0%{opacity:0;transform:scale(.4)}15%{opacity:1;transform:scale(1.05)}82%{opacity:1}100%{opacity:0;left:120%;top:18%;transform:scale(.54)}}
+@keyframes arRush{0%,100%{opacity:0}11%,66%{opacity:1}}
+@keyframes arRushGlint{from{translate:-55% 0}to{translate:56% 0}}
+@keyframes arRoll{0%{transform:translateY(0)}8%{filter:blur(.4cqh)}45%{filter:blur(1.1cqh)}74%{filter:blur(0)}96%{transform:translateY(-526%)}100%{transform:translateY(-524.9%)}}
+@keyframes arTick{0%{rotate:-14deg}100%{rotate:16deg}}
+@keyframes arSpark{0%{opacity:0;transform:translateY(0)}36%{opacity:1;transform:translate(calc(var(--travel) * .37),3.87cqh)}100%{opacity:0;transform:translate(var(--travel),18cqh)}}
+@media(prefers-reduced-motion:reduce){
+ #shell :is(.arFelt,.arLobby,.arReady,.arTeam,.arDrawer,.arHeroFocus,.arReel),#shell :is(.arFelt,.arLobby,.arReady,.arTeam,.arDrawer,.arReel) *{animation:none!important}
+}

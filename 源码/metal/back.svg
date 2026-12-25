@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 208" preserveAspectRatio="none">
+<defs>
+<linearGradient id="b" x2=".73" y2="1"><stop stop-color="#251919"/><stop offset=".09" stop-color="#eeb973"/><stop offset=".17" stop-color="#a47348"/><stop offset=".34" stop-color="#5a3323"/><stop offset=".5" stop-color="#bf8447"/><stop offset=".66" stop-color="#f4d493"/><stop offset=".9" stop-color="#693d2f"/><stop offset="1" stop-color="#b38d56"/></linearGradient>
+<radialGradient id="s" r=".58"><stop stop-color="#9af9ff"/><stop offset=".13" stop-color="#50dbff"/><stop offset=".33" stop-color="#1877b3"/><stop offset=".59" stop-color="#203f77"/><stop offset=".82" stop-color="#182947"/><stop offset="1" stop-color="#141325"/></radialGradient>
+<linearGradient id="gem" x2=".2" y2="1"><stop stop-color="#efffff"/><stop offset=".35" stop-color="#2fefff"/><stop offset=".6" stop-color="#0093ce"/><stop offset="1" stop-color="#16427e"/></linearGradient>
+<g id="end" fill="url(#b)" stroke="#291b22" stroke-width="2">
+<path d="M6 32 9 8 30 5 45 17 24 16 16 23 14 58ZM138 32 135 8 114 5 99 17 120 16 128 23 130 58Z"/>
+<path d="M21 33 43 44 61 38 72 14 83 38 101 44 123 33 108 59 86 63 72 78 58 63 36 59Z"/>
+<path d="M72 28 81 51 72 65 63 51ZM12 16 18 11 21 16 17 22ZM132 16 126 11 123 16 127 22Z" fill="url(#gem)"/>
+<path d="M28 44 51 55 40 55ZM116 44 93 55 104 55Z" stroke="none" fill="#fae3b5"/>
+</g></defs>
+<rect x="2" y="2" rx="13" width="140" height="204" fill="url(#b)" stroke="#211122" stroke-width="4"/>
+<rect x="10" y="10" rx="9" width="124" height="188" fill="url(#s)" stroke="#211523" stroke-width="5"/>
+<path d="M21 25 72 42 123 25 111 104 123 183 72 166 21 183 33 104Z" fill="none" stroke="#679cdf" opacity=".45" stroke-width="3"/>
+<use href="#end"/><use href="#end" transform="rotate(180 72 104)"/>
+<g fill="url(#b)" stroke="#271628" stroke-width="4">
+<path d="M7 104 30 91 35 69 58 64 72 50 86 64 109 69 114 91 137 104 114 117 109 139 86 144 72 158 58 144 35 139 30 117Z"/>
+<circle cx="72" cy="104" r="37" fill="url(#s)"/>
+</g>
+<path d="M72 68 96 104 72 140 48 104Z" fill="url(#gem)" stroke="#bfffff" stroke-width="3"/>
+<path d="M72 70V105L50 104ZM72 139V105L94 104Z" fill="#bffcff" opacity=".8"/>
+<path d="M72 86 79 104 72 122 65 104Z" fill="#fff"/>
+</svg>

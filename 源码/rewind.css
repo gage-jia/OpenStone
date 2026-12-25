@@ -1,0 +1,74 @@
+/* Keep the cards on the timeline separate from the two decisions. */
+#shell .rewindLayer .choiceSpread{
+ background:radial-gradient(ellipse 66% 72% at 50% 47%,#1b4558eb 0%,#102032d9 48%,#11152880 79%,transparent);
+}
+#shell .rewindLayer .choiceScroll{top:9%;font-size:4.45cqh}
+.rewindResults{
+ --card:min(40cqh,calc(82cqw / var(--results) - 1.8cqh));
+ position:absolute;inset:14% 6% 21%;display:flex;align-items:center;justify-content:safe center;
+ gap:1.8cqh;isolation:isolate;overflow-x:auto;overflow-y:hidden;
+ touch-action:pan-x;pointer-events:auto;
+}
+.rewindResults:before,.rewindResults:after{
+ content:"";position:absolute;left:50%;top:50%;width:60cqh;aspect-ratio:1;
+ transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:-1;
+}
+.rewindResults:before{
+ background:repeating-conic-gradient(#fad693b0 0deg .6deg,transparent .7deg 6deg);
+ -webkit-mask:radial-gradient(circle,transparent 0 64%,black 64.5% 70%,transparent 70.4%);
+}
+.rewindResults:after{
+ border:.28cqh solid #f4cc815c;box-shadow:0 0 2cqh #72e5fd40,inset 0 0 2cqh #72e5fd38,inset 0 0 0 2.5cqh #020d175c;
+}
+.rewindResults>strong{font:900 5cqh var(--kai);text-shadow:var(--ink);max-width:52cqw}
+#shell .rewindResults .rewindResult{
+ position:relative;display:flex;flex-flow:column;align-items:center;justify-content:center;
+ width:max(24cqh,var(--card));flex:none;height:calc(max(24cqh,var(--card)) * 1.515625);margin:0 0 6cqh;
+ padding:0;border:none;touch-action:pan-x;color:#ffedba;font:900 3.4cqh var(--kai);text-shadow:var(--ink);
+}
+#shell .rewindResult .recordFace{
+ width:100%;height:100%;filter:drop-shadow(0 0 .5cqh #ffdc98ad) drop-shadow(0 .92cqh 1.3cqh #080711a8);
+}
+#shell .rewindResult .change{display:none}
+#shell .rewindResult .recordToken small{text-shadow:none;font-weight:bold;font-size:10.5cqw;line-height:1.35;padding:7cqw 4cqw 0}
+#shell .rewindResult .recordToken small strong{font-size:inherit}
+#shell .rewindResult.rewindWeapon .rewindHp{background-image:var(--metal-wear)}
+#shell .rewindResult .face{object-fit:contain;max-height:100%;transform:none}
+.rewindResult .rewindNote{
+ position:absolute;left:50%;top:98%;transform:translateX(-50%);width:max-content;max-width:107%;
+ padding:.4cqh 1.7cqh;border-radius:1.4cqh;background:#241b19de;
+ color:#ffe6a2;font:900 min(3.6cqh,2.05cqw)/1.2 var(--kai);text-shadow:var(--ink)
+}
+.rewindResult .rewindHero{
+ width:74%;height:65%;border:1.2cqh ridge #d29a57;overflow:hidden;position:relative;
+ border-radius:50% 50% 12% 12%;box-shadow:0 1cqh 2cqh #0009;margin-bottom:2cqh;
+}
+.rewindHero .art{background-size:cover;background-position:center}
+.rewindResult>i{
+ position:absolute;display:grid;place-items:center;width:25%;aspect-ratio:1;
+ font:900 calc(max(24cqh,var(--card)) * .18)/1 Georgia;color:#94ff64;text-shadow:0 .08em #070c22;paint-order:stroke fill;
+ -webkit-text-stroke:calc(max(24cqh,var(--card)) * .025) #080a12;
+}
+.rewindCost{left:5%;top:9%;background:var(--metal-mana) center/contain no-repeat}
+.rewindAtk{left:4%;bottom:10.1%;background:var(--metal-edge) center/contain no-repeat}
+.rewindHp{right:4%;bottom:10.1%;background:var(--metal-ruby) center/contain no-repeat}
+#shell .rewindLayer .rewindActions{
+ position:absolute;inset:81% 20% auto;width:auto;display:flex;justify-content:center;align-items:center;gap:5cqh;height:13.3cqh;margin:0
+}
+#shell .rewindLayer .rewindActions>button{
+ --tone:#3572b6;--lit:#a4e3ff;--deep:#172c62;
+ display:flex;align-items:center;justify-content:center;gap:1.3cqh;flex:0 0 min(32cqh,23cqw);
+ max-width:none;min-height:36px;font:900 4.7cqh/1 var(--kai);color:#fffaeb;
+ background:linear-gradient(var(--lit),var(--tone) 35%,var(--deep) 100%);
+ border:.7cqh solid #eabc73; border-radius:4cqh/38%;text-shadow:var(--ink);
+ box-shadow:inset 0 0 0 .5cqh #332330,inset 0 0 1.25cqh var(--lit),0 0 0 .45cqh #56301c,0 .94cqh 0 #4c2e24,0 1.2cqh 2cqh #0b0916;
+}
+#shell .rewindLayer .rewindActions>.rewindKeep{--tone:#357c70;--lit:#cbffe1;--deep:#163b40}
+#shell .rewindLayer .rewindActions svg{width:5.3cqh;filter:drop-shadow(0 .3cqh .28cqh #0008)}
+#shell .rewindLayer .rewindActions small{font-size:3.75cqh;color:#ffdf8e}
+#shell .rewindLayer .rewindActions>button:active{translate:0 .5cqh;filter:brightness(1.18)}
+#shell .rewindLayer.decided .rewindResults{transition:opacity .16s,scale .16s;opacity:0;scale:.88;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+ #shell:not(.still) .rewindResults>.rewindResult{animation:rewindIn .19s ease-out}
+}
+@keyframes rewindIn{from{opacity:.2;transform:translateY(3cqh) scale(.87)}}

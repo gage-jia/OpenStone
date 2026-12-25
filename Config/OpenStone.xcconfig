@@ -1,0 +1,6 @@
+// Simulator defaults. Each device developer has a separate local identity.
+PRODUCT_BUNDLE_IDENTIFIER = org.example.openstone
+OPENSTONE_MIRROR_KEY = OpenStone.OfflineMirror
+CODE_SIGN_STYLE = Automatic
+
+#include? "Signing.local.xcconfig"

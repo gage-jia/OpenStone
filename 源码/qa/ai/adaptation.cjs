@@ -1,0 +1,61 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),{load,setup}=require('./fixture.cjs');
+const E=load('new'),memory=new Function(fs.readFileSync(__dirname+'/../../adaptation.js','utf8')+'\nreturn ArenaMemory;')();
+const d={opt:{learn:true}},short={side:0,friends:[[2,4]],foes:[[3,1]]};
+function record(spec,choice){
+ const {s}=setup(E,spec);
+ const a=choice?choice(s):{type:'end'};
+ const sample=memory.sample(d,s,a);
+ if(E.act(s,a))memory.commit(d,sample);
+}
+const face=s=>({type:'attack',from:s.p[0].board[0].uid,target:1});
+const trade=s=>({...face(s),target:s.p[1].board[0].uid});
+record({...short,foes:[]},face);
+record({...short,foes:[[3,1,{guard:true}]]},trade);
+record({...short,otherLife:2},face);
+record({...short,side:1});
+record(short,s=>({...face(s),target:9999}));
+assert.equal(memory.read(d),undefined);
+const test=(spec,scout)=>{
+ const {s}=setup(E,spec),initial=structuredClone(s),a=E.ai(s,scout);
+ assert.deepEqual(s,initial);assert(E.act(s,a));return a;
+};
+const rush={friends:[[1,3]],foes:[[3,1]],life:17,otherLife:18,style:1};
+assert.equal(test(rush).target,0);
+for(let i=0;i<2;i++)record(short,face);
+assert.equal(memory.read(d).face,0);
+for(let i=0;i<10;i++)record(short,face);
+assert(memory.read(d).face>.6);
+assert.equal(test(rush,memory.read(d)).target,3,'trade to defend against a face-first opponent');
+const saved=JSON.stringify(d.arenaMemory);
+d.opt.learn=false;
+record(short,trade);
+assert.equal(JSON.stringify(d.arenaMemory),saved);assert.equal(memory.read(d),undefined);
+d.opt.learn=true;
+for(let i=0;i<30;i++)record(short,trade);
+assert.equal(memory.read(d).face,0);
+for(let i=0;i<30;i++)record({side:0,friends:[[4,9,{guard:true}]]});
+assert(memory.read(d).walls>.7);
+const wall={friends:[[1,4]],foes:[[4,9,{guard:true}]],hand:['TIME_053','TIME_045'],mana:3};
+assert.equal(test(wall).index,0);
+assert.equal(test(wall,memory.read(d)).index,1,'keep poison available against frequent tall guards');
+for(let i=0;i<60;i++)record({side:0,friends:[2200,2200,2200,2200]});
+assert(memory.read(d).wide>.75&&memory.read(d).walls<.02);
+const wide={friends:[[1,2]],foes:[[2,1]],style:1};
+assert.equal(test(wide).target,0);
+assert.equal(test(wide,memory.read(d)).target,3);
+assert.deepEqual(Object.keys(d.arenaMemory),['face','wide','walls']);
+for(const v of Object.values(d.arenaMemory))assert(v.length===2&&v.every(Number.isFinite));
+const hidden={...setup(E,short).s};
+for(const p of hidden.p)for(const k of ['hand','deck','secrets'])Object.defineProperty(p,k,{get(){throw Error('private data read')}});
+assert.deepEqual(memory.sample(d,hidden,face(hidden)),{face:true});
+assert.deepEqual(memory.sample(d,hidden,{type:'end'}),{wide:false,walls:false});
+console.log('PASS public observations, forced actions, cold start, switch, decay, three changed decisions, six stored numbers');
+for(const style of [0,1,2,3]){
+ const {s,p}=setup(E,{style,friends:Array.from({length:7},()=>[12,12]),otherLife:1});
+ p.portal=0;p.deck=Array(30).fill(2111);
+ assert(E.act(s,E.ai(s)));assert.equal(s.winner,1,'portal must not hide lethal');
+ const a=test({style,friends:[[2,1]],foes:[[8,12,{guard:true}],[10,10]],mana:7,hand:['TIME_053'],life:1});
+ assert.equal(a.type,'play','defend when all forecasts predict defeat');
+}
+console.log('PASS forced-loss fallback and portal lethal in all styles');

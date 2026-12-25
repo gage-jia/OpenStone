@@ -1,0 +1,59 @@
+/* Shared card-detail links. */
+.hbLinks{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin:8px 0 2px}
+.hbLink,.hbAll{display:inline-flex;min-height:32px;padding:4px 9px;gap:5px;font-size:13px;font-weight:600;line-height:1.25;color:#ffdfa4;border-radius:6px;background:#ffe4aa10;border:1px solid #e6bc7063}
+.hbLink.hbFaint{color:#cee1df;background:#a3d4da0b;border-color:#abd3cb42}
+.hbAll{color:#8ee4d9;border-color:transparent;background:none;padding-inline:5px}
+.sheet.hbSheet{width:min(100%,calc(100cqw - 118px));height:100%;max-height:620px;max-width:900px;padding:3px 11px 11px;overflow:hidden;color:#f6e9cf;border-color:#c6a16c;background:radial-gradient(ellipse at 8% 0%,#245261,transparent 68%),linear-gradient(160deg,#173a47,#0a212b 68%);box-shadow:inset 0 0 0 3px #061b27,inset 0 0 0 4px #98744566,0 14px 42px #0009}
+.sheet.hbSheet header{grid-template-columns:minmax(80px,1fr) auto minmax(80px,1fr);flex:0 0 clamp(37px,11cqh,48px);min-height:0;margin:0;padding:0 0 2px;border:0;align-items:center}
+.sheet.hbSheet header h2{display:flex;align-items:center;gap:8px;letter-spacing:1.6px;font-family:var(--kai);font-size:clamp(17px,4.9cqh,22px);color:#ffe5b3;text-shadow:0 2px 3px #001822}
+.hbSheet header h2 svg{color:#e7b46a}
+.hbSheet header .ic{justify-self:end;height:34px;width:36px}
+.hbBack{height:36px;justify-self:start;color:#ffda94;font-size:14px;gap:2px;padding-right:8px}
+.hbSplit{min-height:0;flex:1;display:grid;grid-template-columns:minmax(177px,32%) minmax(0,1fr);gap:12px}
+.hbSide,.hbBook{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.hbSide{padding:2px 0 0 4px}
+.hbSearch{position:relative;display:flex;align-items:center;min-height:37px;background:#001925a1;border:1px solid #a9c9c855;border-radius:8px;box-shadow:inset 0 2px 5px #061d28}
+.hbSearch:focus-within{border-color:#f7cd84;box-shadow:0 0 0 1px #ffe59726}
+.hbSearch>svg{position:absolute;left:9px;color:#cfdbd7;width:17px;height:17px;pointer-events:none}
+.hbSearch input{-webkit-user-select:text;user-select:text;outline:none;border:none;background:transparent;padding:0 30px 0 33px;appearance:none;-webkit-appearance:none;height:35px;width:100%;min-width:0;font:400 16px -apple-system,"PingFang SC",sans-serif;color:#fff4d8;caret-color:#ffdb91}
+.hbSearch input::-webkit-search-cancel-button,.hbSearch input::-webkit-search-decoration{display:none}
+.hbSearch input::placeholder{font-size:13px;color:#cfdddc}
+.hbClear{position:absolute;right:0;top:0;width:34px;height:35px;color:var(--gold)}
+.hbClear[hidden]{display:none}
+.hbFilter{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 3px;min-height:36px}
+.hbFilter select{min-width:0;height:35px;max-width:calc(100% - 43px);border:none!important;background:transparent!important;padding:0!important;color:#ffe0a3;font-weight:600;font-size:13px}
+.hbN,.hbRow small{color:#bbd1d0;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hbResults{position:relative;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;border-top:1px solid #d4c39354;padding-right:3px}
+.hbRow{position:relative;justify-content:space-between;text-align:left;min-height:39px;width:100%;padding:6px 9px 6px 12px;font-size:14px;line-height:1.42;gap:6px;color:#f3ead5;border-bottom:1px solid #bedbd21c}
+.hbRow[aria-pressed=true]{background:linear-gradient(98deg,#f9d88f3d,#c29b530f);color:#ffe5ac;box-shadow:inset 3px 0 #e6b368;font-weight:700}
+.hbRow[aria-pressed=true] small{color:#ffe1a1}
+.hbBook{isolation:isolate;position:relative;border:1px solid #a87d44;border-radius:9px;background:radial-gradient(ellipse at 25% 27%,#fff3cf80,transparent 80%),linear-gradient(120deg,#f4e1b6,#f5e5c5 46%,#e9d4a8);box-shadow:inset 0 0 0 2px #fff0be80,inset 0 0 0 3px #99643349,inset 0 0 25px #ac702229,0 2px 4px #0004;color:#422812}
+.hbBookTitle{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:43px;margin:0 15px;padding:3px 0;gap:7px;border-bottom:1px solid #8863305c}
+.hbBookTitle h3{font-family:var(--kai);font-size:clamp(18px,5.5cqh,25px);line-height:1.15;letter-spacing:.6px;color:#462611}
+.hbToggle,.hbBook .hbLink,.hbMore{min-height:32px;padding:4px 8px;gap:4px;border:1px solid #99713370;border-radius:6px;color:#634118;font:600 13px/1.35 -apple-system,"PingFang SC",sans-serif;background:#fffbdf57}
+.hbToggle{flex-shrink:0;border-color:transparent;background:#79460c0c;color:#285457}
+.hbBook .sheetbody{margin:1px 4px 4px;padding:0 13px 13px;flex:1;min-height:0;overflow:auto;touch-action:pan-y;scrollbar-width:thin;color:#3c2a17;font-size:clamp(14px,3.65cqh,17px);line-height:1.62}
+.hbSection h4{display:flex;align-items:center;gap:8px;margin:10px 0 3px;color:#804416;font-weight:700;font-size:1.04em}
+.hbSection h4:before{content:"";display:block;width:6px;height:6px;background:#9a5f29;transform:rotate(45deg);margin-left:1px}
+.hbBook .sheetbody p{margin:0 0 6px;line-height:1.62}
+.hbBook .hbNote{padding:7px 10px;background:#bb873e1a;border-left:2px solid #ab763b}
+.hbNote b{padding-right:7px;color:#855123}
+.hbBook .hbLinks{margin-top:6px}
+.hbInfo{margin-top:12px;border-top:1px solid #8058204a;font-size:13px;color:#735237}
+.hbInfo summary{cursor:pointer;min-height:38px;line-height:38px}
+.hbCard{width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) auto 15px;justify-items:start;align-items:center;gap:8px;min-height:42px;padding:4px 0;color:#392814;border-bottom:1px solid #60340928;font-weight:600;text-align:left}
+.hbCard img{object-fit:cover;width:32px;height:32px;border-radius:50%;border:1px solid #9a652d;background:#ab8b50}
+.hbCard small{font-weight:400;font-size:12px;color:#755335}
+.hbCardType{color:#77481a;font-size:13px;font-weight:600;padding-top:9px}
+.hbMore{margin:10px auto 0;min-height:36px}
+.hbEmpty{display:flex;flex-direction:column;gap:13px;justify-content:center;align-items:center;height:100%;color:#755233}
+@media (max-width:735px){
+ .sheet.hbSheet{width:100%;padding-inline:9px}
+ .hbSplit{gap:8px}
+ .hbSearch input{padding-right:21px;padding-left:27px}
+ .hbSearch input::placeholder{font-size:12px}
+ .hbSearch>svg{left:6px;width:15px}
+ .hbBook .sheetbody{padding-inline:9px}
+ .hbBookTitle{margin-inline:12px}
+ .hbRow{padding-left:8px;font-size:13px}
+}

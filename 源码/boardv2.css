@@ -1,0 +1,393 @@
+/* Board-space measurements use the source's 886px high landscape frame.
+   Sockets stay on the same axes under device cutouts and shorter windows. */
+:root{--replay-back:url(Cards/BoardV2/Back.jpg)}
+#shell .stageBoard{background:url(Cards/BoardV2/Table.jpg) center/100% 100% no-repeat}
+#shell .stageBoard .furnace{left:73.4%;top:0;width:8%;height:14%;background:radial-gradient(ellipse,#ffc82b81,#ff820042 31%,transparent 68%);mix-blend-mode:screen}
+#shell .stageBoard .candle{left:67%;top:0;width:6%;height:13%;background:radial-gradient(ellipse,#ffef9aa3,transparent 62%);mix-blend-mode:screen}
+#shell .stageBoard .brass{left:52%;top:77%;width:7cqh;height:7cqh;background:radial-gradient(ellipse 5% 52%,#fff9dd,transparent),radial-gradient(ellipse 48% 6%,#fff9dd,transparent),radial-gradient(ellipse closest-side,#fff2ae99,transparent);rotate:30deg}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) .furnace{animation:fireside 2.55s ease-in-out infinite alternate}
+ #shell:not(.still) .candle{animation:fireside 1.11s -.8s ease-in-out infinite alternate}
+ #shell:not(.still) .brass{animation:brassGleam 5.2s ease-in-out infinite}
+}
+@keyframes fireside{0%,56%{opacity:.13;scale:.84}21%,39%,76%,100%{opacity:.68;scale:1}31%,90%{opacity:.29;scale:.97}}
+@keyframes brassGleam{0%,64%,95%,100%{opacity:0;scale:.7}75%{opacity:.95;scale:1.23}83%{opacity:.62;scale:.9}}
+#shell main.match .battle .dockProp.lamp{inset:80% auto auto calc(50% - 82cqh);height:18cqh;width:27cqh;background:none}
+#shell main.match .battle .dockProp.shard{inset:0 auto auto calc(50% + 40cqh);height:18cqh;width:29cqh}
+#shell main.match .battle>.ic[data-a=pause]{right:max(var(--side,1cqh),50% - 98.3cqh);top:.22%;width:11.39cqh;height:7.34cqh;background-image:url(Cards/BoardV2/Cog.jpg);clip-path:polygon(10% 0,90% 0,100% 42%,100% 58%,90% 100%,10% 100%,0 60%,0 38%)}
+#shell main.match .battle .middle .end{background-image:url(Cards/BoardV2/Control.jpg);left:calc(50% + 55.64cqh)}
+#shell main.match .battle .middle .end.wait{background-image:url(Cards/BoardV2/Foe.jpg)}
+#shell main.match .battle .middle .end.glow{background-image:url(Cards/BoardV2/Done.jpg)}
+#shell main.match .battle .h1 .nameplate{left:max(calc(var(--side,0px) + .3cqh),50% - 79.6cqh);width:29cqh}
+#shell main.match .battle .h1 .nameplate b{font-weight:600;font-size:3.54cqh;paint-order:stroke fill;-webkit-text-stroke:.67cqh #0b080e}
+#shell main.match .battle .heroRow .hero{left:calc(50% - .53cqh);width:17.95cqh;height:20.35cqh;padding:0}
+#shell main.match .battle .h1 .hero{top:4.1%}
+#shell main.match .battle .h0 .hero{bottom:3.93%}
+#shell main.match .battle .hero .arch{padding:.59cqh;background:linear-gradient(110deg,#5d4634,#d0aa69 22%,#32211e 43%,#c4a76d 87%,#4a341f);box-shadow:0 0 .36cqh .23cqh #291614,0 .37cqh .15cqh #5b3819}
+#shell main.match .battle .hero .arch>div{border:.4cqh solid #261f1b;box-shadow:none}
+#shell main.match .battle .hero:not(.ice,.shield,.immune,.can) .arch .art{filter:saturate(.93) contrast(.94) blur(clamp(.53px,.077cqh,.86px))}
+#shell main.match .battle .hero:not(.target,.can):hover,#shell main.match .battle .hero:active{filter:none}
+#shell main.match .battle .hero:active{transform:translateX(-50%)}
+#shell main.match .battle .h0 .hero .life,#shell main.match .battle .h1 .hero .life{right:-21%;bottom:1%;width:8.28cqh;height:7.47cqh;color:#eee7db}
+#shell main.match .battle .hero .life.hurtLife{color:#d41b15}
+#shell main.match .battle .hero .armor{left:auto;right:-21%;top:21%;font-size:5.97cqh}
+#shell main.match .battle .hero .power{left:-14%;bottom:2%}
+#shell main.match .battle .h1 .skill{top:9.43%;width:16.1cqh;height:16.1cqh}
+#shell main.match .battle .h0 .skill{bottom:5%;width:16.15cqh;height:16.15cqh}
+#shell main.match .battle .heroRow .skill{left:calc(50% + 11.32cqh);background:url(Cards/BoardV2/Gilt.jpg) center/100% 100%}
+#shell main.match .battle .h1 .skill{background-image:url(Cards/BoardV2/Bronze.jpg)}
+#shell main.match .battle .heroRow .skill:not(.can){box-shadow:0 .31cqh .82cqh #2d1a13}
+#shell main.match .battle .heroRow .skill:not(.spent):before{display:none}
+#shell main.match .battle .heroRow .skill:not(.spent)>.art{inset:15.6%;background-size:cover;box-shadow:inset 0 .25cqh .68cqh #210d08,0 0 .16cqh .16cqh #5f4424}
+#shell main.match .battle .heroRow .skill.spent:before{background-image:url(Cards/BoardV2/Used.jpg)}
+#shell main.match .battle .h1 .skill.spent:before{background-image:url(Cards/BoardV2/OtherUsed.jpg)}
+#shell main.match .battle .heroRow .skill.spent:after{display:none}
+#shell main.match .battle .h1 .tideBank{left:calc(50% - 69.7cqh);top:19.77%}
+#shell main.match .battle .h0 .tideBank{left:calc(50% + 57.34cqh);bottom:14.79%}
+#shell main.match .battle .heroRow .tideBank .manaCount:before{display:none}
+#shell main.match .battle:not(:has(.fanOpen)) .heroRow .tideBank:before,#shell main.match .battle .h1 .tideBank:before{background:var(--metal-mana) center/100% 100%;filter:brightness(.75) saturate(.64);box-shadow:none}
+#shell main.match .battle .heroRow .tideBank .manaCount{rotate:0deg}
+#shell main.match .battle .heroRow .conditions{
+ display:block;position:absolute;left:calc(50% - .61cqh);top:7.03%;bottom:auto;
+ width:6.45cqh;height:6.45cqh;min-height:0;translate:-50% -50%;pointer-events:none;z-index:7
+}
+#shell main.match .battle .h0 .conditions{top:76.67%}
+#shell main.match .battle .conditions .conditionToken{
+ position:absolute;left:var(--charm-x);top:var(--charm-y);width:100%;height:100%;
+ border-radius:50%;box-shadow:0 .22cqh .59cqh #170b0a;pointer-events:auto;
+ background:radial-gradient(circle at 37% 34%,#ffed8d,#c68711 53%,#352213 88%);
+ color:#392016;font:bold 5.1cqh/1 Georgia;letter-spacing:0
+}
+#shell main.match .battle .conditions .secret{
+ background:#441c4c url(Cards/BoardV2/Secret.jpg) center/100% 100%;box-shadow:0 0 .12cqh .25cqh #4c1b43,0 0 1cqh .44cqh #ff58d987
+}
+#shell main.match .battle .h1 .conditions .secret{filter:hue-rotate(-28deg) saturate(.87)}
+#shell main.match .battle .conditions .aura{background:url(Cards/BoardV2/Seal.jpg) center/100% 100%}
+#shell main.match .battle .conditions .secret:after{content:"";position:absolute;inset:-11%;border-radius:50%;box-shadow:inset 0 0 .7cqh .15cqh #fdc9ff8c}
+#shell main.match .battle .h0 .conditions .secret:active{filter:brightness(1.2)}
+/* One live round actor fills the base aperture. Shield and keyword
+   silhouettes are separate to avoid clipping the painting and numbers. */
+#shell main.match .battle .zone:not(:has(:nth-child(7))){left:calc(50% - 65.3cqh);gap:4.39cqh}
+#shell main.match .battle .zone.z1{top:27.92%}
+#shell main.match .battle .zone.z0{top:50.61%}
+#shell main.match .battle .unit.piece:not(.place){
+ --weight:0 .44cqh .37cqh #3321175c,0 1.16cqh 2.12cqh .28cqh #3017087a;
+ --edge-light:0 0 .35cqh .21cqh #231b17;
+ border:0;border-radius:50%;box-shadow:var(--edge-light),var(--aura),var(--weight)
+}
+#shell main.match .battle .piece .portrait .art{filter:none;image-rendering:auto}
+#shell main.match .battle .piece .portrait .lens{background:radial-gradient(ellipse at 49% 36%,#fff5d90f 18%,transparent 42%,#45221933 73%,#33191070);box-shadow:inset 0 .16cqh 1.04cqh #22151291}
+#shell main.match .battle .piece:not(.golden,.ice) .portrait .ovalFrame{filter:brightness(1.12) saturate(.76)}
+#shell main.match .battle .piece.golden .portrait .ovalFrame{filter:sepia(.87) brightness(1.58) saturate(2.16)}
+#fx .mv-raze.r3:after{content:"";position:absolute;z-index:1;background:center / 100% 100% no-repeat;animation:shedRim .23s ease-in both}
+#fx .mv-raze.r3:after,#shell main.match .battle .piece.r3:not(.place) .portrait:after{
+ background-image:url(Cards/BoardV2/Legend.jpg);width:125%;height:69%;top:-10%;left:5%;
+ clip-path:polygon(0 44%,0 34%,6% 28%,4% 24%,10% 26%,12% 17%,18% 17%,23% 7%,22% 12%,34% 8%,40% 2%,37% 9%,48% 9%,58% 4%,51% 11%,63% 16%,72% 16%,84% 21%,92% 29%,100% 42%,96% 41%,99% 53%,96% 50%,98% 68%,88% 51%,73% 38%,80% 44%,86% 57%,77% 53%,76% 61%,84% 66%,77% 66%,83% 84%,75% 78%,76% 99%,69% 99%,67% 73%,61% 54%,55% 43%,44% 34%,31% 30%,20% 37%,14% 34%,8% 38%);
+}
+#fx .mv-raze.r3:not(.golden):after,#shell main.match .battle .piece.r3:not(.golden,.place) .portrait:after{filter:saturate(.22) brightness(.82)}
+#shell main.match .battle .piece.guard .buckler{
+ inset:-1.7% -8.75% -13.4%;
+ background:url(Cards/BoardV2/Guard.jpg) center/100% 100%;
+ clip-path:polygon(1% 6%,13% 3%,32% 1%,53% 0,71% 1%,87% 3%,99% 6%,97.5% 40%,95% 64%,82% 82%,62% 95%,50% 100%,36% 94%,18% 82%,5% 66%,2.7% 40%);
+ filter:saturate(.84) brightness(.94)
+}
+#shell main.match .battle .piece.guard.golden .buckler{background-image:url(Cards/BoardV2/GoldGuard.jpg);filter:saturate(.83)}
+#shell main.match .battle .piece.guard.can .buckler{filter:brightness(1.14)}
+#shell main.match .battle .piece.guard:not(.target,.selected) .buckler:before{content:"";position:absolute;inset:3% 7% 8%;border-radius:50%;background:#443632}
+#shell main.match .battle .piece.guard:not(.place):before{
+ display:block;inset:-1.7% -8.75% -13.4%;z-index:-2;background:none;
+ border-radius:31% 31% 53% 53% / 9% 9% 54% 54%;
+ box-shadow:0 1.44cqh 1.73cqh .22cqh #41231261
+}
+#shell main.match .battle .piece.guard.can:not(.place):before{box-shadow:0 0 1.36cqh .65cqh #65ff37}
+#shell main.match .battle .piece .stats .gem:before{filter:saturate(.78) brightness(.89) drop-shadow(.09cqh .21cqh .1cqh #1e0f08)}
+#shell main.match .battle .piece:not(.place)>.stats .gem{left:18.1%;top:81.8%;font-size:5.88cqh;letter-spacing:-.19cqh;-webkit-text-stroke:.68cqh #120908;text-shadow:0 .27cqh .05cqh #28140f;color:#ebe6d9}
+#shell main.match .battle .piece:not(.place)>.stats .edge:before{inset:-55% -31% -10% -46%}
+#shell main.match .battle .piece:not(.place)>.stats .ruby{left:82.6%}
+#shell main.match .battle .piece:not(.place)>.stats .ruby:before{inset:-61% -15% -11%}
+#shell main.match .battle .unit.piece.hurt>.stats .ruby{color:#d12019}
+#shell main.match .battle .piece:not(.place) .stats .gem.higher{color:#2bd220}
+#shell main.match .battle .piece .emblems{
+ position:absolute;bottom:-6.8%;height:21%;left:50%;translate:-50% 0;display:flex;align-items:center;z-index:5;
+ filter:drop-shadow(0 .25cqh .24cqh #2416138a)
+}
+#shell main.match .battle .piece .emblems i{
+ width:4.65cqh;height:4.05cqh;position:relative;inset:auto;
+ background-size:100% 100%;border-radius:0
+}
+#shell main.match .battle .piece .emblems .bone{
+ width:6.3cqh;height:3.94cqh;background-image:url(Cards/BoardV2/Bone.jpg);
+ clip-path:polygon(23% 59%,27% 20%,40% 4%,59% 4%,71% 17%,77% 51%,94% 63%,100% 79%,92% 83%,90% 99%,79% 98%,64% 77%,56% 90%,40% 89%,31% 76%,15% 98%,7% 92%,8% 81%,0 75%,5% 62%);
+}
+#shell main.match .battle .piece .emblems .drain{background-image:url(Cards/BoardV2/Drain.jpg);clip-path:polygon(50% 99%,0 38%,3% 23%,12% 8%,27% 1%,39% 4%,50% 14%,66% 3%,79% 2%,92% 7%,99% 18%,99% 37%)}
+#shell main.match .battle .piece .emblems .trigger{height:4.44cqh;width:3.85cqh;background-image:url(Cards/BoardV2/Trigger.jpg);clip-path:polygon(36% 6%,99% 5%,53% 45%,97% 45%,6% 99%,33% 54%,0 53%)}
+#shell main.match .battle .piece .emblems .venom{background:radial-gradient(circle at 36% 64%,#d4f495,#4fbd28 17%,#1b5104 38%,#546c14 44%,#20320f 60%);clip-path:polygon(30% 0,70% 0,76% 15%,66% 23%,67% 35%,87% 54%,88% 76%,75% 92%,50% 98%,24% 92%,12% 76%,13% 54%,33% 35%,34% 23%,24% 15%)}
+#shell main.match .battle .piece .emblems .mute{background:linear-gradient(#d17268,#810f13);clip-path:polygon(12% 5%,50% 36%,87% 5%,99% 19%,66% 50%,99% 81%,87% 95%,50% 64%,12% 95%,0 81%,34% 50%,0 19%)}
+#shell main.match .battle .piece .emblems:has(i+i) i{zoom:.72}
+#shell main.match .battle .unit.piece .restMote{font:900 3cqh/1 Arial,sans-serif;right:6%;top:-4%;color:#51ae38;-webkit-text-stroke:.52cqh #1d451a;text-shadow:none}
+#shell main.match .battle .zone .piece.shield:after{
+ content:"";position:absolute;inset:-6.1% -7.7% -5.6%;border-radius:50%;z-index:2;
+ background:radial-gradient(ellipse 31% 14% at 42% 13%,#ffffceb5,transparent),
+ radial-gradient(ellipse at 50% 51%,#f1c0510f 38%,#fcc4372a 53%,#ffcc4270 64%,#fff6a7aa 68%,#fff2a33b 71%,transparent 72%);
+ border:.21cqh solid #fff7a8b3;box-shadow:0 .25cqh 1.33cqh .23cqh #f6c948a8,
+ inset 0 .47cqh 1.65cqh .26cqh #ffdb589e;
+}
+#shell main.match .battle .zone .piece.shield:after{animation:none}
+/* A narrow turquoise rim leaves the centre clear. Immunity keeps its
+   separate blue dome and can coexist with both Reborn and Divine Shield. */
+#shell main.match .battle .piece .rebirth{
+ position:absolute;inset:-5.5% -7.5%;z-index:3;border-radius:50%;pointer-events:none;
+ background:radial-gradient(ellipse closest-side,transparent 66%,#19eaf920 74%,#0fcde6a1 82%,#3ceaffed 86%,#bcffff 89%,#31e1fae6 91%,#04a7db85 94%,transparent),
+ radial-gradient(ellipse closest-side,transparent 81%,#13ebfe60 91%,transparent)
+}
+#shell main.match .battle .piece .immuneVeil{
+ position:absolute;inset:-10% -13%;z-index:2;border-radius:50%;pointer-events:none;
+ background:radial-gradient(ellipse 29% 11% at 41% 10%,#edfaffdb,transparent),
+ radial-gradient(ellipse closest-side at 50% 50%,#3074e209 39%,#479ef435 66%,#439bff8c 84%,#abedffdb 97%,#c5f9ff94);
+ border:.25cqh solid #c0efffe3;box-shadow:0 0 1.38cqh .19cqh #419df8ab,inset 0 .41cqh 1.32cqh .12cqh #4086ef8c
+}
+#shell main.match .battle .hero.immune:not(.ice) .arch{filter:drop-shadow(0 0 .8cqh #6de3ff) drop-shadow(0 0 1.4cqh #297aff)}
+#shell main.match .battle .hero.immune:not(.ice) .arch>div{box-shadow:inset 0 0 1.45cqh .54cqh #86dfffc9}
+#shell main.match .battle .piece .arcaneLight{position:absolute;inset:-6%;border-radius:50%;box-shadow:0 0 2cqh .5cqh #92d5ff7d;z-index:-1}
+/* Gray smoke crosses the portrait in two banks. The illustration itself
+   stays in focus, and its outer rim and the stats remain clear. */
+#shell main.match .battle .piece.stealth .portrait .art{
+ opacity:.98;filter:grayscale(.48) brightness(.83)
+}
+#shell main.match .battle .piece .smoke{
+ position:absolute;inset:1% 1% 2%;border-radius:50%;z-index:1;
+ overflow:hidden;pointer-events:none;
+ background:radial-gradient(ellipse closest-side,#1b20360c 41%,#14172c86 82%,#0d0f19cd);
+}
+#shell main.match .battle .piece .smoke:before,
+#shell main.match .battle .piece .smoke:after{
+ content:"";position:absolute;inset:0 -16%;opacity:.86;
+ background:
+ radial-gradient(ellipse 16% 8% at 29% 66%,#d5deed87,transparent),
+ radial-gradient(ellipse 18% 9% at 34% 60%,#a6b1cd73,transparent),
+ radial-gradient(ellipse 26% 15% at 53% 60%,#9299a493,transparent),
+ radial-gradient(ellipse 22% 8% at 60% 56%,#c5c7ce79,transparent),
+ radial-gradient(ellipse 15% 12% at 68% 49%,#c5c7ce70,transparent),
+ radial-gradient(ellipse 28% 20% at 77% 45%,#697085c7,transparent),
+ radial-gradient(ellipse 28% 24% at 21% 52%,#171725c9,transparent),
+ radial-gradient(ellipse 37% 26% at 34% 75%,#191d30ed,transparent)
+}
+#shell main.match .battle .piece .smoke:after{transform:rotate(180deg) translate(3%,10%);opacity:.68}
+/* An inclined circular current, projected onto a narrow ellipse. Its
+   far side is occluded by the body. Each pass carries two tapered rims.
+   Only opacity and transforms move, never the mask or gradient stops. */
+#shell main.match .battle .piece .gust{position:absolute;inset:0;z-index:3;pointer-events:none}
+#shell main.match .battle .piece .gust i{
+ position:absolute;width:140%;aspect-ratio:1;top:44%;left:50%;
+ transform:translate(-50%,-50%) rotate(-15deg) scaleY(.335);
+ clip-path:polygon(0 0,19% 0,13% 48%,21% 68%,75% 68%,85% 50%,83% 0,100% 0,100% 100%,0 100%);
+ background:radial-gradient(closest-side,transparent 65%,#7189a333 76%,#ebf9ff4a 87%,#fff7 91%,#d4e4fc40 94%,transparent)
+}
+#shell main.match .battle .piece .gust i+i{
+ width:132%;top:33%;opacity:.74;
+ clip-path:polygon(0 0,20% 0,13% 48%,21% 68%,75% 68%,84% 50%,79% 0,100% 0,100% 100%,0 100%);
+ transform:translate(-50%,-50%) rotate(-9deg) scaleY(.31)
+}
+#shell main.match .battle .piece .gust i:before{
+ content:"";position:absolute;inset:0;border-radius:50%;
+ background:conic-gradient(transparent,#e4f2ff73 11%,white 24%,#ffffff70 32%,transparent 39%,#d1e2ee8c 67%,white 76%,transparent 96%);
+ --flow:radial-gradient(closest-side,transparent 67%,#0008 71%,transparent 75%,transparent 78%,#0006 82%,#000 88%,#000 92%,#0004 95%,transparent);
+ -webkit-mask-image:var(--flow);mask-image:var(--flow)
+}
+#shell main.match .battle .piece .gust i+i:before{transform:rotate(112deg)}
+#shell main.match .battle .zone:has(>.piece:nth-child(7)) .piece .gust{inset-inline:3%}
+#shell main.match .battle .piece.ice .gust{opacity:.64;z-index:1}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) main.match .battle .piece .smoke:before{animation:mistDrift 3.7s var(--phase) ease-in-out alternate infinite}
+ #shell:not(.still) main.match .battle .piece .smoke:after{animation:mistCurl 2.9s var(--phase) ease-in-out alternate infinite}
+ #shell:not(.still) main.match .battle .piece:not(.ice) .gust i:before{animation:windPass 1.61s var(--phase) linear infinite}
+ #shell:not(.still) main.match .battle .piece:not(.ice) .gust i+i:before{animation:windPass 1.17s var(--phase) linear infinite}
+ #shell:not(.still) main.match .battle .piece:not(.ice) .gust.gale i:before{animation-duration:1s}
+ #shell:not(.still) main.match .battle .piece:not(.ice) .gust.gale i+i:before{animation-duration:.77s}
+}
+@keyframes mistDrift{
+ 0%{transform:translate(-13%,11%) rotate(-9deg);opacity:.57}
+ 53%{opacity:.94}
+ 100%{transform:translate(13%,-12%) rotate(16deg);opacity:.76}
+}
+@keyframes mistCurl{
+ 0%{transform:translate(11%,6%) rotate(196deg);opacity:.46}
+ 64%{opacity:.77}
+ 100%{transform:translate(-8%,-14%) rotate(149deg);opacity:.52}
+}
+@keyframes windPass{from{transform:rotate(0)}to{transform:rotate(1turn)}}
+#shell main.match .battle .piece .rime,#shell main.match .battle .hero.ice:after{
+ content:"";position:absolute;inset:-6% -16% -11%;z-index:2;pointer-events:none;
+ background:radial-gradient(ellipse,#c3f1ff03 23%,#75e6fe85 43%,#84e6f5de 54%,#c9f6ff 61%,#82e3ff 66%,#c7f2ff 69%,#7beaff),
+ repeating-conic-gradient(from 20deg,#c9feff44,transparent 9deg 16deg);
+ clip-path:polygon(36% 8%,37% 4%,51% 6%,66% 0,62% 8%,74% 15%,87% 14%,83% 19%,90% 21%,86% 24%,100% 32%,89% 33%,94% 39%,89% 41%,96% 48%,90% 48%,95% 59%,87% 62%,91% 67%,78% 70%,75% 83%,70% 82%,63% 92%,52% 89%,32% 100%,31% 89%,26% 93%,31% 82%,19% 75%,18% 66%,0 55%,9% 53%,7% 43%,13% 38%,8% 31%,16% 32%,12% 24%,20% 25%,17% 14%,26% 15%,29% 9%);
+}
+#shell main.match .battle .hero.ice:after{z-index:-1}
+#shell main.match .battle .hero.ice .arch{filter:drop-shadow(0 0 .62cqh #75ebff) brightness(1.2) saturate(.67)}
+#shell main.match .battle .piece.ice .lens{background:linear-gradient(135deg,#bafaff57,transparent 42%,#5bdafe54)}
+#shell main.match .battle .piece.ice .portrait .art{filter:saturate(.68) brightness(1.06)}
+#shell main.match .battle .piece.ice{filter:drop-shadow(0 0 .78cqh #80ecffcb)}
+#shell main.match .battle .unit.piece.place{
+ background:none;box-shadow:none;border:0;filter:drop-shadow(0 .68cqh 1.27cqh #30160c85)
+}
+#shell main.match .battle .unit.piece.place>.art,#shell main.match .battle .unit.piece.place .portcullis{
+ inset:0;clip-path:polygon(50% 0,71% 8%,85% 11%,92% 16%,89% 47%,97% 57%,90% 75%,64% 88%,50% 100%,34% 88%,8% 75%,4% 56%,10% 43%,8% 15%,35% 6%);border-radius:0;
+}
+#shell main.match .battle .piece .stonePortal{
+ inset:-4%;background:url(Cards/BoardV2/Portal.jpg) center/100% 100%;
+ clip-path:polygon(evenodd,50% 0,85% 8%,94% 14%,94% 38%,99% 48%,94% 68%,87% 73%,62% 91%,50% 99%,33% 89%,9% 76%,3% 65%,1% 48%,6% 39%,6% 14%,26% 7%,50% 0,50% 10%,31% 16%,16% 19%,16% 41%,12% 59%,17% 70%,39% 82%,50% 90%,73% 76%,88% 60%,84% 42%,84% 20%,65% 14%,50% 10%)
+}
+#shell main.match .battle .unit.piece.place .portcullis{
+ background:repeating-linear-gradient(90deg,#764332,#5e302a 14%,#361917 15%,#8e4534 17%);box-shadow:inset 0 0 3cqh #321713
+}
+#shell main.match .battle .piece.place .stats .wearGem{font-size:5.5cqh}
+#shell #fx .secretFlare{
+ position:absolute;pointer-events:none;left:50%;top:51%;translate:-50% -50%;
+ z-index:20;width:67.18cqh;height:67.18cqh;isolation:isolate
+}
+#shell #fx .secretGlyph{position:absolute;inset:6%;background:radial-gradient(circle,#ffebffba,transparent 25%,#ec6ce322 42%,transparent 64%)}
+#shell #fx .secretGlyph svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 .54cqh #fff) drop-shadow(0 0 .61cqh #ff44ec) drop-shadow(0 0 1.54cqh #e83adc)}
+#shell #fx .secretGlyph i{position:absolute;inset:-11%;background:radial-gradient(ellipse 54% .7%,#ffffff,#f68df8 37%,transparent),radial-gradient(ellipse .72% 49%,#ffffff,#f68df8 37%,transparent),radial-gradient(circle,#ffffff 4%,#ffe0ffdb 6%,#fd7bf974 9%,transparent 21%)}
+#shell #fx .secretSash{
+ position:absolute;left:0;right:0;top:54%;height:30%;
+ background:url(Cards/BoardV2/SecretSash.jpg) center/100% 100% no-repeat;
+ clip-path:polygon(0 70%,3% 54%,6% 44%,10% 37%,9% 30%,11% 23%,17% 16%,25% 10%,34% 5%,44% 2%,55% 2%,67% 5%,78% 10%,85% 16%,90% 23%,91% 31%,90% 37%,95% 46%,98% 57%,100% 70%,92% 70%,91% 86%,89% 97%,86% 98%,88% 92%,87% 86%,77% 78%,75% 70%,78% 63%,69% 59%,57% 56%,46% 55%,34% 58%,22% 63%,25% 72%,23% 79%,14% 85%,12% 92%,14% 98%,11% 98%,9% 92%,8% 82%,8% 72%);
+}
+#shell #fx .mv-card.secretRead{
+ z-index:18;left:max(22cqh,50% - 54cqh);top:51.7%;width:43cqh;height:61.2cqh;
+ filter:drop-shadow(0 0 .61cqh white) drop-shadow(0 0 1.74cqh #fffddc)
+}
+/* Figures from the supplied counters. Inline for offline WebKit. */
+@font-face{font-family:ArenaFigures;src:url(data:font/ttf;base64,__LOCAL_FIGURES__) format("truetype");font-style:normal;font-weight:700;unicode-range:U+0030-0039}
+#shell main.match .battle .piece:not(.place)>.stats .gem,
+#shell main.match .battle .hero :is(.life,.armor,.power),
+#shell main.match .battle .heroRow .tideBank :is(.manaCount,.fraction i),
+#shell main.match .battle .heroRow .skill .mana,
+#shell main.match .battle .blade .stats .gem,
+#shell main.match .battle .piece.place .stats .wearGem{
+ font-family:ArenaFigures,Georgia,serif;font-weight:700;font-synthesis:none
+}
+#shell main.match .battle .piece:not(.place)>.stats .gem b{font-weight:700;top:2%;font-size:.91em}
+#shell main.match .battle .piece:not(.place)>.stats .gem.twin b{font-size:.77em;letter-spacing:-.33cqh}
+#shell main.match .battle .piece:not(.place)>.stats .gem.tiny b{font-size:.62em;letter-spacing:-.41cqh}
+#shell main.match .battle .hero :is(.life,.armor,.power){font-size:6.27cqh;letter-spacing:-.35cqh}
+#shell main.match .battle .heroRow .skill .mana{font-size:5.32cqh;top:-2.15cqh}
+#shell main.match .battle .heroRow .skill:not(.spent)>.art{filter:saturate(.9) contrast(.93) blur(clamp(.53px,.074cqh,.71px))}
+#shell main.match .battle .hero :is(.life,.armor,.power),#shell main.match .battle .piece .stats .gem{
+ -webkit-text-stroke:.77cqh #1a0c0b;text-shadow:0 .23cqh .1cqh #1b0908
+}
+#shell main.match .battle .heroRow .tideBank .manaCount{padding-top:.22cqh}
+#shell main.match .battle .heroRow .skill .mana:before{filter:brightness(.82) saturate(.77)}
+
+/* Isolate frequently moved surfaces from the painted table on iPhone.
+   Keep state cues (frozen, golden, amber, disabled) on the original art. */
+#shell.nativeArena main.match .battle :is(.stageBoard,.backs,.zone .unit,.hero,.skill,.bottomhand .handcard){
+ will-change:transform
+}
+#shell.nativeArena main.match .battle .hero:not(.ice,.shield,.immune,.can) .arch .art,
+#shell.nativeArena main.match .battle .heroRow .skill:not(.spent)>.art,
+#shell.nativeArena main.match .battle .piece:not(.golden,.ice) .portrait .ovalFrame,
+#shell.nativeArena main.match .battle .piece .stats .gem::before,
+#shell.nativeArena main.match .battle .heroRow .tideBank,
+#shell.nativeArena main.match .battle .heroRow .tideBank::before,
+#shell.nativeArena main.match .battle .heroRow .tideBank .manaCount::before,
+#shell.nativeArena main.match .battle .hero .life::before,
+#shell.nativeArena main.match .battle .heroRow .skill .mana::before{filter:none}
+#shell.nativeArena main.match .battle .hand .handcard.can:not(.asleep,.golden,.conditionMet) .handStock{
+ filter:drop-shadow(0 0 .62cqh #74ff26)
+}
+/* Keep the measured slot stable from aim to contact. Scaling the button
+   during release makes settleBoard see a fictitious change of size. */
+#shell.nativeArena main.match .battle .piece.handCasting{scale:1}
+@media(prefers-reduced-motion:no-preference){
+ #shell.nativeArena:not(.still) main.match .battle .piece .portrait{
+   transition:scale .105s cubic-bezier(.2,.72,.24,1),translate .115s cubic-bezier(.2,.72,.24,1)
+ }
+ #shell.nativeArena:not(.still) main.match .battle .piece.pressReady:not(.handCasting) .portrait{
+   scale:.974;translate:0 1.1%;transition-duration:55ms
+ }
+ #shell.nativeArena:not(.still) main.match .battle .piece.handCasting .portrait{scale:1.055;translate:0 -3.5%}
+}
+
+/* Elusive lives on the painted face. Leave the shield rim and counters free. */
+#shell .battle .elusiveVeil{
+ position:absolute;inset:3% 4% 4%;z-index:1;overflow:hidden;border-radius:50%;
+ pointer-events:none;
+ background:
+ radial-gradient(ellipse 45% 26% at 30% 91%,#fff79799,#ffb90750 52%,transparent),
+ radial-gradient(ellipse 46% 29% at 69% 11%,#fff6a58a,#ffca1638 52%,transparent),
+ radial-gradient(ellipse closest-side,#ffde3f14 15%,#ffcf1426 55%,#ffcc2691 87%,#fff4845e);
+}
+#shell .battle .hero .elusiveVeil{inset:9% 12% 13%;border-radius:50% 50% 15% 15% / 53% 53% 12% 12%}
+#shell .battle .elusiveVeil i{
+ position:absolute;inset:-23% -16%;pointer-events:none;
+ background:
+ radial-gradient(ellipse 30% 13% at 39% 56%,transparent 49%,#fffbb754 68%,#ffe54538 76%,transparent),
+ radial-gradient(ellipse 34% 18% at 69% 51%,transparent 46%,#ffda3066 66%,#fffeba5c 72%,transparent),
+ radial-gradient(ellipse 29% 22% at 27% 62%,#fff6a59c 2%,#ffd61550 51%,transparent),
+ radial-gradient(ellipse 24% 21% at 73% 35%,#ffffbbc4,#ffc90867 56%,transparent),
+ radial-gradient(circle at 29% 42%,#fff 0.7%,#fff177 1%,transparent 2.6%),
+ radial-gradient(circle at 68% 62%,#ffffe4 0.8%,#fff38f 1.1%,transparent 3%),
+ radial-gradient(circle at 42% 73%,#fff 0.5%,#ffec78 1%,transparent 2.4%);
+ transform:rotate(-24deg)
+}
+@keyframes elusiveMist{
+ 0%,100%{transform:translate3d(-3%,12%,0) rotate(-34deg);opacity:.64}
+ 45%{transform:translate3d(3%,-6%,0) rotate(-12deg);opacity:1}
+ 70%{transform:translate3d(0,-12%,0) rotate(-22deg);opacity:.78}
+}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) .battle .elusiveVeil i{animation:elusiveMist 3.2s ease-in-out var(--mist-phase) infinite}
+}
+/* A released attack stays cocked until the previous contact clears.
+   Never move the hitbox or the attack origin for this indicator. */
+#shell .battle .queuedAttack > :is(.portrait,.arch){
+ translate:0 -5%;scale:1.045;
+ box-shadow:0 -.55cqh 1.25cqh .19cqh #ffb653e0;
+}
+#shell .battle .queuedAttack > .portrait{border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) .battle .queuedAttack > :is(.portrait,.arch){transition:translate 90ms ease-out,scale 90ms ease-out}
+}
+
+/* Keep the active formation above the other row for the whole turn. An
+   ordinary swing then changes one portrait's stacking level, not the row. */
+#shell main.match .battle.myWatch .zone.z0,
+#shell main.match .battle.theirWatch .zone.z1{z-index:5}
+
+/* On high-density touch screens a blurred box-shadow invalidates a new
+   offscreen bitmap for every edge of every moving piece. Draw the falloff
+   as two analytic ellipses. The original guard and location silhouettes
+   keep their own frames. The overscan is outside the hit area. */
+#shell.nativeArena main.match .battle .zone .unit.piece:not(.place,.guard){
+ box-shadow:none;
+ --rim:#231b17 66.8%,#231b176b 68%,transparent 70%
+}
+#shell.nativeArena main.match .battle .zone .unit.piece.can:not(.place,.guard){
+ --rim:#231b17 66.6%,#e4ffbf 68%,#76fa18 71%,#76fa1882 74%,#73ff1929 80%,transparent 87%
+}
+#shell.nativeArena main.match .battle .zone .unit.piece.selected:not(.place,.guard){
+ --rim:#231b17 66.6%,#93eeff 70%,#00ccff70 73%,transparent 80%
+}
+#shell.nativeArena main.match .battle .zone .unit.piece.target:not(.place,.guard){
+ --rim:#231b17 66.6%,#ffae2c 69%,#ff71126c 73%,transparent 81%;
+ outline-color:#ffef60!important;z-index:auto
+}
+#shell.nativeArena main.match .battle .zone .unit.piece.target.handFocus:not(.place,.guard){
+ --rim:#ff7213 74%,#ff62239c 77%,transparent 89%;outline-color:#fff4bb!important
+}
+#shell.nativeArena main.match .battle .zone .unit.piece:not(.place,.guard)::before{
+ content:"";position:absolute;inset:-25%;z-index:-2;pointer-events:none;
+ background:radial-gradient(ellipse closest-side,#372e27 64%,var(--rim)),
+   radial-gradient(ellipse 50% 50% at 50% 54%,#30170899 63%,#30170870 68%,#30170822 75%,transparent 86%)
+}
+#shell.nativeArena main.match .battle .piece:not(.ice,.place) .portrait .art,
+#shell.nativeArena main.match .battle .piece:not(.ice,.place) .portrait .lens{box-shadow:none}
+#shell.nativeArena main.match .battle .piece:not(.ice,.place) .portrait .lens{
+ background:radial-gradient(ellipse 52% 52% at 51% 51%,#fff5d90f 18%,transparent 42%,#45221925 75%,#33191060 91%,#221512ab)
+}
+
+/* Keep the end-turn button accessible in its overlap with the last slot. */
+#shell main.match .battle .middle .end{z-index:6}
+#shell.nativeArena main.match .battle .unit.piece .stats .gem,
+#shell.nativeArena main.match .battle .unit.piece .stats .gem b{text-shadow:0 .26cqh 0 #28140f}

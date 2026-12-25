@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="474" height="286" viewBox="0 0 474 286">
+ <defs>
+  <linearGradient id="rim" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#ffe79e"/><stop offset=".2" stop-color="#c08745"/><stop offset=".45" stop-color="#503419"/><stop offset=".48" stop-color="#aa7632"/><stop offset=".6" stop-color="#503821"/><stop offset=".75" stop-color="#a58650"/><stop offset="1" stop-color="#271916"/></linearGradient>
+  <linearGradient id="rock" x2="1" y2="0"><stop stop-color="#282732"/><stop offset=".25" stop-color="#505057"/><stop offset=".8" stop-color="#37363b"/><stop offset="1" stop-color="#14121b"/></linearGradient>
+  <linearGradient id="metal" x1=".3" y1=".1" x2=".85" y2=".8"><stop stop-color="#333647"/><stop offset=".52" stop-color="#756655"/><stop offset=".73" stop-color="#dbcdac"/><stop offset=".78" stop-color="#594130"/><stop offset=".82" stop-color="#423335"/><stop offset=".9" stop-color="#ebdcc6"/><stop offset="1" stop-color="#77573a"/></linearGradient>
+  <radialGradient id="well" cx=".62" cy=".65" r=".75"><stop stop-color="#404674"/><stop offset=".61" stop-color="#30344f"/><stop offset="1" stop-color="#171829"/></radialGradient>
+  <radialGradient id="lens" cx=".62" cy=".91" r=".72"><stop stop-color="#6488bf"/><stop offset=".56" stop-color="#273b63"/><stop offset="1" stop-color="#181825"/></radialGradient>
+  <path id="outline" d="M52 -26H399L450 127Q448 143 415 158L143 258L56 268Z"/>
+ </defs>
+ <path d="M4 -9H70V226H4Z" fill="url(#rock)" stroke="#16101d" stroke-width="4"/>
+ <path d="M9 0V222" stroke="#71636a" stroke-width="2"/>
+ <use href="#outline" fill="url(#metal)" stroke="#251619" stroke-width="10"/>
+ <use href="#outline" fill="none" stroke="url(#rim)" stroke-width="6"/>
+ <path d="M65 0V166L158 227L353 155L386 -20" stroke="#392623" stroke-width="8" fill="url(#well)"/>
+ <path d="M65 5V163L159 221L349 152L369 -3" stroke="#898081" stroke-width="2" fill="none"/>
+ <ellipse cx="342" cy="101" rx="88" ry="92" fill="#271816" stroke="url(#rim)" stroke-width="10"/>
+ <ellipse cx="342" cy="101" rx="78" ry="81" fill="url(#lens)" stroke="url(#metal)" stroke-width="10"/>
+ <path d="M357 172Q392 119 373 51Q440 114 357 172" fill="#dddaf4" opacity=".21"/>
+ <path d="M81 170L148 163L179 215L146 262L71 272L48 213Z" fill="#342433" stroke="url(#metal)" stroke-width="7"/>
+ <path d="M160 247L378 167" stroke="#e2d0b7" opacity=".6" stroke-width="6"/>
+ <path d="M170 250L353 182" stroke="#302335" stroke-width="3"/>
+</svg>

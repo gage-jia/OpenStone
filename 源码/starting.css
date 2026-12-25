@@ -1,0 +1,140 @@
+/* This stage and the flight overlay use the same coordinate system.
+   Moving the cards to #fx must not change their size or spacing. */
+#shell :is(.mulligan,.opFlights) .opShade{
+ inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 51% 45%,#040518a8 8%,#010114b8 52%,#00000fd4 86%)
+}
+#shell .mullscene .middle .end{display:grid;place-items:center}
+#shell :is(.mulligan,.opFlights) .opBack,#shell .mullscene .opCover{
+ background:var(--replay-back,var(--metal-back)) center/100% 100% no-repeat
+}
+#shell .mullscene .opCover{
+ position:absolute;inset:-6% -8%;border-radius:8%;opacity:0;pointer-events:none;
+ box-shadow:0 .34cqh .74cqh #0e0409cf;transform-origin:32% 50%
+}
+
+/* Folded pennant with a roll of parchment across the centre. */
+.mullRibbon{
+ left:50%;translate:-50% 0;top:7.82%;width:min(69cqh,40cqw);isolation:isolate;
+ pointer-events:none;filter:drop-shadow(0 .4cqh .38cqh #08081bdb)
+}
+.mullRibbon:before,.mullRibbon:after{
+ content:"";position:absolute;z-index:-1;left:-1%;top:3.15cqh;width:22%;height:10.14cqh;
+ background:linear-gradient(147deg,#262b82 19%,#ccf7ff 27%,#7198ff 33%,#2e3cad 41%,#121358 62%,#597efe 66%,#becbff 75%);
+ clip-path:polygon(4% 47%,49% 8%,100% 2%,73% 66%,14% 98%,27% 62%);
+ box-shadow:inset 0 0 1.7cqh #03042b
+}
+.mullRibbon:after{left:auto;right:-1%;transform:scaleX(-1)}
+.mullRibbon strong{
+ position:relative;width:85%;margin:auto;line-height:7.68cqh;font-size:4.66cqh;
+ font-weight:900;letter-spacing:.12em;padding-left:.12em;
+ color:#302015;text-shadow:0 .28cqh .11cqh #fff4c5,0 -.14cqh .24cqh #ffe6aa;
+ border:.52cqh solid #dfedff;border-radius:6% 6% 4% 4% / 27% 27% 19% 19%;
+ background:
+  linear-gradient(90deg,#8050219e,transparent 13% 87%,#74461d9e),
+  radial-gradient(ellipse at 50% 94%,#ffe8aa,#dca95d 71%,#945128 97%);
+ box-shadow:0 0 .35cqh .13cqh #fff,0 0 1.12cqh .62cqh #80b6ff,0 0 2.42cqh .9cqh #394aff,
+  inset 0 .4cqh .5cqh #fffad7,inset 0 0 1.4cqh .13cqh #794214,inset 0 -.59cqh .72cqh #fff8c1
+}
+.mullRibbon strong:before,.mullRibbon strong:after{
+ content:"";position:absolute;left:-1.45%;top:88%;width:12%;height:33%;
+ border-radius:45% 22% 15% 52% / 72% 24% 37% 48%;rotate:-6deg;
+ background:linear-gradient(#f3cf95,#926027 47%,#48251d 76%,#ffa958);
+ box-shadow:0 .25cqh .34cqh #26113e,inset .3cqh .14cqh .36cqh #ffedb1
+}
+.mullRibbon strong:after{left:auto;right:-1.45%;rotate:6deg;scale:-1 1}
+.mullRibbon small{
+ margin-top:1.3cqh;font-size:3.1cqh;letter-spacing:.13em;color:#ffdb72;
+ text-shadow:0 .3cqh .26cqh #100801,0 0 .58cqh #5c2707
+}
+
+#shell :is(.mulligan,.opFlights) .opening{inset:21% 5% 18.6%;gap:4.1cqw}
+#shell :is(.mulligan,.opFlights) .opening .pickcard{width:min(40.85cqh,24cqw)}
+#shell :is(.mulligan,.opFlights) .opening:has(>:nth-child(4)){gap:1.54cqw}
+#shell :is(.mulligan,.opFlights) .opening:has(>:nth-child(4)) .pickcard{width:min(39.75cqh,19.7cqw)}
+#shell :is(.mulligan,.opFlights) .opening .pickcard .face{
+ transform:translateZ(.1px);filter:drop-shadow(0 .92cqh .97cqh #06030d99)
+}
+#shell .mulligan .opening:not(.opLocked) .pickcard:not(.replace) .face{
+ filter:drop-shadow(0 0 .38cqh #94ff6f) drop-shadow(0 -.52cqh .66cqh #24ff00)
+        drop-shadow(0 -.88cqh 1.6cqh #13ed00cb)
+}
+#shell .mulligan .opening:not(.opLocked) .pickcard.replace .face{
+ filter:brightness(.92) drop-shadow(0 .99cqh .96cqh #190409c9)
+}
+#shell .mulligan .opening .pickcard:focus-visible{outline:2px solid #b3eaff;outline-offset:-.5cqh;border-radius:8%}
+.opening .opCross{
+ display:none;position:absolute;inset:0;pointer-events:none;
+ filter:drop-shadow(0 .56cqh .42cqh #230309c9)
+}
+.opening .replace .opCross{display:block}
+.opening .opReturning .opCross{opacity:0}
+.opening.opLocked .opCross i{display:none}
+/* The brush ends are split, with an uneven ridge along each stroke. */
+.opCross i{
+ position:absolute;left:40.8%;top:14.6%;width:17.4%;height:74.3%;rotate:38deg;
+ clip-path:polygon(0 5%,12% 6%,17% 1%,33% 6%,41% 2%,50% 5%,65% 0,69% 6%,90% 4%,93% 13%,
+  82% 36%,87% 70%,97% 93%,77% 96%,70% 93%,62% 99%,46% 94%,31% 100%,24% 94%,8% 95%,12% 73%,6% 57%,10% 34%);
+ background:linear-gradient(90deg,#8a0d00,#eb2507 13%,#ff5831 17%,#e42100 24%,#ee2000 72%,#ff5b2a 82%,#ac1200 94%)
+}
+.opCross i+i{
+ left:42%;top:15.7%;rotate:-36deg;scale:-1 1;
+ clip-path:polygon(0 6%,24% 8%,29% 1%,39% 4%,53% 0,61% 4%,83% 1%,94% 8%,86% 54%,100% 97%,85% 95%,74% 100%,
+  65% 95%,48% 99%,42% 96%,32% 97%,18% 92%,8% 96%,12% 70%,10% 35%)
+}
+.opCross b{
+ display:grid;place-items:center;position:absolute;left:20%;width:60%;top:84.6%;height:6.36%;
+ border-radius:12% / 48%;color:#fff8e7;letter-spacing:.09em;text-shadow:0 .3cqh .34cqh #5b0000;
+ font:800 min(3.18cqh,1.67cqw)/1 var(--kai);
+ background:linear-gradient(90deg,transparent,#f41112 10%,#ea0807 87%,transparent);
+ box-shadow:0 0 .83cqh #f41409,inset 0 .24cqh .66cqh #ff671e78
+}
+
+/* The side captions never change the centre button's position. */
+.openingFoot{
+ left:0;top:83.1%;bottom:auto;width:100%;height:8.9%;justify-content:center;
+ pointer-events:none
+}
+.openingFoot .opRole{
+ position:absolute;left:max(.7%,env(safe-area-inset-left));top:21%;max-width:32%;
+ color:#fffefa;text-align:left;text-shadow:0 .35cqh .42cqh #000,0 0 .43cqh #0f0d23;
+ font:800 min(3.83cqh,1.86cqw)/1.16 var(--serif)
+}
+.openingFoot .opRole:last-child{
+ left:auto;right:max(.7%,env(safe-area-inset-right));text-align:right;padding-right:17.55cqh
+}
+.opRole b,.opRole small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opRole small{margin-top:.26cqh;color:#bcbbc9;font:600 min(2.96cqh,1.57cqw)/1.05 var(--kai)}
+.opBadge{
+ position:absolute;right:.1cqh;top:46%;translate:0 -50%;width:14.5cqh;height:15.55cqh;
+ background:conic-gradient(from 32deg,#f3fcff,#73cee7,#e2ab58,#52274d,#8ff0ff,#153451,#6ac6cb,#f3fcff);
+ border-radius:49% 49% 45% 45% / 34% 34% 46% 46%;box-shadow:0 .56cqh 1.1cqh #000
+}
+.opBadge .heroart{inset:9%;border:.53cqh solid #293044;box-shadow:inset 0 0 1.2cqh #180a2f}
+.opBadge:before,.opBadge:after{
+ content:"";position:absolute;z-index:1;left:37%;top:-3%;width:26%;aspect-ratio:1;
+ rotate:45deg;background:linear-gradient(145deg,#f4fdff,#8ce8fb,#245e82 79%);
+ border:.37cqh ridge #caf4ff;box-shadow:.35cqh .29cqh .49cqh #072844bb
+}
+.opBadge:after{top:auto;bottom:-4%;left:32%;width:36%;rotate:225deg}
+.openingFoot .confirm{
+ position:relative;pointer-events:auto;height:100%;width:17.6cqh;min-width:0;
+ padding:0 0 0 .12em;letter-spacing:.12em;color:white;isolation:isolate;
+ font:800 3.86cqh/1 var(--kai);text-shadow:0 .27cqh .25cqh #072858,0 0 .49cqh #183470;
+ border:.67cqh solid #d6f9ff;border-radius:43% 43% 32% 32% / 21% 21% 24% 24%;
+ background:linear-gradient(180deg,#daffff78,transparent 42%,#3383d542 67%,#cbf8ff80),
+  radial-gradient(ellipse,#84cffb,#4097e5 78%,#18499e);
+ box-shadow:0 0 .24cqh .26cqh #fff,0 0 .68cqh .7cqh #71c4f6,0 0 1.99cqh 1.42cqh #438fff9c,
+  0 .63cqh 1.42cqh #163963,inset 0 0 0 .43cqh #4788cd,inset 0 0 1.32cqh .33cqh #b9f6ff
+}
+.openingFoot .confirm:before{content:"";position:absolute;inset:-1.97cqh -2.43cqh}
+.openingFoot .confirm:after{
+ content:"";position:absolute;inset:-17% -16%;pointer-events:none;
+ background:radial-gradient(ellipse 11% 17% at 75% 10%,#fff,#d9ffff7a,transparent),
+  radial-gradient(ellipse 15% 10% at 32% 93%,#fff,#96ffff55,transparent)
+}
+.openingFoot .confirm:active{translate:0 .31cqh}
+.openingFoot .confirm:disabled{pointer-events:none}
+@media(hover:hover) and (pointer:fine){
+ .openingFoot .confirm:enabled:hover{filter:brightness(1.17)}
+}

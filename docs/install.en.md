@@ -1,0 +1,50 @@
+# Installation and offline play
+
+[Home](../README.en.md) · [简体中文](install.md) · **English**
+
+Practice is self-contained. The private resource library and signing identities are excluded from Git. Run the commands from the project root with Python 3.9 or newer.
+
+## Desktop
+
+Extract the project and double-click `index.html`. You can also copy that single file. If a file previewer shows markup, open it with Safari, Chrome, Edge or Firefox.
+
+In a complete personal workspace, open `OpenStone.html` to select a mode. The shortcuts `开始游戏.html` and `酒馆战棋.html` lead directly to the arena and tavern. Keep `App/index.html` and the whole `App/Cards/` tree beside the launcher when moving the application.
+
+<a id="android"></a>
+## Android
+
+Transfer a trusted, locally built APK to an Android 8.0+ device and open it in the file manager. If prompted, allow installation for that source only, then revoke the permission after installation. Device policies can restrict installation. See [Android installation help](https://support.google.com/android/answer/9457058?hl=en).
+
+To build the practice APK on macOS or Linux, install JDK 17, Android SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` to your JDK and SDK paths.
+
+```sh
+sdkmanager "platforms;android-35" "build-tools;35.0.0"
+python3 scripts/build-android.py --practice
+```
+
+The output is `dist/OpenStone-practice.apk` with ID `dev.openstone.game.practice`. In a complete personal workspace, omit `--practice` to build `dist/OpenStone.apk` with ID `dev.openstone.game`. Both apps can coexist. Keep Android System WebView updated.
+
+The first build creates signing files outside the project, under `~/Library/Application Support/OpenStone/android/` on macOS or `~/.local/share/OpenStone/android/` on Linux. To override the location, set `OPENSTONE_SIGNING_DIR`. Encrypt and protect a backup of this directory. Losing the key or password can prevent upgrades. Never commit them. See [Android app signing](https://developer.android.com/studio/publish/app-signing).
+
+<a id="ios"></a>
+## iOS app
+
+Use iOS 16 or newer, a Mac with a compatible Xcode version and your own Apple account.
+
+1. In a clean checkout, run `python3 scripts/prepare.py practice`. This refuses to mix personal resources into the practice app.
+2. Open `OpenStone.xcodeproj`. Choose a simulator and run for local development.
+3. For a real device, add your account in Xcode. Copy `Config/Signing.example.xcconfig` to `Config/Signing.local.xcconfig`, then enter your Team ID and unique bundle ID. Use separate bundle IDs for practice and personal editions.
+4. Connect and unlock the device. Follow system prompts to trust the Mac and enable Developer Mode. Select the device and run in Xcode. Alternatively, use `./续签安装.command --check` to verify connectivity and double-click the script to build and install.
+
+Installation depends on the signing identity, eligible devices and expiration date. A Personal Team profile normally expires in seven days. Rebuild and install again using the same identity, bundle ID and save configuration. Keep the installed application during an upgrade. See [Apple developer accounts](https://developer.apple.com/help/account/basics/about-your-developer-account/).
+
+<a id="web"></a>
+## Web app
+
+Practice can run without an Apple development signature. Run `python3 scripts/prepare.py site` and serve only `dist/practice-web/` from an authorized HTTPS site. Keep the page, manifest and service worker in the same directory. Never expose the repository root, personal game or entire dist folder.
+
+Open the URL in Safari on iPhone, choose Share and Add to Home Screen, then enable Open as Web App if available. On Android, use the install action in a supported browser. Open once online from the new icon, allow caching to finish, then test another launch in airplane mode. Clearing site data or storage eviction may require another online launch. See [Apple's instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios) and [secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).
+
+## Saves
+
+Progress stays on the device. Different file paths, browsers, origins, app identifiers and private sessions may have separate storage. There is no cloud sync. Desktop progress may remain associated with the original file location. Clearing site data, resetting or uninstalling can remove saves.

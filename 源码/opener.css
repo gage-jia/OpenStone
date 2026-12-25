@@ -1,0 +1,87 @@
+/* Opening board. Keep both hero sockets aligned to the playing field. */
+.mulligan:before{display:none}
+.mulligan .mullscene.battle{position:absolute;inset:0;padding:0;filter:none;pointer-events:none}
+.mullscene.battle .backs{height:24%}
+.mullscene.battle .hero{z-index:6}
+.mullscene.battle .hero .arch{transform-origin:center}
+.mullscene.battle .skill{display:grid;place-items:center}
+.mulligan .ic[data-a=home]{left:max(5%,env(safe-area-inset-left));z-index:4}
+/* Preserve the same layout when the cards move from main to the effects layer. */
+.opFlights{position:absolute;inset:0;pointer-events:none}
+.opFlights>*{position:absolute}
+.opFlights .opening{z-index:1}
+.opening .pickcard{display:block;position:relative;flex:none;max-width:none;width:min(40cqh,24cqw);height:auto;aspect-ratio:256/388;touch-action:manipulation;isolation:isolate}
+.opening:has(>:nth-child(4)){gap:1.7cqw}
+.opening:has(>:nth-child(4)) .pickcard{width:min(39.5cqh,19.2cqw)}
+.opLeaf{position:absolute;inset:0;display:block;transform-style:preserve-3d;pointer-events:none}
+.opening .pickcard .face,.opBack{position:absolute;inset:0;pointer-events:none}
+.opBack{opacity:0;display:grid;place-items:center;inset:7% 6% 10%;transform:rotateY(180deg);color:#c8faff;border:1.15cqh ridge #c09b67;border-radius:3cqh;background:radial-gradient(#3b92e2,#133b6c 53%,#160e22);box-shadow:inset 0 0 0 .7cqh #0f2641,0 1cqh 1.6cqh #000a}
+.opBack svg{width:96%;filter:drop-shadow(0 0 .6cqh #61e6ff)}
+.opShine{position:absolute;display:block;inset:12% 12% 13%;overflow:hidden;border-radius:7%;pointer-events:none;transform:translateZ(.2px)}
+.opShine i{position:absolute;inset:-50%;opacity:0;background:linear-gradient(112deg,transparent 37%,#fffbcd66 45%,#ffffef88 49%,transparent 52%,#fffdde44 54%,transparent 59%)}
+.opLeaf .opShine{inset:0;
+ -webkit-mask:var(--picture,linear-gradient(#000,#000)) center/contain no-repeat;
+ mask:var(--picture,linear-gradient(#000,#000)) center/contain no-repeat}
+.opening .pickcard.replace:after{display:none}
+.opening .opArriving{z-index:2}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) .replace:not(.opReturning) .opCross{animation:opStamp .215s ease-out}
+ #shell:not(.still) .replace:not(.opReturning) .opLeaf{animation:opPress .24s ease-out}
+ #shell:not(.still) .opKept .opLeaf{animation:opRestore .29s ease-out}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ #shell:not(.still) .mulligan .opening:not(.opLocked) .opLeaf{transition:translate .17s ease-out,scale .21s ease-out}
+ #shell:not(.still) .mulligan .opening:not(.opLocked) .pickcard:not(.replace):hover .opLeaf{
+  transition-delay:.16s;translate:0 -1.7cqh;scale:1.054}
+ #shell:not(.still) .mulligan .opening:not(.opLocked) .pickcard:hover{z-index:1}
+}
+@keyframes opStamp{from{opacity:.25;transform:scale(1.42) rotate(-8deg)}54%{transform:scale(.93)}80%{transform:scale(1.03)}to{opacity:1;transform:none}}
+@keyframes opPress{0%,100%{transform:none}44%{transform:scale(.949) rotate(-1.1deg)}77%{transform:scale(1.014)}}
+@keyframes opRestore{from{transform:scale(.95)}54%{transform:translateY(-2.1%) scale(1.038)}to{transform:none}}
+/* The gem occupies the 216px square around (253,245) in the 512x776
+   supplied face. Crop here so the medallions share the hand's texture. */
+.opCoinArt{display:block;width:100%;height:100%;border-radius:50%;background:#351555 url(Cards/FGAME_005.webp) 49% 24.45%/237% auto no-repeat;box-shadow:inset 0 0 .55cqh #43183b}
+.opCoin{top:31%;left:calc(50% - 13cqh);width:26cqh;height:26cqh}
+.opCoin>div{position:absolute;inset:0;border-radius:50%;border:1.5cqh ridge #ffd05e;box-shadow:0 0 0 .4cqh #794509,0 .9cqh 0 #693c0c,0 1.5cqh .9cqh #19110d,0 0 4cqh #ffcc59}
+.opCoin>div:after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,#ffffe551,transparent 34%,#ffe08722 52%,transparent 66%);box-shadow:inset 0 0 1.15cqh .2cqh #ffbd2a8a}
+.opCoin .opShine{inset:0;border-radius:50%}
+.opCoin b{position:absolute;top:109%;left:-15%;width:130%;opacity:0;text-align:center;font:900 5.4cqh var(--kai);color:#ffefad;text-shadow:var(--ink)}
+.opRays{position:absolute;inset:-86%;opacity:0;background:radial-gradient(closest-side,#fffdd7,#ffb42d66 45%,transparent),repeating-conic-gradient(transparent 0deg 6deg,#ffaa2866 7deg,#ffe980b5 11deg,transparent 13deg 17deg);-webkit-mask-image:radial-gradient(closest-side,#000 31%,transparent);mask-image:radial-gradient(closest-side,#000 31%,transparent)}
+.opSpare{right:11%;top:21%;width:23cqh;height:34cqh}
+.opSpare .opBack{transform:none;opacity:1}
+
+/* Compositor layers for a played or drawn card. These don't touch the
+   hand's transforms and never contribute to its pointer hit areas. */
+#fx .mv-card .cardGlass{
+ position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:9%;
+ -webkit-mask:var(--picture,linear-gradient(#000,#000)) center/contain no-repeat;
+ mask:var(--picture,linear-gradient(#000,#000)) center/contain no-repeat
+}
+#fx .cardGlass i{position:absolute;inset:-41%;opacity:0;
+ background:linear-gradient(114deg,transparent 34%,#fff6cc16 42%,#fffedc5e 47%,#fffdf395 48%,transparent 49%,
+ #fff8d928 51%,transparent 54%),linear-gradient(115deg,transparent 36%,var(--glint) 49%,transparent 53%);
+ background-blend-mode:screen;
+ -webkit-mask-image:linear-gradient(115deg,transparent 36%,#0006 43%,#0007 48%,#0001 52%,transparent 53%);
+ mask-image:linear-gradient(115deg,transparent 36%,#0006 43%,#0007 48%,#0001 52%,transparent 53%)}
+#fx .mv-cardLight,#fx .mv-cardHalo,#fx .mv-charLine,#fx .mv-cardAsh{
+ position:absolute;top:0;left:0;z-index:5;transform-origin:center;pointer-events:none
+}
+#fx .mv-cardLight{width:54cqh;height:70cqh;
+ background:radial-gradient(ellipse closest-side,#fffde9 30%,var(--glint) 49%,transparent 98%)}
+#fx .mv-cardHalo{width:76cqh;height:76cqh;
+ background:repeating-conic-gradient(from 4deg,transparent 0deg 12deg,var(--glint) 13deg,#fff9a9 14deg,transparent 16deg 19deg);
+ -webkit-mask-image:radial-gradient(closest-side,transparent 30%,#000 47%,transparent 96%);
+ mask-image:radial-gradient(closest-side,transparent 30%,#000 47%,transparent 96%)}
+#fx .mv-charLine{width:31cqh;height:11cqh;z-index:7;
+ background:radial-gradient(ellipse closest-side,#fffed9 3%,#fff9a0 14%,#ff8e08 28%,#c92c00aa 52%,transparent 95%)}
+#fx .mv-charLine:before{position:absolute;inset:0;content:'';
+ background:linear-gradient(transparent,#ffc12d 41%,#fffddc 51%,#ff6d0a 66%,transparent);
+ clip-path:polygon(1% 48%,11% 61%,17% 30%,23% 53%,27% 15%,31% 32%,34% 18%,40% 44%,49% 24%,52% 36%,57% 3%,60% 41%,73% 63%,83% 24%,86% 42%,92% 24%,99% 50%,87% 74%,69% 55%,60% 69%,38% 55%,26% 64%,17% 46%)}
+#fx .mv-cardAsh{width:.92cqh;height:2.4cqh;z-index:8;border-radius:60% 0;background:linear-gradient(#ff390b,#ffbb1b 39%,#fffbd5);
+ box-shadow:0 0 .72cqh .22cqh #ff5808}
+
+/* A file: URL is an opaque origin in Chromium. Keep the specular stripe
+   within the painted card without making a CORS request for an image mask. */
+.opLeaf.localGloss .opShine,#fx .mv-card .cardGlass.localGloss{
+ -webkit-mask:none;mask:none;clip-path:polygon(10% 9%,28% 8%,42% 4%,57% 4%,72% 8%,90% 9%,91% 92%,10% 92%)
+}

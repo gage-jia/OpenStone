@@ -1,0 +1,24 @@
+/* Keep the light on the alpha silhouette of the printed face. The amber
+   halo also has a travelling glint so hue isn't the only indication. */
+#shell .battle .hand .handcard.can.conditionMet .handStock{
+ filter:drop-shadow(0 0 .38cqh #fff16a) drop-shadow(0 0 .8cqh #ffa20a)
+}
+.handRead.legalRead.conditionMet .readCard>.face,
+.handFlight.handPlayable.conditionMet>:is(.face,.heldToken){
+ filter:drop-shadow(0 0 .4cqh #fff7ae) drop-shadow(0 0 .82cqh #ffce12) drop-shadow(0 0 .88cqh #ff8004)
+}
+@media(prefers-reduced-motion:no-preference){
+ #shell .battle .hand .handcard.can.conditionMet .handStock:after{
+   content:"";position:absolute;pointer-events:none;left:23%;top:6.5%;width:60%;height:5%;
+   background:radial-gradient(ellipse at center,#fffef0 0%,#ffe46c 23%,#ff9a00a8 41%,#ffa20000 72%);
+   animation:amberGlint 1.95s cubic-bezier(.41,.06,.54,.91) infinite alternate;
+   mix-blend-mode:screen
+ }
+ #shell .handcard.conditionMet:nth-child(2n) .handStock:after{animation-delay:-1.1s}
+ #shell .handcard.conditionMet:nth-child(3n) .handStock:after{animation-delay:-.58s}
+}
+@keyframes amberGlint{
+ 0%{transform:translate(-32%,40%) scale(.36,.63);opacity:.28}
+ 48%{transform:translate(3%,-6%) scale(.94,1.15);opacity:.9}
+ 100%{transform:translate(36%,18%) scale(.4,.84);opacity:.36}
+}

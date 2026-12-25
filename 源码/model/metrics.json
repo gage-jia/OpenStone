@@ -1,0 +1,1 @@
+{"games":9699,"positions":187312,"split":[{"games":7759,"positions":150090},{"games":970,"positions":18527},{"games":970,"positions":18695}],"epoch":25,"logLoss":0.5301715531011374,"accuracy":0.7116876170098957,"auc":0.8032023379111523,"baseline":0.48986359989301953}

@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Validate the Git index. This deliberately ignores untracked personal resources."""
+from pathlib import Path, PurePosixPath
+import io
+import ast
+import json
+import plistlib
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+ICON = 'App/Assets.xcassets/AppIcon.appiconset/Icon.png'
+MEDIA = {ICON, 'design/icon-192.png', 'design/icon-512.png'}
+BLOCK = {'.apk','.aab','.ipa','.zip','.tar','.gz','.7z','.key','.pem','.p8','.p12',
+         '.cer','.mobileprovision','.jks','.keystore','.mp4','.mov','.wav','.mp3','.ogg',
+         '.gif','.jpg','.jpeg','.avif','.webp','.png','.woff','.woff2','.ttf','.sqlite'}
+SECRET = re.compile(rb'-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|gh[pousr]_[a-zA-Z0-9]{30,}|github_pat_[a-zA-Z0-9_]{30,}')
+LINK = re.compile(r'!?\[[^\]]*\]\(([^)]+)\)')
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT)
+
+
+def audit():
+    rows = git('ls-files', '--stage', '-z').decode().rstrip('\0').split('\0')
+    index = {}
+    for row in rows:
+        head, name = row.split('\t', 1)
+        mode, oid, stage = head.split()
+        if mode not in ('100644', '100755') or stage != '0':
+            raise ValueError(f'{name} is unmerged, a symlink or a submodule')
+        index[name] = oid
+    # One git process keeps this check fast even when there are many modules.
+    query = ''.join(oid + '\n' for oid in index.values()).encode()
+    stream = io.BytesIO(subprocess.check_output(['git','cat-file','--batch'], input=query, cwd=ROOT))
+    problems = []
+    for name, oid in index.items():
+        path = PurePosixPath(name)
+        suffix = path.suffix.lower()
+        found, kind, size = stream.readline().decode().split()
+        if found != oid or kind != 'blob':
+            raise ValueError(f'Unexpected indexed object at {name}')
+        data = stream.read(int(size))
+        if stream.read(1) != b'\n':
+            raise ValueError('Truncated Git batch')
+        if (name.startswith('App/Cards/') and name != 'App/Cards/.keep' or
+                name in ('App/index.html', 'OpenStone.html', '源码/exp-all.js') or
+                name.startswith('源码/') and suffix == '.json' and path.parent != PurePosixPath('源码/model') or
+                name.startswith(('dist/', 'private/', 'build/')) or '.local.' in name or
+                path.name.startswith('.env') or 'xcuserdata' in path.parts or
+                (suffix in BLOCK and name not in MEDIA)):
+            problems.append(f'Private file or binary: {name}')
+        if name in MEDIA:
+            size = {ICON: 1024, 'design/icon-192.png': 192, 'design/icon-512.png': 512}[name]
+            if data[:8] != b'\x89PNG\r\n\x1a\n' or data[16:24] != size.to_bytes(4, 'big') * 2:
+                problems.append(f'Invalid brand image: {name}')
+            continue
+        if len(data) > 420000 or SECRET.search(data) or re.search(rb'/(?:Users|home)/[^/\s]+/', data):
+            problems.append(f'Review large file, absolute path or credential: {name}')
+        text = data.decode('utf-8')
+        if 'base64,' in text and re.search(r'base64,[A-Za-z0-9+/=]{1024}', text):
+            problems.append(f'Embedded binary: {name}')
+        if suffix in ('.webmanifest', '.json'):
+            json.loads(text)
+        elif suffix == '.py':
+            ast.parse(text, filename=name, feature_version=(3,9))
+        elif suffix == '.plist':
+            plistlib.loads(data)
+        elif suffix in ('.xml', '.xcscheme', '.svg'):
+            ET.fromstring(data)
+        elif suffix == '.md':
+            for href in LINK.findall(text):
+                if href.startswith(('https://', '#', 'mailto:')):
+                    continue
+                ref = (ROOT / path.parent / href.split('#')[0]).resolve().relative_to(ROOT).as_posix()
+                if ref not in index and not any(p.startswith(ref.rstrip('/') + '/') for p in index):
+                    problems.append(f'Broken documentation link in {name}: {href}')
+    for needed in ('README.md','README.en.md','index.html','OpenStone.xcodeproj/project.pbxproj',
+                   'android/app/src/main/AndroidManifest.xml','app.webmanifest','sw.js', *MEDIA):
+        if needed not in index:
+            problems.append(f'Missing: {needed}')
+    if problems:
+        sys.exit('\n'.join(problems))
+    print(f'Checked {len(index)} staged files, local links, image dimensions and private inputs.')
+
+
+if __name__ == '__main__':
+    audit()

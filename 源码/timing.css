@@ -1,0 +1,136 @@
+/* The table and hand keep the original input regions. Only disposable
+   flights and combat stamps live on the transparent overlay. */
+#shell #fx>.mv-back:not(.mine){
+ background:var(--replay-back,var(--metal-back)) center/100% 100% no-repeat;
+ border:0;border-radius:7%;overflow:visible;box-shadow:none;
+ filter:drop-shadow(.44cqh 1.2cqh .91cqh #1d1111aa)
+}
+#shell #fx>.mv-back:not(.mine)::after,#shell #fx>.mv-back:not(.mine) svg{display:none}
+#shell #fx>.mv-card{
+ filter:drop-shadow(.32cqh 1cqh .82cqh #180d1594)
+}
+/* Ease the gold edge out as the same card leaves the fingertip. */
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) #fx>.carriedCard>img.face{animation:releaseGlint 105ms ease-out}
+}
+@keyframes releaseGlint{
+ from{filter:drop-shadow(0 0 .3cqh #fff5a4) drop-shadow(0 0 .61cqh #ffb817)}
+ to{filter:drop-shadow(0 0 .3cqh transparent) drop-shadow(0 0 .61cqh transparent)}
+}
+#shell #fx>.mv-card>.mana{
+ position:absolute;inset:6.3% auto auto 1.5%;z-index:3;
+ display:grid;place-items:center;width:25%;height:auto;aspect-ratio:1;
+ line-height:1;color:#8dff72;font-size:6.82cqh;-webkit-text-stroke:.66cqh #12112c;
+ border:0;box-shadow:none;outline:none;text-shadow:0 .34cqh #12112c;paint-order:stroke fill;
+ background:var(--metal-mana) center/100% 100% no-repeat
+}
+#shell #fx>.mv-card>.mana:is(.hp,.enemyHp,.corpses){background-image:var(--metal-ruby);color:white}
+#shell #fx>.mv-card>.mana.corpses{background-image:var(--metal-wear)}
+#shell #fx>.readCopy{
+ position:absolute;left:0;top:0;z-index:9;
+ transform-origin:center;pointer-events:none;will-change:transform,opacity;
+ filter:drop-shadow(0 0 .78cqh #fffde8e6) drop-shadow(0 0 1.6cqh #fffbe2a8)
+  drop-shadow(0 .74cqh .65cqh #1a0a0e8c)
+}
+#shell #fx>.readCopy *{pointer-events:none}
+#shell #fx>.mv-powerRead{
+ width:37cqh;height:52.6cqh;display:block;
+ border-radius:7% 7% 33% 33% / 6% 6% 13% 13%;
+ border:.92cqh ridge #d6ae6d;
+ background:radial-gradient(ellipse at 48% 0%,#fb6844 0,#b71d19 32%,#68181c 74%,#a72919);
+ box-shadow:inset 0 0 0 .47cqh #381412,inset 0 0 0 1.48cqh #d34d30,inset 0 0 0 1.88cqh #621813
+}
+.mv-powerRead .readMedal{
+ position:absolute;width:65%;aspect-ratio:1;top:-2.4%;left:17.5%;
+ border-radius:50%;border:1.89cqh ridge #d49d51;
+ background:#342432;box-shadow:0 0 0 .57cqh #321710,0 .76cqh .9cqh #310a0d
+}
+.mv-powerRead .readMedal>.art{
+ position:absolute;inset:0;display:block;border-radius:50%;
+ background-position:center;background-size:cover;
+ box-shadow:inset 0 0 0 .58cqh #211016,inset 0 0 1.42cqh .5cqh #1d091b9e
+}
+.mv-powerRead .readFee{
+ position:absolute;left:38%;top:-8.9%;width:24%;aspect-ratio:.88;
+ display:grid;place-items:center;z-index:2;
+ color:white;font:900 6cqh/1 Georgia,serif;
+ -webkit-text-stroke:.86cqh #1d0b15;paint-order:stroke fill;
+ text-shadow:0 .31cqh 0 #10071a;
+ background:var(--metal-mana,radial-gradient(#3188ed,#123374 64%,transparent 68%)) center/100% 100% no-repeat
+}
+.mv-powerRead strong{
+ position:absolute;top:39%;left:1%;width:98%;padding:1cqh .2cqh;
+ text-align:center;color:#fff7d5;font:900 3.23cqh/1.12 var(--kai);
+ text-shadow:0 .42cqh .1cqh #211010;
+ -webkit-text-stroke:.71cqh #311709;paint-order:stroke fill;
+ border:.53cqh ridge #f2d496;border-radius:22% 22% 13% 13% / 52% 52% 41% 41%;
+ background:linear-gradient(#f5cd8e,#a77740 39%,#895626 70%,#ddb97c);
+ box-shadow:0 .77cqh .6cqh #260b0abe
+}
+.mv-powerRead .readRule{
+ position:absolute;display:flex;align-items:center;justify-content:center;
+ inset:54% 8% 7%;padding:.43cqh 1.42cqh;
+ background:radial-gradient(ellipse at 41% 24%,#f5e3be,#d1b99e 77%,#a68b6c);
+ border:.57cqh ridge #cca977;border-radius:4% 4% 40% 40% / 5% 5% 14% 14%;
+ box-shadow:inset 0 0 1cqh #7b4d2f96,0 0 0 .38cqh #3e1612;
+ color:#1c1111;text-align:center;font:700 2.81cqh/1.18 var(--kai)
+}
+/* Numbers stay centred on the struck character. The cut brass rim and
+   the smaller type leave the health and attack counters visible. */
+#shell #fx>.mv-hit{
+ --cut:polygon(50% 0,58% 30%,78% 10%,72% 34%,100% 29%,77% 50%,93% 69%,70% 64%,77% 98%,56% 75%,38% 100%,36% 73%,4% 79%,23% 58%,0 40%,28% 37%,16% 8%,44% 31%);
+ width:15.6cqh;height:15.9cqh;font-size:5.87cqh;letter-spacing:-.31cqh;
+ color:#fffdf6;text-shadow:0 .32cqh .11cqh #240e0b;
+ -webkit-text-stroke:.74cqh #210b05;paint-order:stroke fill;
+ filter:drop-shadow(.02cqh .56cqh .34cqh #2b100fc2)
+}
+#shell #fx>.mv-hit:not(.positive,.aegis):before{
+ background:linear-gradient(145deg,#ffc869 3%,#672b11 28%,#341509 50%,#843408 75%,#ffbd4c);
+ inset:-7%
+}
+#shell #fx>.mv-hit:not(.positive,.aegis):after{
+ background:radial-gradient(ellipse at 48% 49%,#ffdf74 11%,#f8bd29 28%,#e97a18 51%,#a33e11 72%);
+ inset:-7%;transform:scale(.933)
+}
+#shell #fx>.mv-hit.wide{font-size:4.72cqh}
+#shell #fx>.mv-hit.positive{
+ background:radial-gradient(ellipse,#fff7b777 24%,#ffcd5333 51%,transparent 73%);
+ color:#fffdeb;font-size:6.25cqh
+}
+#shell #fx>.mv-hit.aegis{font-size:4.84cqh}
+#shell #fx>.mv-ripple{
+ border-width:.33cqh;border-color:#ffecb795;
+ box-shadow:inset 0 0 .87cqh .07cqh #ffce7057,0 0 .79cqh .28cqh #e5904668
+}
+#shell #fx>.mv-wake{color:#ffedbd9e}
+#shell #fx>.mv-wake.silver{color:#d9f7ffc7}
+#shell #fx>.mv-shock{filter:brightness(.92) saturate(.81)}
+#shell #fx>.mv-cardLight,#shell #fx>.mv-cardHalo{filter:opacity(.49)}
+/* This outline is scoped to the target during the opponent's telegraph.
+   The arrow uses the same bevel and red moving segments as a local drag. */
+#shell:not(.still) main.match .battle :is(.unit,.hero).rivalFocus{
+ filter:drop-shadow(0 0 .52cqh #ff661f) drop-shadow(0 0 1cqh #ef260aad)
+}
+#shell #fx>.handAim.rivalAim{transform-box:view-box;pointer-events:none}
+#shell #fx>.rivalAim.locked .aimRail{
+ --red:#df2818;--shade:#852116;--glaze:#ff8a50
+}
+#shell #fx>.rivalAim .aimRail>path:not(.aimTail){animation-duration:.63s}
+
+/* The light is short-lived. The damage number underneath stays in focus. */
+#shell #fx>.mv-shock.contactFlash{
+ width:24cqh;height:22cqh;filter:none;
+ background:radial-gradient(ellipse,#fff 0 12%,#ffffdb 19%,#ffe758e3 35%,#ffbd2278 53%,transparent 72%);
+ clip-path:polygon(0 42%,37% 44%,16% 19%,42% 39%,37% 6%,47% 37%,68% 0,59% 40%,96% 23%,62% 48%,100% 54%,64% 55%,80% 82%,55% 64%,49% 100%,46% 65%,11% 91%,38% 57%,4% 60%,35% 52%)
+}
+#fx>.mv-shockwave,#fx>.mv-rebirthEcho{
+ position:absolute;left:0;top:0;pointer-events:none;border-radius:50%;z-index:9;
+}
+#fx>.mv-shockwave{
+ width:26cqh;height:31cqh;
+ background:radial-gradient(ellipse closest-side,transparent 55%,#fff1a122 82%,#fff3ac9c 94%,#ffca6636 98%,transparent);
+}
+#fx>.mv-rebirthEcho{
+ background:radial-gradient(ellipse closest-side,#89e6ff33 32%,#14e4ff98 78%,#e9ffffcb 87%,#92faff75 92%,transparent);
+ box-shadow:inset 0 0 2.1cqh .42cqh #63edffab,0 0 2cqh .6cqh #40cbffc7;
+}

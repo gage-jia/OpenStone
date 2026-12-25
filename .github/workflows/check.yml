@@ -1,0 +1,22 @@
+name: Validate OpenStone
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  clean-checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check.py
+      - run: node --check sw.js
+      - run: python3 scripts/prepare.py practice
+      - run: python3 scripts/prepare.py site
+      - run: cmp index.html App/index.html && cmp index.html dist/practice-web/index.html
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'

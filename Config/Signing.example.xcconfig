@@ -1,0 +1,5 @@
+// Copy this file to Signing.local.xcconfig and set both values for your account.
+// Use a unique reverse-DNS identifier. Keep both settings stable for upgrades.
+// 请复制为 Signing.local.xcconfig 并修改下面两项。升级时保留原有身份与标识。
+DEVELOPMENT_TEAM = YOURTEAMID
+PRODUCT_BUNDLE_IDENTIFIER = com.yourname.openstone

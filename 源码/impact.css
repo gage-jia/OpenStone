@@ -1,0 +1,201 @@
+/* Arena only. The board supplies the coordinates and root container units.
+   The effects layer ignores input; no textures or web fonts are fetched. */
+#fx>:is(.mv-wake,.mv-filing,.mv-dust,.mv-ripple,.mv-ward,.mv-fissure){
+  position:absolute;left:0;top:0;pointer-events:none;transform-origin:center;
+  z-index:7
+}
+#fx>.mv-wake{color:#ffe397;z-index:4}
+#fx>.mv-wake.silver{color:#bff5ff}
+#fx>.mv-wake:before,#fx>.mv-wake:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent 1%,currentColor 69%,#fff 90%,transparent);
+  clip-path:polygon(0 6%,86% 0,100% 9%,92% 8%,62% 6%,32% 7%,82% 11%,87% 13%,48% 11%,100% 18%,71% 17%)
+}
+#fx>.mv-wake:after{transform:scale(1,-1);opacity:.73}
+#fx>.mv-slash{color:#ff952c}
+#fx>.mv-slash.forged{color:#b9efff;filter:drop-shadow(0 0 1.08cqh #79dcff) drop-shadow(0 .24cqh .39cqh #54648d)}
+#fx>.mv-filing{
+  width:2.2cqh;height:.73cqh;z-index:10;--core:#ffc148;--edge:#ff7219;
+  background:linear-gradient(146deg,#fffef1 30%,var(--core) 32% 62%,var(--edge) 64%);
+  clip-path:polygon(0 37%,73% 0,100% 26%,69% 100%,28% 79%)
+}
+#fx>.mv-filing.silver{--core:#adf3ff;--edge:#3875af}
+#fx>.mv-ripple{
+  width:28cqh;height:6.9cqh;z-index:4;
+  border-radius:50%;border:.55cqh solid #ffecb7;
+  box-shadow:inset 0 0 .93cqh .19cqh #f69d41,0 0 1.07cqh .32cqh #de762886
+}
+#fx>.mv-dust{
+  width:16.7cqh;height:8.4cqh;z-index:5;
+  background:radial-gradient(ellipse 30% 32% at 53% 43%,#ffe1a0ce,transparent),
+    radial-gradient(ellipse 32% 27% at 36% 58%,#f1bd7b,transparent),
+    radial-gradient(ellipse 22% 30% at 78% 55%,#d48c57c9,transparent),
+    radial-gradient(ellipse 30% 45% at 17% 49%,#b2744c8f,transparent),
+    radial-gradient(ellipse 47% 21% at 51% 68%,#763c219c,transparent)
+}
+#fx>.mv-fissure{
+  z-index:8;overflow:hidden;border-radius:50%;color:#ffefa8;
+  filter:drop-shadow(0 0 .7cqh #fc7314)
+}
+#fx>.mv-fissure.glass{color:#fffef2;filter:drop-shadow(0 0 .7cqh #ffcf43)}
+#fx>.mv-fissure svg{display:block;width:100%;height:100%}
+#fx>.mv-ward{
+  border-radius:50%;border:.54cqh solid #fff9de;
+  box-shadow:inset 0 0 1.65cqh .63cqh #ffc339,0 0 1.05cqh .32cqh #fff099;
+  background:radial-gradient(ellipse farthest-side,#ffe66807 45%,#ffde7161 79%,#ffffffb5)
+}
+#fx>.mv-splinter{
+  background:linear-gradient(124deg,#fffec6 18%,#ffd369 19% 43%,#fff 44% 47%,#ffe889 49% 72%,#cd7c2e 73%);
+  clip-path:polygon(65% 0,100% 69%,44% 100%,1% 36%,25% 39%)
+}
+#fx>.mv-splinter:nth-child(even){
+  width:3.2cqh;height:4.9cqh;
+  clip-path:polygon(34% 0,100% 31%,9% 100%,0 45%)
+}
+/* Cut copper around a hot core. The inset silhouette keeps the numeral
+   clear of the light fragments and is reused at different impact sizes. */
+#fx>.mv-hit{
+  top:0;left:0;
+  background:none;width:15.1cqh;height:14.2cqh;
+  font:900 8.55cqh/1 Georgia,"Times New Roman",serif;letter-spacing:-.38cqh;
+  color:#fffef0;-webkit-text-stroke:1.31cqh #240e08;paint-order:stroke fill;
+  text-shadow:0 .56cqh 0 #521908,0 .81cqh .42cqh #1b0c069c;
+  filter:drop-shadow(0 .59cqh .31cqh #3313068f);
+  --cut:polygon(0 41%,26% 36%,9% 13%,37% 23%,42% 0,54% 21%,78% 2%,74% 30%,100% 24%,85% 48%,100% 59%,72% 64%,89% 88%,58% 76%,50% 100%,38% 78%,11% 94%,25% 68%,0 64%,18% 55%)
+}
+#fx>.mv-hit:not(.positive,.aegis):before,#fx>.mv-hit:not(.positive,.aegis):after{
+  content:"";position:absolute;inset:-7%;clip-path:var(--cut);z-index:-2;
+  background:linear-gradient(153deg,#fffec0 11%,#ffbe3e 35%,#af3c10 47%,#ef7220 66%,#722205 77%)
+}
+#fx>.mv-hit:not(.positive,.aegis):after{
+  inset:-6%;z-index:-1;transform:scale(.884);
+  background:radial-gradient(ellipse,#fff6ac 12%,#ffb326 39%,#ec5818 63%,#873108 79%)
+}
+#fx>.mv-hit.crushing{color:#fff7ca}
+#fx>.mv-hit.crushing:not(.positive,.aegis):after{
+  background:radial-gradient(ellipse,#fff9af 7%,#ff962d 27%,#ec3813 51%,#7d1407 72%)
+}
+#fx>.mv-hit.positive,#fx>.mv-hit.aegis{
+  font-size:7.55cqh;letter-spacing:-.19cqh;color:#dcffb2;
+  background:radial-gradient(ellipse,#35e6889c,transparent 70%);
+  -webkit-text-stroke:1.12cqh #0c2917;text-shadow:0 .53cqh 0 #0d673e
+}
+#fx>.mv-hit.aegis{
+  font:900 5.82cqh/1 var(--kai);color:#fff7c8;
+  background:radial-gradient(ellipse,#ffd569bf,transparent 70%);
+  -webkit-text-stroke:1.06cqh #3b220e;text-shadow:0 .55cqh 0 #8c4f15
+}
+#fx>.mv-hit.wide{font-size:5.9cqh}
+/* Keep the hit rectangle and its combat coordinates fixed while lifting
+   the portrait, bezel and counters. Touch still uses hold and drag. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  #shell:not(.still) main.match .battle .zone button.piece[data-uid] .lens:after{
+    content:"";position:absolute;inset:0;border-radius:inherit;
+    background:linear-gradient(127deg,transparent 33%,#fff5c46b 42%,#fffde3a8 46%,transparent 54%);
+    background-size:260% 110%;opacity:0;background-position:100% center
+  }
+  #shell:not(.still) main.match .battle .zone button.piece[data-uid]:not(.selected,.target,.handCasting):is(:hover,:focus-visible) .lens:after{
+    animation:arenaLensFlash .42s .14s ease-out
+  }
+  @keyframes arenaLensFlash{
+    0%{opacity:0;background-position:100% center}
+    35%{opacity:.77}
+    100%{opacity:0;background-position:0 center}
+  }
+}
+
+/* Mineral edge with a dark undercut, dropped onto the same leather plane
+   as the casting light. The metal only covers the outer silhouette. */
+#fx>.mv-ground{position:absolute;z-index:1;pointer-events:none;left:0;top:0;background:radial-gradient(ellipse closest-side,#1e0908ed,#3919118c 60%,transparent)}
+#fx .razeShard{position:absolute;inset:0}
+#fx .razeShard:before,#fx .razeShard:after{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:url(Cards/BoardOval.png) center/100% 100% no-repeat
+}
+#fx .razeShard:before{
+  inset:2.6% 3.3% 4.5% 4.7%;
+  background-image:radial-gradient(ellipse at 49% 36%,transparent 30%,#33191063),var(--picture);
+  background-size:100% 100%,var(--crop,var(--fit-x,145%) var(--fit-y,111%));
+  background-position:center,var(--focus,var(--cx,50%) var(--cy,32%))
+}
+#fx .mv-raze.golden .razeShard:after{filter:sepia(.87) brightness(1.58) saturate(2.16)}
+#fx .mv-raze.ice .razeShard:after{filter:sepia(.74) hue-rotate(145deg) brightness(1.32)}
+#fx .mv-raze.guard:before{
+  content:"";position:absolute;inset:-1.7% -8.75% -13.4%;
+  background:url(Cards/BoardV2/Guard.jpg) center/100% 100%;
+  clip-path:polygon(1% 6%,53% 0,100% 6%,97% 65%,82% 82%,50% 100%,18% 82%,2% 65%);
+  animation:shedRim .21s ease-in both
+}
+@keyframes shedRim{to{opacity:0;transform:translateY(6%) scale(.92)}}
+.battle .unit.piece .restMote{position:absolute;top:-7%;right:4%;z-index:5;font:bold italic 3.84cqh Georgia;color:#d8efff;paint-order:stroke fill;-webkit-text-stroke:.62cqh #102344;text-shadow:0 .29cqh .24cqh #081931}
+.battle .restMote i{font-style:italic;display:block}
+.battle .restMote i+i{position:absolute;inset:0;opacity:0}
+.battle .zone .unit.piece:active:not(.handCasting){transform:scale(.97)}
+@media(prefers-reduced-motion:no-preference){
+ #shell:not(.still) .battle .restMote i{animation:drowse 2.65s var(--start) ease-in-out infinite}
+ #shell:not(.still) .battle .restMote i+i{animation-delay:calc(var(--start) - 1.32s)}
+ #shell:not(.still) .battle .zone .piece.shield:after{animation:wardOrbit 3.4s ease-in-out infinite}
+}
+@keyframes drowse{0%,100%{opacity:0}0%{transform:translate(-.5cqh,1cqh) rotate(-10deg) scale(.55)}30%,60%{opacity:1}100%{transform:translate(1cqh,-2cqh) rotate(13deg) scale(1.1)}}
+@keyframes wardOrbit{0%,100%{opacity:.84;scale:.99}50%{opacity:1;scale:1.025}}
+
+
+/* The game card stays intact in hand. On the table the original painting
+   sits under the separate 225 x 300 frame from the local artwork pack. */
+.battle .zone .unit.piece:not(.place),.mv-raze .battle .unit.piece:not(.place){
+ --weight:0 .38cqh .1cqh #402a1c,0 .66cqh .19cqh #22110a,.31cqh .97cqh .72cqh #30140fb3;
+ border:0;overflow:visible;isolation:isolate;border-radius:50%;
+ background:#372e27;box-shadow:var(--aura),var(--weight)
+}
+.battle .zone .unit.piece:not(.place){aspect-ratio:.75;flex-basis:min(15%,15.65cqh)}
+.battle .zone .unit.piece.can{--aura:0 0 .38cqh .34cqh #e4ffbf,0 0 .88cqh .73cqh #76fa18,0 0 1.93cqh .74cqh #73ff1977}
+.battle .zone .unit.piece.selected{--aura:0 0 .78cqh .46cqh #93eeff}
+.battle .zone .unit.piece.target{--aura:0 0 .88cqh .52cqh #ffae2c}
+.battle .unit.piece.guard:not(.place):before{display:none}
+.battle .piece.guard .buckler{inset:-5.4% -10.6% -4.8%;z-index:-1}
+.battle .piece.guard.can .buckler{filter:drop-shadow(0 0 .54cqh #abff66) drop-shadow(0 0 .72cqh #54ff10)}
+.battle .portrait,.battle .portrait .ovalFrame{display:block;position:absolute;inset:0;pointer-events:none}
+.battle .portrait{border-radius:50%;isolation:isolate;aspect-ratio:auto;max-width:none;width:100%;height:100%;margin:0}
+.battle .portrait .ovalFrame{background:url(Cards/BoardOval.png) center/100% 100% no-repeat;z-index:2}
+.battle .portrait .art,.battle .piece .portrait .lens{
+ position:absolute;inset:2.6% 3.3% 4.5% 4.7%;border-radius:50%;overflow:hidden
+}
+.battle .portrait .art.source{
+ background-size:var(--fit-x,145%) var(--fit-y,111%);
+ background-position:var(--cx,50%) var(--cy,32%);
+ box-shadow:inset .21cqh .33cqh .54cqh #160e099c
+}
+.battle .piece:not(.ice) .portrait .lens{
+ box-shadow:inset 0 .28cqh .65cqh #170c0678;
+ background:radial-gradient(ellipse at 50% 35%,transparent 53%,#21112038 77%,#0d040b85)
+}
+.battle .piece .portrait .lens:before{display:none}
+.battle .piece.golden .ovalFrame{filter:sepia(.92) saturate(2.6) brightness(1.42)}
+.battle .piece.stealth .portrait .art{opacity:.67}
+.battle .piece.ice .ovalFrame{filter:sepia(.74) hue-rotate(143deg) saturate(1.7) brightness(1.41)}
+.battle .piece.ice .portrait .art{filter:saturate(.62) brightness(1.16)}
+.battle .piece:not(.place) .stats .gem:before{display:block}
+.battle .piece:not(.place) .stats .edge:before{inset:-49% -22% -13% -50%}
+.battle .piece:not(.place) .stats .ruby:before{inset:-61% -23% -14%}
+.battle .piece:not(.place) .portrait .ovalFrame{filter:brightness(1.23)}
+.battle .piece:not(.place).golden .portrait .ovalFrame{filter:sepia(.94) brightness(1.56) saturate(2.55)}
+.battle .piece:not(.place).ice .portrait .ovalFrame{filter:sepia(.75) hue-rotate(145deg) brightness(1.32)}
+.battle .piece.r3:not(.place) .portrait:after{
+ content:'';position:absolute;top:-12%;left:-3%;width:132%;height:76%;z-index:3;
+ background:url(Cards/Arena/Crest.jpg) center /100% 100% no-repeat;
+ clip-path:polygon(10% 40%,14% 26%,16% 30%,20% 22%,30% 14%,31% 8%,34% 13%,45% 8%,52% 1%,50% 7%,64% 4%,57% 9%,65% 14%,71% 13%,80% 18%,90% 24%,98% 34%,93% 34%,96% 45%,90% 40%,95% 58%,85% 47%,77% 44%,75% 51%,79% 56%,84% 64%,78% 62%,82% 80%,76% 70%,75% 100%,70% 100%,69% 70%,65% 48%,59% 34%,50% 25%,42% 20%,33% 19%,29% 29%,25% 24%,17% 33%);
+}
+.battle .unit.piece:not(.place)>.stats{
+ position:absolute;inset:0;height:100%;width:100%;z-index:4;display:block;font-style:normal;pointer-events:none
+}
+.battle .unit.piece:not(.place)>.stats .gem{
+ position:absolute;top:80.8%;left:18%;translate:-50% -50%;width:38%;
+ height:28%;font-size:5.75cqh;letter-spacing:-.17cqh;
+ -webkit-text-stroke:.78cqh #140708;text-shadow:0 .38cqh .09cqh #230d04;
+}
+.battle .unit.piece:not(.place)>.stats .ruby{left:84.4%}
+.battle .unit.piece:not(.place)>.stats .gem b{top:1.5%}
+.battle .piece .bone{width:26%;left:37%;bottom:-5%}
+.battle .piece.shield:after{inset:-5% -7% -4%;z-index:2}
+.battle .handGap.handMerge:not(.handPlace){overflow:visible;border:0;outline:none}
+.battle .handGap .portrait .art{border-radius:50%}

@@ -1,0 +1,39 @@
+/* The stage stays on the board, below the live crest and above the pieces. */
+#shell .heroRow.fallen :is(.hero,.skill,.blade,.conditions){visibility:hidden!important}
+#shell .endAction,#shell .endFront,#shell .endGesture,#shell .endVignette{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#shell .endGesture{z-index:105;width:100%;height:100%;pointer-events:auto;touch-action:none;transform:none;filter:none;appearance:none;outline:none}
+#shell .endGesture:focus-visible{box-shadow:inset 0 0 2cqh #f8c66a42}
+.endAction{z-index:46}
+.endFront{z-index:91}
+.endVignette{background:radial-gradient(ellipse 59% 78% at 50% 47%,#160e1600 8%,#190e171f 51%,#05030a9f 100%)}
+.endQuote{position:absolute;z-index:18;min-width:24cqh;max-width:32cqh;padding:2.1cqh 2.45cqh;background:linear-gradient(#fff9ec,#ebe2da);color:#35221e;border:.55cqh solid #2b1d1b;border-radius:45% 42% 40% 48%/24%;box-shadow:inset 0 -.58cqh 0 #dac7b7,0 .48cqh 1cqh #140a14a8;font:bold 3.8cqh/1.36 var(--kai);text-align:left;left:calc(50% - 41cqh);transform-origin:95% 0}
+.endQuote.opponent{top:21%}.endQuote.player{bottom:21%;transform-origin:93% 100%}
+.endQuote:after{content:"";position:absolute;top:-3.9cqh;right:1cqh;border:solid #2b1d1b;border-width:0 .54cqh 0 0;width:4cqh;height:5cqh;transform:skewX(-34deg);border-radius:100% 0 0;background:linear-gradient(127deg,#3c2b21 22%,#fff8eb 28%)}
+.endQuote.player:after{top:auto;bottom:-3.3cqh;transform:scaleY(-1) skew(-34deg)}
+.blastCenter,.blastPortrait,.heroShard{position:absolute;top:0;left:0;pointer-events:none}
+.blastCenter{width:0;height:0;overflow:visible}
+.blastCrater{position:absolute;width:50cqh;height:41cqh;left:-25cqh;top:-30cqh;background:url(Cards/BoardV2/Crater.webp) center/100% 100%;transform-origin:50% 74%}
+.blastCrater:before{content:"";position:absolute;left:11%;top:27%;width:79%;height:95%;border-radius:50%;background:radial-gradient(ellipse,#1f100bbb 0%,#331d140c 50%,transparent 71%)}
+.blastLines,.blastBundle,.blastBeams{position:absolute;left:0;top:0;overflow:visible}
+.blastLine,.blastBeams .beam{position:absolute;left:0;top:-.35cqh;transform-origin:0 50%;height:.7cqh;background:linear-gradient(90deg,#22130e00 32%,#331f1691 55%,#31170a44 91%,transparent);clip-path:polygon(0 10%,77% 5%,100% 45%,98% 92%,61% 84%,0 100%)}
+.blastLine:after{content:"";position:absolute;right:0;top:0;width:1.1cqh;height:100%;background:linear-gradient(34deg,#38221c,#e5c49c 78%,#2a1a15)}
+.blastBeams .beam{height:2.4cqh;top:-1.2cqh;background:linear-gradient(to right,#fff 4%,#f5ebff 48%,#ffc9ff00);clip-path:polygon(0 0,100% 45%,0 100%)}
+.blastGlare,.blastRing{position:absolute;left:-26cqh;top:-26cqh;width:52cqh;height:52cqh;border-radius:50%;background:radial-gradient(#fff 13%,#fff4fede 25%,#ffe3be96 38%,#fabeff48 52%,transparent 72%)}
+.blastRing{background:radial-gradient(transparent 40%,#fee0ac3d 48%,#ffe7b2aa 58%,#fffcda91 61%,transparent 71%)}
+.blastPortrait{z-index:12}
+#shell .heroShard{backface-visibility:visible}
+#shell .heroShard:not(.fallback):before,#shell .heroShard .arch{position:absolute;content:"";left:var(--dx);top:var(--dy);width:var(--pw);height:var(--ph);border-radius:50% 50% 1% 1% / 52% 52% 1% 1%;box-sizing:border-box}
+#shell .heroShard:not(.fallback):before{border:1cqh solid transparent;background:var(--image) var(--anchor,center)/var(--fit,cover) no-repeat padding-box,linear-gradient(110deg,#5d4634,#d0aa69 22%,#32211e 43%,#c4a76d 87%,#4a341f) border-box;box-shadow:inset 0 0 0 .4cqh #261f1b,inset 0 0 1.6cqh #15090c}
+.endCrest{position:absolute;left:calc(50% - 50.79cqh);top:0;width:101.58cqh;height:100cqh;z-index:12}
+.endFigure,.endDecal,.endSun{position:absolute;inset:0}
+.endSun{inset:-25%;border-radius:50%;background:radial-gradient(ellipse 50% 34%,#fffef4 22%,#ffedae 44%,#fffbd010 76%,transparent 96%)}
+.endSun:before{content:"";position:absolute;inset:0;mask-image:radial-gradient(ellipse,#000 25%,transparent 53%);background:repeating-conic-gradient(#fff1a70d 0deg,#fff5b475 5deg,#ffde8100 10deg,#ffee9926 16deg);animation:endRays 19s linear infinite}
+@keyframes endRays{to{transform:rotate(360deg)}}
+.endDecal{background:url(Cards/BoardV2/Crests.webp) 100% 50%/200% 100% no-repeat}
+.winCrest .endDecal{background-position:0 50%}
+.endPortrait{position:absolute;overflow:hidden;top:26%;height:26.5%;left:41.8%;width:26.3%;border-radius:50% 50% 1% 1% / 59% 59% 1% 1%;background:#422d27}
+.endPortrait .art{background-size:cover;background-position:center}
+.winCrest .endPortrait{top:21%;height:33.4%;left:32.1%;width:35.5%}
+.endFire{position:absolute;z-index:1;width:42cqh;height:42cqh;margin:-21cqh;background:radial-gradient(white 2%,#eaf8fe92 5%,transparent 32%),repeating-conic-gradient(transparent 0 6deg,#e1f3ff77 9deg,#fefbff07 12deg,transparent 16deg);mask-image:radial-gradient(#000 1%,#000a 25%,transparent 68%)}
+.tiePlate{position:absolute;left:42%;top:62%;width:23%;height:7.1%;background:linear-gradient(90deg,#93643e,#c28854,#986940);font:600 4.6cqh/6.8cqh var(--kai);transform:rotate(2deg);color:white;text-align:center;text-shadow:var(--ink)}
+@media(prefers-reduced-motion:reduce){.endSun:before{animation:none}}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+ <defs>
+  <linearGradient id="rim" x2=".4" y2="1"><stop stop-color="#61422c"/><stop offset=".18" stop-color="#f8d886"/><stop offset=".4" stop-color="#886033"/><stop offset=".63" stop-color="#47240f"/><stop offset=".82" stop-color="#bea054"/><stop offset="1" stop-color="#56310f"/></linearGradient>
+  <radialGradient id="field" cx=".58" cy=".48" r=".61"><stop stop-color="#ad752d"/><stop offset=".65" stop-color="#a66a2b"/><stop offset=".82" stop-color="#5f3219"/><stop offset="1" stop-color="#311913"/></radialGradient>
+  <linearGradient id="sun" x2=".15" y2="1"><stop stop-color="#d5953d"/><stop offset=".23" stop-color="#fffbc2"/><stop offset=".52" stop-color="#dfa54d"/><stop offset=".79" stop-color="#ffd164"/><stop offset="1" stop-color="#fff1a0"/></linearGradient>
+  <path id="swirl" d="M80 78 90 85 70 98 49 69 83 45 116 70 105 105 60 119 30 90 31 54 70 25 123 41 134 83 117 120 89 133 55 132" fill="none" stroke-linejoin="round"/>
+ </defs>
+ <circle cx="80" cy="80" r="78" fill="url(#rim)" stroke="#422309" stroke-width="4"/>
+ <circle cx="80" cy="81" r="68" fill="url(#field)" stroke="#411f0b" stroke-width="4"/>
+ <circle cx="80" cy="81" r="66" fill="none" stroke="#ffce69" stroke-width="2"/>
+ <use href="#swirl" stroke="#56280e" stroke-width="15" y="3"/>
+ <use href="#swirl" stroke="#c08133" stroke-width="13"/>
+ <use href="#swirl" stroke="url(#sun)" stroke-width="9" y="-2"/>
+ <use href="#swirl" stroke="#fff8be" opacity=".77" stroke-width="2" y="-4"/>
+</svg>
