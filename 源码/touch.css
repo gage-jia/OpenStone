@@ -1,7 +1,7 @@
 /* Active hand geometry is in fan.css, shared by touch and mouse. */
 .handGone{visibility:hidden!important}
 .battle .preview .photo,.battle .preview .photo *{touch-action:none!important}
-.handRead,.handRead *,.handFlight,.handFlight *,.handAim,.handBadge{pointer-events:none!important}
+.handRead,.handRead *,:is(.handFlight,.queuedPlay),:is(.handFlight,.queuedPlay) *,.handAim,.handBadge{pointer-events:none!important}
 .handRead{
  position:absolute;inset:0;z-index:67;--read-x:30%;pointer-events:none
 }
@@ -20,18 +20,18 @@
 }
 #shell main.match .battle .piece.handCasting{scale:1.055;z-index:5}
 #shell main.match .battle .piece.handCasting,#shell main.match .battle .unit:active{transform:none}
-.handFlight{
+:is(.handFlight,.queuedPlay){
  position:absolute;z-index:54;left:0;top:0;transform-origin:center;will-change:transform;
  filter:drop-shadow(0 1.2cqh .76cqh #170909aa)
 }
-.handFlight.handPlayable>:is(.face,.heldToken){
+:is(.handFlight,.queuedPlay).handPlayable>:is(.face,.heldToken){
  filter:drop-shadow(0 0 .69cqh #86ff48)
 }
-.handFlight.handLegal>:is(.face,.heldToken){
+:is(.handFlight,.queuedPlay).handLegal>:is(.face,.heldToken){
  filter:drop-shadow(0 0 .36cqh #fff5a4) drop-shadow(0 0 .73cqh #ffb817)
 }
-.handFlight .face,.readCard .face{position:absolute;display:block;inset:0;width:100%;height:100%;object-fit:contain}
-.handFlight .mana,.readCard .mana{
+:is(.handFlight,.queuedPlay) .face,.readCard .face{position:absolute;display:block;inset:0;width:100%;height:100%;object-fit:contain}
+:is(.handFlight,.queuedPlay) .mana,.readCard .mana{
  position:absolute;top:5%;left:1%;height:15%;width:auto;aspect-ratio:1;font-size:4.1cqh;color:#c7ff91;z-index:3
 }
 .readCard .mana{font-size:8.2cqh}

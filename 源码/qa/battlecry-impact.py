@@ -17,6 +17,16 @@ test = """async spec=>{
  run=data.run={mode:'underground',s,stage:'match',job:p.job,deck,choices:[],results:[],opponents:[0],enemyJobs:[q.job],logs:[]};
  s.events=[];page('match');clearTimeout(aiTimer);
  const log={epic:0,legendary:0,spell:0,shake:0};
+ const cry=ExpMotion.cry;
+ ExpMotion.cry=function(k,dst,targets){
+   if(targets.size&&k.cryCue){
+     const a=k.cryCue.body,t=a.effect.getComputedTiming();
+     log.rebound=Math.round(t.endTime-a.currentTime);
+     log.progress=t.progress;
+     a.finished.then(()=>log.landed=true,()=>log.landed=false)
+   }
+   return cry(k,dst,targets)
+ };
  const ctx=CanvasRenderingContext2D.prototype,stroke=ctx.stroke,animate=Element.prototype.animate;
  ctx.stroke=function(...args){
    if(this.canvas.classList.contains('captureLayer')){
@@ -36,7 +46,7 @@ test = """async spec=>{
    await perform(action);
    return {...log,busy,hp:q.board[0]?.hp,count:p.board.length,choice:!!s.choice}
  }finally{
-   ctx.stroke=stroke;Element.prototype.animate=animate
+   ctx.stroke=stroke;Element.prototype.animate=animate;ExpMotion.cry=cry
  }
 }"""
 with sync_playwright() as pw:
@@ -57,6 +67,10 @@ with sync_playwright() as pw:
             print(browser.browser_type.name,code,r,errors,flush=True)
             assert not errors and not r['busy'] and not r['shake']
             assert r.get('hp')==hp
+            if code in ('BE_994','TOY_813'):
+                assert r['landed'] and 0.55 < r['progress'] < 1 and 30 < r['rebound'] < 235, r
+            else:
+                assert 'rebound' not in r, r
             if expected == 'passive':
                 assert r['epic']==r['legendary']==0, 'A passive bonus is not a battlecry'
             else:

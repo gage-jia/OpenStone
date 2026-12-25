@@ -352,10 +352,10 @@ document.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType=
 document.addEventListener('click',e=>{
  S.unlock();if(Date.now()<ignoreClick)return;
  if(busy){
-   // During a draw a short tap may change the existing hand layout.
-   // The preview and drag gestures live in HandUI.
-   if(!panels.length&&view==='match'&&!sel&&!run?.s?.choice&&$('.incoming')){
-     const card=e.target.closest('.handcard:not(.incoming)');
+   // A tap changes only the fan. Keep the visible index until render,
+   // even when an earlier play has already shifted the rules' hand.
+   if(!panels.length&&isMatch()&&!sel&&!run.s.choice){
+     const card=e.target.closest('.handcard:not(.incoming,.handGone)');
      if(card)HandUI.tap(+card.dataset.a.split(':')[1])
    }
    return

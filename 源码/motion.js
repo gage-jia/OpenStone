@@ -39,10 +39,8 @@ const Motion=(()=>{
       !['attack','play','skill'].includes(k.a.type))return null;
    if(el.classList.contains('handcard')){
      if(el===k.srcEl||el.classList.contains('incoming')||el.classList.contains('handGone'))return null;
-     const i=+el.dataset.a.split(':')[1],skip=k.a.type==='play'?k.a.index:-1;
-     const slot=skip>=0&&i>skip?i-1:i;
-     // Resolve same-name copies by position, never by the first matching ID.
-     if(s.p[0].hand[slot]!==+el.dataset.id)return null;
+     const i=+el.dataset.a.split(':')[1],slot=k.hands[0]()?.indexOf(i)??-1;
+     if(slot<0||s.p[0].hand[slot]!==+el.dataset.id)return null;
      return {slot,id:+el.dataset.id}
    }
    const uid=+el.dataset.uid;
@@ -68,6 +66,13 @@ const Motion=(()=>{
    document.addEventListener('visibilitychange',finish);
    try{finish();await a.finished}catch{/* the visible scene changed */}
    finally{document.removeEventListener('visibilitychange',finish)}
+ }
+ // Hand the motion to another layer while preserving the full animation.
+ // Count from the compositor's start. Finishing on hide or cancellation
+ // releases the cue even when the browser has suspended timers.
+ function beat(animation,ms,done){
+   const cue=animation.ready.then(()=>wait(Math.max(0,ms-(animation.currentTime||0))),()=>{});
+   return Promise.race([done,cue])
  }
  function cue(t,fn){
    if(!t)return fn();
@@ -112,6 +117,8 @@ const Motion=(()=>{
  // so the last frame fits both the exposed strip and the art beneath it.
  function handPose(el,n,root){
    if(!el)return;
+   const live=!n&&HandUI.fanMotion.sample(el,root);
+   if(live)return {...live,height:live.h,card:C(+el.dataset.id)};
    const face=n?el:el.querySelector('.handStock,.face,.art')||el;
    const roll=parseFloat(el.style.getPropertyValue(n?'--a':'--angle'))||0;
    return {...mark(face,root),angle:n?-roll:roll,
@@ -125,9 +132,12 @@ const Motion=(()=>{
    const c=['play','trade','forge','prepare'].includes(a.type)?C(p.hand[a.index]):null;
    // Evaluate gated effects while this exact card is still in hand.
    // A passive bonus mentioning battlecries never qualifies on its own.
-   const cryReady=a.type==='play'&&c?.type==='unit'&&c.rarity>=2&&
+   const cryReady=a.type==='play'&&c?.type==='unit'&&
      (c.mechanics?.includes('BATTLECRY')||c.text?.includes('战吼：'))&&
      (!/战吼：(?:在本局对战中，)?如果/.test(c.text||'')||E.handHighlight(s,p,a.index));
+   // Some battlecries assign stats directly, without a damage or buff event.
+   const recipient=cryReady&&a.target>=2&&E.entity(s,a.target);
+   const cryStats=recipient&&{atk:recipient.atk,hp:recipient.hp,maxHp:recipient.maxHp};
    const hidden=n&&(c?.secret||a.type==='forge'||a.type==='prepare'||a.type==='trade');
    const srcEl=c?hand(n)[a.index]:null;
    const held=c&&!n?HandUI.origin():null;
@@ -136,7 +146,7 @@ const Motion=(()=>{
    const from=area||handPose(srcEl,n,root)||mark(
      a.type==='skill'?$('.h'+n+' .skill'):a.type==='choose'?$('.workCentre')||$('.discover [data-a="discover:'+a.index+'"]')||getUnit(s.choice?.actor):getUnit(a.from??a.uid??n)
    )||center(n?.27:.76,n?.06:.88);
-   return {a,s,n,c,cryReady,hidden,old,from,srcEl,surface,width:root.width,height:root.height,beforeFX:ExpMotion.before(a,s),skill:E.skillFor(p),weapon:p.weapon&&{...p.weapon},
+   return {a,s,n,c,cryReady,cryStats,hidden,old,from,srcEl,surface,hands:s.p.map(E.traceHand),width:root.width,height:root.height,beforeFX:ExpMotion.before(a,s),skill:E.skillFor(p),weapon:p.weapon&&{...p.weapon},
      at:uid=>old.get(uid),to:old.get(a.target)||null,speed:n&&data.opt.fast?.43:1,
      positions:s.p.map(v=>v.board.map(u=>u.uid))};
  }
@@ -170,7 +180,7 @@ const Motion=(()=>{
  }
  // Preserve the individual landing angle as well as the expanded hand size.
  // The final hand slots are reserved before the first composited frame.
- async function draws(events,speed=1,includeGains=false,source=null,lead=0){
+ async function draws(events,speed=1,includeGains=false,source=null,lead=0,origins=null){
    if(!motion()||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
    const list=events.filter(e=>['draw','burn'].includes(e.type)||includeGains&&e.type==='gain');
    if(!list.length)return;
@@ -179,7 +189,10 @@ const Motion=(()=>{
    for(const j of jobs){
      const {side,type,cast}=j.e;
      if(type!=='burn'&&!cast&&ix[side]>0){
-       j.el=hands[side][--ix[side]];j.el.style.visibility='hidden';
+       const slots=origins?.[side]();
+       const k=slots?slots.indexOf(j.e):--ix[side];
+       if(k<0||!hands[side][k])continue;
+       j.el=hands[side][k];j.el.style.visibility='hidden';
        if(!side)j.el.classList.add('incoming');
      }
    }
@@ -302,7 +315,8 @@ const Motion=(()=>{
            else cue(delay+t*.64,()=>S.fx('spell'));
          }
        }
-       done.push(landed(travel).then(()=>landedCard(j)));
+       j.travel=travel;
+     done.push(landed(travel).then(()=>landedCard(j)));
        delay+=Math.round(t*(open?(many?.62:.75):.48));
      }
      await Promise.all(done);
@@ -582,7 +596,7 @@ const Motion=(()=>{
    S.fx('impact'+school,size,wide?0:pan);
    // Target recoil already conveys the strike on touch screens. Moving the
    // whole interface also offsets the fingertip, damage labels and reticle.
-   if(touchBridge||matchMedia('(pointer: coarse)').matches||drag?.moving&&!drag.dropped)return;
+   if(touchBridge||matchMedia('(pointer: coarse)').matches||drag?.moving)return;
    const distance=(k.height||H())*Math.max(0,size-.29)*(wide?.011:.019);
    if(distance<.32||reduced.matches||m.beat>0&&size<.55)return;
    const angle=Math.atan2(point.y-origin.y,point.x-origin.x);
@@ -747,7 +761,7 @@ const Motion=(()=>{
    if(power<6||!motion())return;
    steadyCamera();
    const h=k.height,w=k.width,weight=Math.min(1,(power-6)/7);
-   const held=drag?.moving&&!drag.dropped;
+   const held=drag?.moving;
    // On a phone, keep the hitboxes, HUD, and fingertip in fixed screen
    // coordinates. The two combatants already have independent recoil.
    const local=held||!!touchBridge;
@@ -947,7 +961,7 @@ const Motion=(()=>{
    if(simple){
      // Preserve impact, hit stop and the first part of the return. Only
      // overlap the tail with a *different* attack that has been released.
-     await Promise.all([HandUI.untilAttack(s,done),wait(Math.max(delay,Math.round(duration*.38)))]);
+     await Promise.all([HandUI.untilInput(s,done),wait(Math.max(delay,Math.round(duration*.38)))]);
      if(recoil.playState==='running')k.tails=[[a.from,recoil],[evt.target,k.collision.response]];
    }else await Promise.all([done,delay>duration?wait(delay):Promise.resolve()]);
    start.cancel();if(!k.tails)recoil.cancel();steadyCamera();
@@ -1042,11 +1056,13 @@ const Motion=(()=>{
    const z=before.w/after.w;
    if(Math.abs(dx)+Math.abs(dy)<.4&&Math.abs(z-1)<.006)return;
    const pose=(t,lift)=>'translate3d('+dx*t+'px,'+(dy*t-lift*after.h)+'px,0) scale('+(1+(z-1)*t)+')';
-   return el.animate([
+   const slide=el.animate([
      {transform:pose(1,0),easing:'cubic-bezier(.25,.1,.2,1)'},
      {transform:pose(-.021,.014),offset:.77,easing:'ease-in-out'},
      {transform:pose(0,0)}
    ],{duration:mul(pace.slide,speed),easing:'linear'});
+   HandUI.trackSlide(el,slide);
+   return slide;
  }
  function arrive(el,dst,k,step=0,primary=false){
    const {from}=k,height=H();
@@ -1114,6 +1130,11 @@ const Motion=(()=>{
    // portrait every frame in WebKit, keeping all landing timings unchanged.
    if(touchBridge)for(const key of landingFrames)delete key.filter;
    const body=el.animate(landingFrames,{duration:span,delay:start,easing:'linear',fill:'backwards'});
+   if(primary&&relaxed&&k.cryReady&&!k.volley&&!k.s.choice&&k.s.phase==='battle'&&
+      !k.events.some(e=>e.type==='ability')){
+     // Launch during the last rebound, never before seat contact.
+     k.cryCue={body,at:Math.max(landing,start+span-mul(180,k.speed))};
+   }
    if(!step)cue(landing,()=>{
      if(primary&&!k.n&&playing===k)arenaPulse('land');
      S.fx('summon',massive?1:primary?.56:.2)
@@ -1152,11 +1173,11 @@ const Motion=(()=>{
      old.set(pos.uid,pos);
    }
    old.set(e.target,dst);
-   await arrive(token,dst,k,0,true);
+   const settled=arrive(token,dst,k,0,true);
    k.from=dst;
    // A volley emits its own projectiles from the landed token.
-   if(k.volley?.rows.some(r=>r.uid===e.target))return;
-   // A battlecry beam only reaches pieces touched by a real event. The
+   if(k.volley?.rows.some(r=>r.uid===e.target))return settled;
+   // A battlecry beam only reaches pieces affected by the action. The
    // hand and subsequent summons use this same position as their origin.
    const targets=new Set();
    for(const action of events.slice(events.indexOf(e)+1)){
@@ -1165,9 +1186,17 @@ const Motion=(()=>{
      if(!to||to===dst||targets.has(to)||targets.size>=5)continue;
      targets.add(to);
    }
+   if(!targets.size&&k.cryStats&&k.cryCue&&old.has(a.target)){
+     const after=E.entity(k.s,a.target);
+     if(after&&Object.keys(k.cryStats).some(key=>after[key]!==k.cryStats[key]))
+       targets.add(old.get(a.target));
+   }
+   if(targets.size&&k.cryCue)await beat(k.cryCue.body,k.cryCue.at,settled);
+   else await settled;
+   if(!motion())return settled;
    const crySpeed=speed*pace.cry;
    if(ExpMotion.cry({...k,speed:crySpeed},dst,targets)){
-     if(targets.size)await wait(mul(213+15*(targets.size-1),crySpeed));
+     if(targets.size)await Promise.all([settled,wait(mul(213+15*(targets.size-1),crySpeed))]);
      return
    }
    for(const to of targets){
@@ -1184,7 +1213,7 @@ const Motion=(()=>{
    }
    if(targets.size){
      flare(dst,speed);
-     await wait(mul(n?211:197,crySpeed));
+     await Promise.all([settled,wait(mul(n?211:197,crySpeed))]);
    }
  }
  // Board pieces keep identity across the render. Move survivors from their
@@ -1298,7 +1327,11 @@ const Motion=(()=>{
    // Reuse one shell rect per synchronous layout pass. The board may
    // have resized during a flight, so resample after the DOM swap.
    const prior=motion()&&shell.getBoundingClientRect();
-   const handBefore=prior?[0,1].map(n=>hand(n).map(el=>handPose(el,n,prior))):[[],[]];
+   const rows=prior?[hand(0),hand(1)]:[[],[]];
+   const handBefore=rows.map((cards,n)=>cards.map(el=>handPose(el,n,prior)));
+   // Read the entire fan before cancelling any of its transforms. Reused
+   // nodes must report their resting positions on the next layout pass.
+   rows[0].forEach(HandUI.fanMotion.settle);
    if(k.treasures){
      for(const [e,el] of k.treasures){
        if(prior)handBefore[e.side].push({...mark(el,prior),angle:el.landingAngle,height:el.landingHeight});
@@ -1308,8 +1341,9 @@ const Motion=(()=>{
    const previous=k.events.some(e=>e.type==='secret')?[0,1].map(n=>$$('.h'+n+' .conditions .secret').length):null;
    const held=drag?.early&&drag.moving?sel:null;
    if(held)sel=null;
-   if(k.a.type==='play'||k.a.type==='trade'){
-     for(const j of arrivals)if(j.s===k.s&&j.n===k.n&&j.slot>k.a.index)j.slot--
+   for(const j of arrivals)if(j.s===k.s){
+     j.slot=k.hands[j.n]()?.indexOf(j.slot)??-1;
+     if(j.slot<0){j.travel?.cancel();landedCard(j)}
    }
    playing=null;
    drawBattle(true);
@@ -1322,10 +1356,13 @@ const Motion=(()=>{
    const shifts=[],changed=[],root=shell.getBoundingClientRect();
    for(const n of [0,1]){
      const old=handBefore[n],current=hand(n);
-     let index=0;
+     const slots=k.hands[n]();
+     let index=0,i=0;
      for(const el of current){
        if(n===k.n&&k.c&&k.a.type!=='forge'&&k.a.type!=='prepare'&&index===k.a.index)index++;
-       const before=old[index++];if(!before)break;
+       const slot=slots?.[i++];
+       const before=old[slots?(Number.isInteger(slot)?slot:-1):index++];
+       if(!before)continue;
        const after=handPose(el,n,root),box=n?after:mark(el,root);
        if(!box.h||!after.height)continue;
        if(!n&&before.card?.code===after.card?.code&&after.card?.type==='unit'&&
@@ -1340,10 +1377,13 @@ const Motion=(()=>{
          transformOrigin:pivot,
          transform:(n?'translateY(var(--fall,0px)) ':'')+'translate3d('+dx*t+'px,'+dy*t+'px,0) rotate('+((n?after.angle:0)+da*t)+'deg) scale('+(1+dz*t)+')'
        });
-       shifts.push({el,frames:[pose(1),pose(0)]});
+       shifts.push({el,n,frames:[pose(1),pose(0)]});
      }
    }
-   for(const {el,frames} of shifts)el.animate(frames,{duration:mul(283,k.speed),easing:spring});
+   for(const {el,n,frames} of shifts){
+     const a=el.animate(frames,{duration:mul(283,k.speed),easing:spring});
+     if(!n)HandUI.fanMotion.track(el,a);
+   }
    // One small lift per changed face. No extra turn delay or new hit target.
    for(const el of changed)el.animate([
      {translate:'0 0',filter:'brightness(1)'},
@@ -1388,6 +1428,12 @@ const Motion=(()=>{
    k.volley=Volley.plan(k);
    k.retired=new Set();
    const scattering=[],wipe=events.filter(e=>e.type==='death').length>=2;
+   // Surviving neighbours can move as soon as the silhouette splits.
+   // Keep the full sequence for summons, rebirth, choices and empty rows.
+   const closeRanks=a.type==='attack'&&a.from>=2&&a.target>=2&&
+     !k.volley&&!s.choice&&s.phase==='battle'&&
+     events.some(e=>e.type==='death'&&s.p[e.side].board.length)&&
+     events.every(e=>['attack','damage','shield','armor','death'].includes(e.type));
    k.retire=uid=>{
      if(k.retired.has(uid))return;
      const death=events.find(e=>e.type==='death'&&e.target===uid);
@@ -1400,7 +1446,10 @@ const Motion=(()=>{
      }
      ExpMotion.event(k,death.id,'death',gone,{ms:(pace===normal?615:418)*speed,side:death.side});
      const burst=breakApart(gone.el,gone,speed,false,wipe);
-     if(burst&&pace===normal)scattering.push(landed(burst))
+     if(burst&&pace===normal){
+       const done=landed(burst);
+       scattering.push(closeRanks?beat(burst,mul(pace.shards*.32,speed),done):done);
+     }
    };
    k.showTreasure=(e,source)=>showTreasure(k,e,source);
    if(!drawFirst)k.contact=(list,meta)=>impacts(k,list,meta);
@@ -1478,7 +1527,7 @@ const Motion=(()=>{
      // Death may already have started within the spell timeline. Wait
      // for only the remaining motion, in parallel even for a full wipe.
      // Debris is already animated independently in the FX layer.
-     if(scattering.length)await HandUI.untilAttack(s,Promise.all(scattering));
+     if(scattering.length)await HandUI.untilInput(s,Promise.all(scattering));
      else if(dead.size)await wait(mul(226,speed));
      if(s.phase==='over'){
        dissolve(k);
@@ -1495,10 +1544,10 @@ const Motion=(()=>{
      // Reserve the new hand slot now. The normal turn draw leaves the
      // stack during the banner's exit, separate from opening and spell draws.
      const lead=a.type==='end'&&turn?.side===0?mul(800,speed):0;
-     const reading=draws(k.treasures?events.filter(e=>!k.treasures.has(e)):events,turn?.side===0?1:speed,true,k.from,lead);
+     const reading=draws(k.treasures?events.filter(e=>!k.treasures.has(e)):events,turn?.side===0?1:speed,true,k.from,lead,k.hands);
      // Only the board motion is a prerequisite to the next attack. Let
      // non-interactive card flights land at their full original speed.
-     await Promise.all([HandUI.untilAttack(s,reading),settled]);
+     await Promise.all([HandUI.untilInput(s,reading,true),settled]);
      if(drawFirst){
        if(life)life.textContent=s.p[n].hp;
        impacts(k);await wait(mul(130,speed));

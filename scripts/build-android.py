@@ -13,6 +13,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 
+from prepare import practice_entry
+
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "App"
 SOURCE = ROOT / "android/app/src/main"
@@ -69,14 +71,12 @@ def signing_key():
 def collect_assets(practice):
     if not ICON.is_file():
         sys.exit(f"Missing app icon: {ICON}")
-    entry = (ROOT if practice else APP) / "index.html"
+    entry = practice_entry() if practice else APP / "index.html"
     if entry.is_symlink() or not entry.is_file():
         sys.exit(f"Missing local page: {entry}")
     page = entry.read_bytes()
     full_page = b'id="arenaRules"' in page
     if practice:
-        if full_page:
-            sys.exit("Refusing to include a private game page in the practice APK.")
         return page, []
     if not full_page:
         sys.exit("Build the full App/index.html first, or use --practice.")
@@ -152,7 +152,7 @@ def build(work, output, practice):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--practice", action="store_true",
-                        help="Package only the standalone index.html, using an independent app ID.")
+                        help="Package only the standalone practice.html, using an independent app ID.")
     parser.add_argument("--output", type=Path, help="Destination APK (default: dist/).")
     args = parser.parse_args()
     default = "OpenStone-practice.apk" if args.practice else "OpenStone.apk"

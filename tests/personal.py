@@ -19,7 +19,7 @@ def check(browser, root, android=False):
       }));
       localStorage.setItem('shilu.battlegrounds.solo.1',JSON.stringify({played:8,score:123}));
     }""")
-    page.goto((root/'OpenStone.html').as_uri())
+    page.goto((root/('OpenStone.html' if android else 'index.html')).as_uri())
     page.wait_for_selector('main.home')
     assert page.title() == 'OpenStone'
     assert page.evaluate("shell.classList.contains('nativeArena')") == android

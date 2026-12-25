@@ -6,18 +6,19 @@
 
 | Path | Responsibility |
 | --- | --- |
-| `index.html` | Standalone Beacon Practice, three lanes, eight original cards, bilingual UI, saves and input |
+| `index.html` | Full game launcher. Opens the main menu after a local build and displays build instructions in a fresh checkout. |
+| `practice.html` | Standalone Beacon Practice, three lanes, eight original cards, bilingual UI, saves and input |
 | `app.webmanifest`, `sw.js` | Home Screen entry point and offline cache for practice |
 | `App/OpenStone.swift`, `OpenStone.xcodeproj/` | Native iOS host, local navigation, haptics and mirrored saves |
 | `android/app/src/main/` | Android WebView, local resource mapping and haptics |
 | `源码/engine.js`, `源码/compile-engine.cjs` | Personal arena rules and assembly |
 | `源码/model/`, `源码/rival-worker.js` | Offline evaluation and background decisions |
-| `源码/bg/` | Tavern recruitment, combat, bots and presentation |
+| `源码/bg/` | Battlegrounds recruitment, combat, bots and presentation |
 | `源码/touch.js`, `源码/motion.js` | Pointer tracking, release targeting and animation timing |
 | `源码/exp-motion.js`, `源码/spell-force.js` | Battlecry accents, spell paths and impacts |
 | `scripts/`, `tests/`, `源码/qa/` | Packaging, index checks, practice and personal regressions |
 
-Both web entry points use the mobile hosts. Each has its own game and data. Edit the personal edition's sources before building. The next build overwrites `App/index.html`.
+The iOS host and full Android game use the generated `App/index.html`. The Android practice APK packages `practice.html` directly. Edit the full game’s sources before assembling it with Node.js. The next build overwrites `App/index.html`.
 
 ## Clean checkout
 
@@ -29,7 +30,9 @@ python3 scripts/prepare.py practice
 python3 scripts/prepare.py site
 ```
 
-The index check validates file types, relative documentation links and icon sizes, and looks for some sensitive values. It cannot certify rights. The site exporter writes five allowlisted files and derives a cache version from their contents. The first launch requires a connection. Close old pages and reopen to pick up an update.
+The `practice` target prepares `practice.html` as `App/index.html` for iOS. The `site` target exports the same example as `dist/practice-web/index.html` with only the manifest, icons and service worker. GitHub Actions packages the practice APK and this web export. Keep the repository root and full game off web servers.
+
+The index check validates file types, relative documentation links and icon sizes, and looks for some sensitive values. It cannot certify rights. The exporter derives a cache version from the site contents. The first launch requires a connection. Close old pages and reopen to pick up an update.
 
 Use a separate Python environment for the optional browser tests.
 
@@ -59,6 +62,9 @@ python3 tests/personal.py
 python3 源码/qa/lobby.py
 python3 源码/qa/attack-release.py
 python3 源码/qa/attack-aim.py
+python3 源码/qa/input-chain.py
+python3 源码/qa/slide-aim.py
+python3 源码/qa/death-reflow.py
 python3 源码/qa/battlegrounds.py
 python3 源码/qa/battlecry-impact.py
 python3 源码/qa/frame-release.py
@@ -67,7 +73,8 @@ python3 源码/qa/frame-release.py
 ## Animation checks
 
 1. Evaluate conditional battlecries before removing the card from hand. Passive references and effect summons must not produce rarity accents.
-2. Anchor the accent to the existing landing. Keep the timing of the rules unchanged. Focus spell impacts around the target so numbers remain legible.
-3. Check resulting health, unit counts, input availability and disposal of temporary layers. Browser callback spacing measures scheduling in that test. Measure device presentation separately.
+2. Check that targeted battlecries can launch during the landing rebound. Preserve the full arrival and flight durations and confirm that each hit resolves once. Keep spell impacts close to the target so numbers remain legible.
+3. Compare an ordinary lethal attack with and without another attack queued. Watch neighboring minions slide while fragments are still visible. Aim at a moving target and check the reticle, release position and actual recipient of damage.
+4. Open the hand during a play or draw. Play cards already in hand and cancel the next drag. Verify mana, hand order, unit counts, input availability and disposal of temporary layers. Browser callback spacing measures scheduling in that test. Measure device presentation separately.
 
 Cover save migrations with tests. Legacy storage keys preserve existing progress. Device signing details belong in the ignored local configuration.

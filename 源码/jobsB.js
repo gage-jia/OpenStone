@@ -1231,7 +1231,7 @@
  const bPlanetName=['创生之星','终结之星'];
  const bPlanets=bPlanetName.map((name,i)=>token(2554+i,name,0,0,[],{text:'一旦与'+bPlanetName[1-i]+'相邻，对所有敌人造成5点伤害。'},0,{can:()=>false}));
  play('GDB_118',(s,p)=>{
-   if(give(s,p,bPlanets[0])){p.hand.unshift(p.hand.pop());if(p.follow)p.follow=p.follow.map(x=>({...x,slot:x.slot+1}))}
+   if(give(s,p,bPlanets[0])){moveHandOrigin(p,p.hand.length-1,0);p.hand.unshift(p.hand.pop());if(p.follow)p.follow=p.follow.map(x=>({...x,slot:x.slot+1}))}
    give(s,p,bPlanets[1]);
  });
  hooks.step.push(s=>{

@@ -4,34 +4,33 @@
 
 [简体中文](README.md) · **English**
 
-An offline, single-player card project. This repository includes **Beacon Practice**, a playable original game, alongside the arena and tavern rule engines, AI, touch handling, animation code, and native iOS and Android hosts.
+OpenStone is an offline, single-player card game for desktop browsers, iPhone and Android.
 
-**Download and extract the project, then open [index.html](index.html) in your browser.** No account, network connection or development tools are needed to play. The GitHub preview displays source code.
-
-**Download a practice build**　Repository members can open the latest successful main run in [GitHub Actions](https://github.com/gage-jia/OpenStone/actions/workflows/check.yml) and download `OpenStone-practice` from Artifacts. Extract it for an Android test APK and an offline website. Each test build uses a temporary signing identity, so it cannot update a previous build signed with a different key.
-
-## Your first match
-
-Defend the teal beacon. Choose a lane based on the incoming attack. Tap a card and a lane, or drag the card onto the board. Opposing units attack simultaneously. An unopposed unit hits the enemy beacon. Both beacons start losing energy each round from round ten.
-
-| Goal | Entry point |
+| Main menu | Gameplay |
 | --- | --- |
-| Play offline on a computer | Open the root `index.html` in a modern browser. Switch languages in the game. |
-| Install on Android | Build a practice APK, transfer it to your phone and open it. See [Android setup](docs/install.en.md#android). |
-| Use an iPhone without development signing | Host the practice site on HTTPS under your control and add it to the Home Screen in Safari. See [Web app](docs/install.en.md#web). |
-| Install an iPhone app | Sign with your Apple account in Xcode on a Mac. See [iOS setup](docs/install.en.md#ios). |
-| Study the larger project | See [source layout, resource boundaries and tests](docs/development.en.md). |
+| 竞技模式 → 地下竞技场 (Arena → Underground Arena) | Draft a deck and play against the computer. |
+| 酒馆战棋 (Battlegrounds) | Recruit minions, arrange your board and watch automatic battles. |
 
-## Editions
+传统对战 (Traditional) and 其他模式 (Other Modes) are currently unavailable.
 
-| | Beacon Practice | Personal research edition |
-| --- | --- | --- |
-| Entry | `index.html` | `OpenStone.html`, generated from a complete local workspace |
-| Gameplay | Original lane battles, battlecries, spells and a computer opponent | Arena draft and combat, tavern recruitment and automatic battles |
-| Resources | Self-contained vector art | Separate private art, catalogs and effect data |
-| Fresh checkout | Playable immediately | The full content cannot be built from this repository alone |
+## Getting started
 
-The two games have independent rules and saves. The repository includes research code and tests. Private third-party collections, compiled game pages and device builds are excluded. Never serve the working directory as a website.
+**With the full set of local resources**, run `python3 scripts/prepare.py personal` from the project root. Open your local copy of [index.html](index.html) for the main menu. Keep the generated page and resource directories together when moving the project. See [local builds and tests](docs/development.en.md).
+
+**In a fresh GitHub checkout**, `index.html` displays the launcher and local build instructions. The full game's card art, catalogs, effect data, signing credentials and personal builds stay on the local machine. They are excluded from Git and the web export.
+
+## Standalone example · Beacon Practice
+
+Extract the project and open [practice.html](practice.html) in a browser to play offline. The example has English and Chinese text, independent rules and its own saves. Drag a card to a lane, or tap the card and then the lane. Units attack simultaneously. Unopposed units hit the enemy beacon. Both beacons lose energy each round starting in round ten.
+
+Repository members can download the `OpenStone-practice` artifact from a successful main branch run in [GitHub Actions](https://github.com/gage-jia/OpenStone/actions/workflows/check.yml). It contains the practice Android test APK and offline website. Each build uses a temporary signing identity, which can prevent in-place upgrades.
+
+| Device | Setup |
+| --- | --- |
+| Computer | [Open the main menu or the standalone example](docs/install.en.md) |
+| Android | [Install the practice APK or build the full game locally](docs/install.en.md#android) |
+| Native iPhone app | [Sign in Xcode with your own Apple account](docs/install.en.md#ios) |
+| iPhone without development signing | [Host Beacon Practice and add it to the Home Screen](docs/install.en.md#web) |
 
 ## Development
 
@@ -47,6 +46,6 @@ python3 scripts/prepare.py site
 
 ## Rights
 
-OpenStone is an independent, noncommercial study project. Blizzard Entertainment does not sponsor, endorse or publish it. Blizzard artwork, card content, characters, marks and other material referenced by the personal edition belong to **Blizzard Entertainment, Inc. or their respective rights holders**. This project cannot license those materials.
+OpenStone is an independent, noncommercial study project. Blizzard Entertainment does not sponsor, endorse or publish it. Blizzard artwork, card content, characters, marks and other material referenced by the full game belong to **Blizzard Entertainment, Inc. or their respective rights holders**. The existing icon and other third-party materials belong to their respective owners. This project cannot license those materials.
 
 The project is private and has no open-source license. Authors retain rights in their original code. Credit, educational intent and free access do not confer redistribution rights. See [rights and publication checklist](NOTICE.md#english).

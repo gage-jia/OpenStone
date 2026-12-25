@@ -21,6 +21,17 @@ PUBLIC = ("index.html", "app.webmanifest", "design/icon-192.png", "design/icon-5
 LOGO = "OpenStone.png"
 
 
+def practice_entry():
+    """Only the optional sample belongs in the standalone packages."""
+    entry = ROOT / "practice.html"
+    if entry.is_symlink() or not entry.is_file():
+        raise SystemExit("Missing practice.html. Use a clean checkout.")
+    page = entry.read_bytes()
+    if b'<meta name="application-name" content="openstone-practice">' not in page or b'id="arenaRules"' in page:
+        raise SystemExit("Expected the standalone sample in practice.html.")
+    return entry
+
+
 def atomic_copy(source, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as stream:
@@ -36,10 +47,10 @@ def practice():
     CARDS.mkdir(parents=True, exist_ok=True)
     unexpected = [p for p in CARDS.iterdir() if p.name not in (".keep", LOGO, ".DS_Store")]
     entry = APP / "index.html"
-    if (unexpected or any((SRC / name).exists() for name in INPUTS)
+    if (unexpected or (ROOT / "OpenStone.local.js").exists() or any((SRC / name).exists() for name in INPUTS)
             or (entry.exists() and b'openstone-practice' not in entry.read_bytes())):
         raise SystemExit("Personal files present. Use a clean checkout for iOS practice.")
-    atomic_copy(ROOT / "index.html", entry)
+    atomic_copy(practice_entry(), entry)
     atomic_copy(ROOT / "design/icon-192.png", CARDS / LOGO)
     print("OpenStone practice ready for Xcode.")
 
@@ -54,7 +65,8 @@ def site():
         raise SystemExit("Unexpected site files. Choose a clean checkout.")
     digest = hashlib.sha256()
     for name in PUBLIC:
-        atomic_copy(ROOT / name, dest / name)
+        source = practice_entry() if name == "index.html" else ROOT / name
+        atomic_copy(source, dest / name)
         digest.update((dest / name).read_bytes())
     worker = (ROOT / "sw.js").read_text(encoding="utf-8")
     digest.update(worker.encode())
@@ -85,6 +97,11 @@ a{color:#ffe0a1;font:600 22px system-ui;text-decoration:none}</style>
 </html>
 """
     (ROOT / "OpenStone.html").write_text(launcher, encoding="utf-8")
+    # Keep the tracked entry identical on a clean checkout and a personal build.
+    (ROOT / "OpenStone.local.js").write_text(
+        "location.replace('App/index.html' + (['#arena','#tavern'].includes(location.hash) ? location.hash : ''));\n",
+        encoding="utf-8",
+    )
     print("OpenStone local edition ready. Open OpenStone.html.")
 
 

@@ -277,6 +277,7 @@
  play('WW_408',(s,p)=>{
    const i=p.hand.length;drawWhere(s,p,outcast);
    if(p.hand.length>i){
+     moveHandOrigin(p,i,0);
      const [k]=p.hand.splice(i,1);p.hand.unshift(k);
      for(const m of p.follow||[])if(m.slot<=i)m.slot=m.slot===i?0:m.slot+1
    }

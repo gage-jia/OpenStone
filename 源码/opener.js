@@ -403,14 +403,16 @@ const Opener=(()=>{
      if(!drawn){drawBattle();drawn=true}
      if(!t.stopped&&motion()){
        banner(s.active?'对手先手':'你的回合');
-       await Motion.draws(s.events,1,false,null,s.active?0:802);
+       dealing=s;
+       await HandUI.untilInput(s,Motion.draws(s.events,1,false,null,s.active?0:802),true);
      }
    }finally{
-     reveal();t.stop();transition=null;
+     dealing=null;reveal();t.stop();transition=null;
      busy=false;
      if(!drawn&&visible(s)&&s.phase==='battle')drawBattle();
-     queueAI();
+     if(!HandUI.flush())queueAI();
    }
  }
- return {draw,toggle,confirm,approach};
+ let dealing=null;
+ return {draw,toggle,confirm,approach,drawing:s=>s===dealing};
 })();

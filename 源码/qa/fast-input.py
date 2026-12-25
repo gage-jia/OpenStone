@@ -45,7 +45,7 @@ with sync_playwright() as pw:
    touch('Move',dest)
    if how:touch(how)
   def status():
-   return ev("""()=>({busy,drag:drag&&[drag.type,drag.k,drag.moving,drag.dropped,drag.early],sel,
+   return ev("""()=>({busy,drag:drag&&[drag.type,drag.k,drag.moving,drag.early],sel,
    hand:run.s.p[0].hand.map(i=>C(i).name),mana:run.s.p[0].mana,hp:run.s.p[1].hp,board:run.s.p[0].board.map(v=>[C(v.id).code,v.attacks])})""")
   for kind in ['same','spell','unit','attack','hold','cancel']:
    ev(setup,kind);page.wait_for_timeout(230)
@@ -64,11 +64,11 @@ with sync_playwright() as pw:
    elif kind=='attack':
     assert ev("busy&&!drag&&!$('.handAim')&&!!$('.queuedAttack')"),(kind,status(),issues)
    elif kind!='cancel':
-    assert ev('!!drag?.dropped&&busy'),(kind,status(),issues)
+    assert ev("busy&&!drag&&!sel&&!!$('.queuedPlay')&&!$('.handFlight,.handAim,.fanHeld')"),(kind,status(),issues)
    page.wait_for_function('!busy&&!drag')
    page.wait_for_timeout(120)
    r=status()
-   assert not issues and not ev("!!$('.handFlight,.handAim,.handGap,.handGone')"),(kind,r,issues)
+   assert not issues and not ev("!!$('.handFlight,.handAim,.handGap,.handGone,.queuedPlay')"),(kind,r,issues)
    if kind=='same':assert r['hp']==18 and r['mana']==2 and not r['hand'],r
    elif kind=='attack':assert r['hp']==17 and [x[1] for x in r['board']]==[1,1],r
    elif kind=='unit':assert len(r['board'])==2 and r['mana']==6 and not r['hand'],r

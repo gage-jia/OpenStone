@@ -2,13 +2,12 @@
 
 [Home](../README.en.md) · [简体中文](install.md) · **English**
 
-Practice is self-contained. The private resource library and signing identities are excluded from Git. Run the commands from the project root with Python 3.9 or newer.
+The full game requires local resources. Beacon Practice runs directly from a fresh checkout. Run the commands from the project root with Python 3.9 or newer.
 
 ## Desktop
 
-Extract the project and double-click `index.html`. You can also copy that single file. If a file previewer shows markup, open it with Safari, Chrome, Edge or Firefox.
-
-In a complete personal workspace, open `OpenStone.html` to select a mode. The shortcuts `开始游戏.html` and `酒馆战棋.html` lead directly to the arena and tavern. Keep `App/index.html` and the whole `App/Cards/` tree beside the launcher when moving the application.
+- **Full game.** Set up the [local resources and build tools](development.en.md), run `python3 scripts/prepare.py personal`, then open the root `index.html`. Select 竞技模式 → 地下竞技场 (Arena → Underground Arena) or 酒馆战棋 (Battlegrounds). Keep `OpenStone.local.js`, `App/index.html` and the entire `App/Cards/` directory with the launcher when moving the game. In a fresh checkout the launcher only displays local build instructions.
+- **Beacon Practice.** Extract the project and double-click `practice.html`. You can also copy that single file and play offline. If a previewer displays markup, use Safari, Chrome, Edge or Firefox.
 
 <a id="android"></a>
 ## Android
@@ -33,7 +32,7 @@ The first build creates signing files outside the project, under `~/Library/Appl
 
 Use iOS 16 or newer, a Mac with a compatible Xcode version and your own Apple account.
 
-1. In a clean checkout, run `python3 scripts/prepare.py practice`. This refuses to mix personal resources into the practice app.
+1. For the full game, run `python3 scripts/prepare.py personal` in a workspace with all required resources. For Beacon Practice, run `python3 scripts/prepare.py practice` in a separate, clean checkout. The script rejects mixed resources.
 2. Open `OpenStone.xcodeproj`. Choose a simulator and run for local development.
 3. For a real device, add your account in Xcode. Copy `Config/Signing.example.xcconfig` to `Config/Signing.local.xcconfig`, then enter your Team ID and unique bundle ID. Use separate bundle IDs for practice and personal editions.
 4. Connect and unlock the device. Follow system prompts to trust the Mac and enable Developer Mode. Select the device and run in Xcode. Alternatively, use `./续签安装.command --check` to verify connectivity and double-click the script to build and install.
@@ -43,7 +42,7 @@ Installation depends on the signing identity, eligible devices and expiration da
 <a id="web"></a>
 ## Web app
 
-Practice can run without an Apple development signature. Run `python3 scripts/prepare.py site` and serve only `dist/practice-web/` from an authorized HTTPS site. Keep the page, manifest and service worker in the same directory. Never expose the repository root, personal game or entire dist folder.
+The web export contains only Beacon Practice and runs without an Apple development signature. Run `python3 scripts/prepare.py site` and serve only `dist/practice-web/` from an authorized HTTPS site. Keep the page, manifest and service worker in the same directory. Never expose the repository root, personal game or entire dist folder.
 
 Open the URL in Safari on iPhone, choose Share and Add to Home Screen, then enable Open as Web App if available. On Android, use the install action in a supported browser. Open once online from the new icon, allow caching to finish, then test another launch in airplane mode. Clearing site data or storage eviction may require another online launch. See [Apple's instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios) and [secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).
 

@@ -281,7 +281,21 @@ function modifyHand(s,p,index,patch){
  const id=modifyCard(prev,patch);p.hand[index]=id;
  return id;
 }
+// A presentation may span an entire rule action. Track the original slot
+// (or the particular draw event), even for two identical copies. Nothing
+// is stored in the state, saved, or attached to a simulation.
+const handOrigins=new WeakMap();
+function traceHand(p){
+ const hand=p.hand,slots=hand.map((_,i)=>i);
+ handOrigins.set(hand,slots);
+ return ()=>hand===p.hand?slots:null
+}
+function moveHandOrigin(p,from,to){
+ const slots=handOrigins.get(p.hand);
+ if(slots)slots.splice(to,0,...slots.splice(from,1))
+}
 function takeFromHand(p,i){
+ handOrigins.get(p.hand)?.splice(i,1);
  if(p.follow)p.follow=p.follow.filter(x=>x.slot!==i).map(x=>x.slot>i?{...x,slot:x.slot-1}:x);
  if(p.tide)p.tide=p.tide.slice(0,i).concat(p.tide.slice(i+1));
  return p.hand.splice(i,1)[0];
@@ -290,6 +304,7 @@ function takeFromHand(p,i){
 function insertMini(s,p,c,index){
  if(!give(s,p,c.miniId+(c.golden?5000:0)))return;
  if(index>=p.hand.length-1)return;
+ moveHandOrigin(p,p.hand.length-1,index);
  p.hand.splice(index,0,p.hand.pop());
  if(p.follow)p.follow=p.follow.map(x=>x.slot>=index?{...x,slot:x.slot+1}:x);
  if(p.tide)p.tide=[...p.tide.slice(0,index),null,...p.tide.slice(index)];
@@ -456,6 +471,10 @@ function log(s,type,side,text,extra,product=false){
  if(['burn','remove','discard'].includes(type))s.lostCards=(s.lostCards||0)+1;
  if(s.sim)return;
  const event={type,side,text,...extra};
+ if((type==='draw'||type==='gain')&&!event.cast){
+   const h=s.p[side].hand,slots=handOrigins.get(h);
+   if(slots&&h.length)slots[h.length-1]=event
+ }
  if(!side&&event.id){
    const owner=resolvingPlay.get(s);
    if(owner&&owner.source===s.source){
@@ -4027,5 +4046,5 @@ const ai=(()=>{
  }
  return search;
 })();
-globalThis.Engine={isElusive,attackActions,boardTargets,expTargets,cancelChoice,canCancelChoice,handHighlight,assembledRule,assemblyPreview,expAbilities,rewindResults,cards,library,card,byCode,tribes,jobs,rules,styles,skill:skills.法师,skillFor,skillBlocked,offer,bundle,runes,launchCost,positions,pick,deck,rivalDeck,create,mulligan,actions,ai,act,entity,cost,payment,locked,hasRattle,spellDamage,boardLimit,originalId,sameCard};
+globalThis.Engine={traceHand,isElusive,attackActions,boardTargets,expTargets,cancelChoice,canCancelChoice,handHighlight,assembledRule,assemblyPreview,expAbilities,rewindResults,cards,library,card,byCode,tribes,jobs,rules,styles,skill:skills.法师,skillFor,skillBlocked,offer,bundle,runes,launchCost,positions,pick,deck,rivalDeck,create,mulligan,actions,ai,act,entity,cost,payment,locked,hasRattle,spellDamage,boardLimit,originalId,sameCard};
 })();

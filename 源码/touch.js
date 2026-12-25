@@ -6,46 +6,106 @@ const HandUI=(()=>{
  let source=null,spreadState=null,hoverCard=null;
  // A pointer belongs to the finger only until release. Store accepted
  // intentions by entity, never by DOM position or by the next pointer ID.
- const strikes=[];
+ const pending=[];
  let wake=null;
- function markStrikes(){
-   for(const {action} of strikes)getUnit(action.from)?.classList.add('queuedAttack');
+ function markPending(){
+   for(const item of pending){
+     const a=item.action;
+     if(a.type==='attack')getUnit(a.from)?.classList.add('queuedAttack');
+     if(item.cardId!=null){
+       const el=handCard(a.index);
+       if(el&&+el.dataset.id===item.cardId&&!el.classList.contains('incoming')){
+         item.el=el;el.classList.add('handGone')
+       }
+     }
+   }
  }
- function clearStrikes(){
-   for(const {action} of strikes)getUnit(action.from)?.classList.remove('queuedAttack');
-   strikes.length=0;
+ function discard(item){
+   if(item.action.type==='attack')getUnit(item.action.from)?.classList.remove('queuedAttack');
+   item.el?.classList.remove('handGone');
+   item.animation?.cancel();item.surface?.remove()
  }
- function reset(){clearStrikes();cancel()}
- function untilAttack(s,work){
+ function clearPending(){
+   pending.forEach(discard);pending.length=0
+ }
+ function reset(){clearPending();cancel()}
+ // Only a strike can overlap a recoil. After render, a card already in
+ // hand may also interrupt the passive wait for a draw, never its flight.
+ function untilInput(s,work,draw=false){
    if(s.active||s.choice||s.phase!=='battle')return work;
-   if(strikes.some(item=>item.s===s))return Promise.resolve();
-   const gate={s};
+   const ready=()=>pending[0]?.s===s&&(draw||pending[0].action.type==='attack');
+   if(ready())return Promise.resolve();
+   const gate={ready};
    const signal=new Promise(resolve=>gate.resolve=resolve);
    wake=gate;
    return Promise.race([work,signal]).finally(()=>{if(wake===gate)wake=null});
  }
+ // Keep the same decoded face moving on release, clear of both rows and
+ // the aiming line. Lift can take it back at any point along this curve.
+ function park(item,d){
+   const el=item.surface=d.flight,a=d.rect,h=d.shell.height;
+   const depth=pending.filter(x=>x.surface).length;
+   item.el=d.el;
+   item.cardId=run.s.p[0].hand[d.k];
+   const b={x:clamp(a.x,d.shell.width*.5-h*.54,d.shell.width*.5+h*.54),
+     y:h*(.726-.043*Math.min(depth,3)),h:h*.183,w:h*.183*256/388,angle:0,yaw:0};
+   const at=t=>({x:mix(a.x,b.x,t),y:mix(a.y,b.y,t),w:mix(a.w,b.w,t),h:mix(a.h,b.h,t),
+     angle:(a.angle||0)*(1-t),yaw:(a.yaw||0)*(1-t)});
+   el.classList.replace('handFlight','queuedPlay');
+   move(el,b);
+   item.animation=animate(el,[{transform:transform(el,a)},{transform:transform(el,b)}],226);
+   item.resume=()=>{
+     const anim=item.animation,t=anim?anim.effect.getComputedTiming().progress??(anim.pending?0:1):1;
+     anim?.cancel();el.classList.replace('queuedPlay','handFlight');
+     return {...at(t),surface:el}
+   }
+ }
+ // Follow exactly the reserved copy through discards and insertions.
+ function committed(s,slots){
+   for(let i=pending.length-1;i>=0;i--){
+     const item=pending[i];
+     if(item.cardId==null)continue;
+     const next=slots?.indexOf(item.action.index)??-1;
+     if(s===item.s&&next>=0&&s.p[0].hand[next]===item.cardId)item.action.index=next;
+     else{
+       pending.splice(i,1);discard(item);say('手牌已变化，后续出牌已取消')
+     }
+   }
+ }
  function flush(){
    if(busy||drag)return false;
-   while(strikes.length){
-     const {action,s,turn}=strikes.shift();
-     getUnit(action.from)?.classList.remove('queuedAttack');
+   while(pending.length){
+     const item=pending.shift(),{action:a,s,turn}=item;
      if(document.hidden||panels.length||!isMatch()||run.s!==s||s.turn!==turn||
         s.active||s.choice||s.phase!=='battle'||autoYogg(s)){
-       clearStrikes();return false
+       discard(item);clearPending();return false
      }
-     // A secret, a death, a new taunt or another attack can invalidate
-     // the original pair. Never silently transfer a hit to a neighbour.
-     const next=E.attackActions(s,action.from).find(a=>a.target===action.target);
-     if(!next){say('战场已变化，原攻击已取消');continue}
+     const strike=a.type==='attack',p=s.p[0];
+     const legal=strike?E.attackActions(s,a.from):E.actions(s);
+     const next=legal.find(b=>b.type===a.type&&b.from===a.from&&b.index===a.index&&
+       b.uid===a.uid&&b.target===a.target);
+     // Preserve the neighbour the player saw, including a magnetic host.
+     if(next&&a.pos!=null)next.pos=item.right==null?p.board.length:p.board.findIndex(u=>u.uid===item.right);
+     if(!next||item.cardId!=null&&(p.hand[a.index]!==item.cardId||
+        !item.el.isConnected||item.el.classList.contains('incoming')||
+        a.pos!=null&&!E.positions(s,a.index).includes(next.pos))){
+       discard(item);say(strike?'战场已变化，原攻击已取消':'条件已变化，后续操作已取消');continue
+     }
+     if(item.surface){
+       capture({flight:item.surface,k:a.index,rect:item.resume()});
+       sel={type:'play',k:a.index}
+     }else discard(item);
      perform(next);return true
    }
    return false
  }
- function reserve(action){
-   const s=run.s;
-   strikes.push({s,turn:s.turn,action});
-   markStrikes();
-   if(wake?.s===s)wake.resolve();
+ function reserve(action,d){
+   const s=run.s,item={s,turn:s.turn,action:{...action}};
+   if(action.pos!=null)item.right=s.p[0].board[action.pos]?.uid;
+   if(d.flight){clearGap(d,true);park(item,d)}
+   pending.push(item);
+   if(action.type==='attack')getUnit(action.from)?.classList.add('queuedAttack');
+   if(wake?.ready())wake.resolve();
    flush()
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -67,16 +127,16 @@ const HandUI=(()=>{
  const box=el=>el.getBoundingClientRect();
  const center=r=>({x:r.left+r.width/2,y:r.top+r.height/2});
  const inside=(r,x,y,pad=0)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
- const bounds=el=>{
-   const r=box(el),s=box(shell);
+ const bounds=(el,s=box(shell))=>{
+   const r=box(el);
    return {x:r.left+r.width/2-s.left,y:r.top+r.height/2-s.top,w:r.width,h:r.height}
  };
  const front=el=>el.querySelector('.handStock,.face,.art')||el;
  const handCard=k=>$('.handcard[data-a="hand:'+k+'"]');
  // Use the illustrated face, not the much smaller strip of clickable
  // space. Its bounding box is larger than the card when the fan tilts.
- function pose(el){
-   const image=front(el),r=bounds(image);
+ function pose(el,root){
+   const image=front(el),r=bounds(image,root);
    const transform=getComputedStyle(el).transform;
    const m=transform==='none'?new DOMMatrixReadOnly():new DOMMatrixReadOnly(transform);
    const angle=Math.atan2(m.b,m.a)*180/Math.PI;
@@ -113,6 +173,16 @@ const HandUI=(()=>{
  function settle(el){
    transitions.get(el)?.cancel();transitions.delete(el);
  }
+ // The same cards can survive a board refresh. Track only the transform
+ // owned by the fan or its reflow, leaving draws and face effects alone.
+ const fanMotion={
+   settle,
+   track(el,animation){transitions.set(el,animation)},
+   sample(el,root){
+     const a=transitions.get(el);
+     if(a&&a.playState!=='finished'&&a.playState!=='idle')return pose(el,root);
+   }
+ };
  function reflow(nodes,change,old){
    if(!nodes.length||!canMove()){change();return}
    old??=nodes.map(box);
@@ -130,7 +200,8 @@ const HandUI=(()=>{
    const holder=$('.bottomhand:not(.open)');if(!holder||holder.classList.contains('fanOpen')===open)return;
    const cards=$$('.handcard');
    if(!cards.length)return;
-   const before=canMove()&&cards.map(pose);
+   const prior=canMove()&&box(shell);
+   const before=prior&&cards.map(el=>pose(el,prior));
    cards.forEach(settle);
    spreadState=open?run.s:null;
    holder.classList.toggle('fanOpen',open);
@@ -140,7 +211,7 @@ const HandUI=(()=>{
      el.setAttribute('aria-expanded',String(open));
    });
    if(!before)return;
-   const after=cards.map(pose),r=box(shell);
+   const r=box(shell),after=cards.map(el=>pose(el,r));
    const cardsAt=cards.map(el=>box(el));
    cards.forEach((el,i)=>{
      if(el.classList.contains('incoming')){
@@ -160,7 +231,7 @@ const HandUI=(()=>{
        {transform:settleAt,offset:.79,easing:'ease-in-out'},
        {transform:'none'}
      ],duration,null,'linear');
-     transitions.set(el,anim);
+     fanMotion.track(el,anim);
    });
  }
  // Only a tap outside the hand folds it. Pressing a visible face only reads it.
@@ -184,14 +255,14 @@ const HandUI=(()=>{
  function collapse(){clearHover();if($('.fanOpen'))fan(false)}
  // Mobile WebKit may omit a synthetic click on an empty stretch of board.
  document.addEventListener('pointerdown',e=>{
-   if(!e.isPrimary||busy||drag||panels.length||!isMatch()||e.target.closest('button,.preview,.prompt'))return;
+   if(!e.isPrimary||drag||panels.length||!isMatch()||e.target.closest('button,.preview,.prompt'))return;
    collapse();
  },true);
  document.addEventListener('click',e=>{
-   if(!drag&&!busy&&!panels.length&&Date.now()>=ignoreClick&&!e.target.closest('.handcard'))collapse();
+   if(!drag&&!panels.length&&Date.now()>=ignoreClick&&!e.target.closest('.handcard'))collapse();
  },true);
  document.addEventListener('keydown',e=>{
-   if(e.key==='Escape'&&strikes.length){e.stopImmediatePropagation();reset();return}
+   if(e.key==='Escape'&&pending.length){e.stopImmediatePropagation();reset();return}
    if(e.key==='Escape'&&!busy&&!panels.length&&(drag||$('.fanOpen'))){
      e.stopImmediatePropagation();if(drag)cancel();else collapse()
    }
@@ -312,10 +383,10 @@ const HandUI=(()=>{
  // Only the lift and residual tilt need a clock. Never wait on this callback
  // to move the card or arrow when WebKit delivers a new pointer sample.
  function queueFrame(d){
-   if(d.frame||d.dropped)return;
+   if(d.frame)return;
    d.frame=requestAnimationFrame(()=>{
      d.frame=0;
-     if(d!==drag||d.dropped)return;
+     if(d!==drag)return;
      if(d.flight)paint(d);
    })
  }
@@ -393,6 +464,39 @@ const HandUI=(()=>{
    const clear=()=>{finishGap(d.gap,true);d.gap=null;d.pos=null};
    if(animateBack&&d.row.isConnected)reflow(d.units,clear);else clear();
  }
+ // A slide can start after rebind(), or the finger can land mid-slide.
+ // Sample only moving pieces while aiming. Leave the locked UID and raw
+ // finger position untouched, including the final 7px release tolerance.
+ const slides=new WeakMap();
+ function trackSlide(el,animation){
+   slides.set(el,animation);
+   if(drag?.aim)followSlides(drag);
+ }
+ function followSlides(d){
+   if(d.slideFrame)return;
+   d.slideFrame=requestAnimationFrame(()=>{
+     d.slideFrame=0;
+     if(d!==drag||!d.arrow?.isConnected)return;
+     let running=false,focus;
+     const read=el=>{
+       const a=slides.get(el);
+       if(!a)return;
+       if(a.playState==='running')running=true;
+       else slides.delete(el);
+       return box(el)
+     };
+     const from=!d.flight&&read(d.el);
+     for(const t of d.targets){
+       const rect=read(t.el);
+       if(!rect)continue;
+       t.rect=rect;t.mid=center(rect);
+       if(d.focus===t.el)focus=t
+     }
+     if(focus)focusTarget(d,focus);
+     if(from){d.from=center(from);point(d,d.xx,d.yy,d.ok)}
+     if(running)followSlides(d)
+   })
+ }
  function acquireTargets(d){
    const result=[];
    for(const a of d.commits){
@@ -401,6 +505,7 @@ const HandUI=(()=>{
      const rect=box(el);
      result.push({el,action:a,rect,mid:center(rect),marked:el.classList.contains('target')})
    }
+   if(slides.has(d.el)||result.some(t=>slides.has(t.el)))followSlides(d);
    // Only a legal hero target needs the side offset. Reacquire its
    // bounds with the other targets after a queued board replacement.
    d.home=d.card?.type==='spell'&&result.find(t=>t.action.target===0);
@@ -424,7 +529,7 @@ const HandUI=(()=>{
      if(d.other)d.pile.classList.add('handPile');
      if(d.places.length){
        rowSnapshot(d);
-       if(!d.dropped)d.pos=null;
+       d.pos=null;
      }
    }
    if(d.aim){
@@ -447,9 +552,9 @@ const HandUI=(()=>{
  }
  function update(){
    clearHover();
-   if(strikes.length){
-     if(strikes[0].s!==run.s||strikes[0].turn!==run.s.turn||run.s.choice||run.s.active)clearStrikes();
-     else markStrikes()
+   if(pending.length){
+     if(pending[0].s!==run.s||pending[0].turn!==run.s.turn||run.s.choice||run.s.active)clearPending();
+     else markPending()
    }
    if(drag?.early)rebind(drag);
    if(drag&&!drag.el.isConnected)cancel();
@@ -765,7 +870,7 @@ const HandUI=(()=>{
  }
  function finishDrag(d,commit){
    drag=null;endRead(d);d.el.classList.remove('pressReady');
-   if(strikes.length&&!busy)queueMicrotask(flush);
+   if(pending.length&&!busy)queueMicrotask(flush);
    if(d.moving||d.blocked||d.wasRead||d.expandedRead)readingTap=true;
    if(!d.moving)return;
    if(d.frame)cancelAnimationFrame(d.frame);
@@ -787,7 +892,7 @@ const HandUI=(()=>{
      rebound(d.flight,d.el,d.rect);
      if(!d.flight||!d.el.isConnected)d.el.classList.remove('handGone');
    }else{
-     if(d.flight)capture(d);
+     if(d.flight&&commit!==true)capture(d);
    }
  }
  function cancel(){
@@ -807,7 +912,7 @@ const HandUI=(()=>{
  document.addEventListener('pointerdown',e=>{
    const mouse=e.pointerType==='mouse';
    if(e.isPrimary&&(!mouse||hoverCard?.el!==e.target.closest('.handcard')))clearHover();
-   if(drag?.dropped&&e.isPrimary)return;
+   if(e.target.closest('.handcard.incoming,.handcard.handGone'))return;
    if(drag||!isMatch()||run.s.choice&&!main.querySelector('.choiceLayer.peeking')||!e.isPrimary||e.button!==0||panels.length||Date.now()<ignoreClick)return;
    const el=e.target.closest('.battle button');
    if(!el)return;
@@ -817,14 +922,16 @@ const HandUI=(()=>{
    const early=busy&&!sel?Motion.early(run.s,el):null;
    const drawing=busy&&!run.s.active&&!run.s.choice&&!sel&&(early||
      Motion.presented(run.s)&&el.matches('.handcard:not(.incoming),.unit.can,.hero.can,.skill.can')||
-     !!$('.handcard.incoming')&&el.matches('.handcard:not(.incoming)'));
+     Opener.drawing(run.s)&&el.matches('.handcard:not(.incoming)'));
    const expandedRead=!early&&!!fanHit(el);
    if(busy&&!drawing&&(!expandedRead||!Motion.presented(run.s)))return;
    const [cmd,val]=(el.dataset.a||'').split(':'),k=early?.slot??+val;
    if(!['target','skill','hand'].includes(cmd))return;
+   if(cmd==='hand'&&+el.dataset.id!==run.s.p[0].hand[k])return;
    const v=cmd==='target'?E.entity(run.s,k):null;
    const type=v?v.location?'location':v.building?'launch':'attack':cmd==='skill'?'skill':'play';
-   if(strikes.length&&(type!=='attack'||strikes.some(item=>item.action.from===k))){
+   if(pending.some(({action:a})=>type==='attack'?a.from===k:type==='play'?a.index===k:
+      type==='skill'?a.type==='skill':a.uid===k)){
      readingTap=true;return
    }
    const actions=run.s.active||autoYogg(run.s)||run.s.choice?[]:
@@ -860,7 +967,7 @@ const HandUI=(()=>{
      if(e.pointerType==='mouse'&&!e.buttons)browse(fanHit(e.target));
      return;
    }
-   if(d.id!==e.pointerId||d.dropped)return;
+   if(d.id!==e.pointerId)return;
    if((busy&&!d.drawing&&!d.expandedRead)||!isMatch()||panels.length||!d.el.isConnected||run.s.choice&&!main.querySelector('.choiceLayer.peeking')){cancel();return}
    if(!d.moving){
      const dx=e.clientX-d.x,dy=e.clientY-d.y;
@@ -900,7 +1007,6 @@ const HandUI=(()=>{
  });
  document.addEventListener('pointerup',e=>{
    const d=drag;if(!d||d.id!==e.pointerId)return;
-   if(d.dropped)return;
    if(busy&&!d.drawing||!isMatch()||panels.length||run.s.active||!d.el.isConnected){cancel();return}
    // A fast flick can end before WebKit dispatches its first move.
    if(!d.moving&&d.can&&d.origin&&performance.now()-d.scannedAt<125&&selfLift(d,e)){
@@ -917,35 +1023,19 @@ const HandUI=(()=>{
    d.releasing=true;
    if(d.frame){cancelAnimationFrame(d.frame);d.frame=0}
    const action=hover(e,d);
-   if(action?.type==='attack'&&(busy||strikes.length)){
-     finishDrag(d,action);sel=null;
-     reserve(action);return
+   if(action&&(busy||pending.length)){
+     finishDrag(d,true);sel=null;
+     reserve(action,d);return
    }
-   function release(){
-     finishDrag(d,action);
-     if(action)perform(action);
-   }
-   if(!busy||!action)return release();
-   // The original command still owns the save and animation cycle. Let
-   // it finish before submitting this gesture once, in the same match.
-   const state=run.s,turn=state.turn,handId=d.type==='play'?state.p[0].hand[d.k]:null;
-   d.dropped=true;readingTap=true;if(d.frame){cancelAnimationFrame(d.frame);d.frame=0}
-   const resume=()=>{
-     if(d!==drag)return;
-     if(document.hidden||panels.length||!d.el.isConnected||!isMatch()||run.s!==state||
-        state.turn!==turn||state.choice||state.active||!sel||handId!=null&&state.p[0].hand[d.k]!==handId)return cancel();
-     if(busy)requestAnimationFrame(resume);
-     else if(d.early)cancel();
-     else release()
-   };
-   requestAnimationFrame(resume);
+   finishDrag(d,action);
+   if(action)perform(action);
  });
  document.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId)cancel()});
- document.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId&&drag.moving&&!drag.dropped&&e.target===main)cancel()});
+ document.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId&&drag.moving&&e.target===main)cancel()});
  document.addEventListener('pointerleave',()=>{clearHover();if(drag&&!drag.moving)cancel()});
  window.addEventListener('blur',reset);
  window.addEventListener('pagehide',reset);
- return {tap,update,origin,cancel,reset,flush,untilAttack,cardStyle,cardArt,expanded,opponentAim};
+ return {tap,update,origin,cancel,reset,flush,untilInput,committed,cardStyle,cardArt,expanded,opponentAim,fanMotion,trackSlide};
 })();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopDrag();endPress();save()}});
 window.addEventListener('pagehide',()=>{if(!busy)save()});

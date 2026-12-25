@@ -103,7 +103,7 @@ def check(browser, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", choices=["chromium", "webkit", "firefox"], default="chromium")
-    parser.add_argument("--page", type=Path, default=ROOT / "index.html")
+    parser.add_argument("--page", type=Path, default=ROOT / "practice.html")
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = getattr(pw, args.browser).launch(executable_path=os.getenv("OPENSTONE_BROWSER_PATH"))

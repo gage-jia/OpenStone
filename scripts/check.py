@@ -78,7 +78,7 @@ def audit():
                 ref = (ROOT / path.parent / href.split('#')[0]).resolve().relative_to(ROOT).as_posix()
                 if ref not in index and not any(p.startswith(ref.rstrip('/') + '/') for p in index):
                     problems.append(f'Broken documentation link in {name}: {href}')
-    for needed in ('README.md','README.en.md','index.html','OpenStone.xcodeproj/project.pbxproj',
+    for needed in ('README.md','README.en.md','index.html','practice.html','OpenStone.xcodeproj/project.pbxproj',
                    'android/app/src/main/AndroidManifest.xml','app.webmanifest','sw.js', *MEDIA):
         if needed not in index:
             problems.append(f'Missing: {needed}')

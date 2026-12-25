@@ -75,6 +75,9 @@
  #shell:not(.still) .battle .handcard{transition:translate 105ms ease-out}
  #shell:not(.still) .battle .handcard.handGone{transition:none}
 }
+/* The global .still duration can keep a returned card hidden for one
+   frame. Disabling transitions here restores its hit target immediately. */
+#shell.still .battle .handcard,#shell.still .battle .handcard *{transition:none!important}
 /* Anything printed over a card lives inside its rotating face. */
 #shell .battle .hand .handcard .handStock .mana{
  position:absolute;display:grid;place-items:center;inset:6.3% auto auto 1.5%;

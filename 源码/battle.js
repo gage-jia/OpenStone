@@ -351,6 +351,7 @@ async function perform(a){
    accepted=E.act(s,a);
    if(!accepted){say('请重新选择目标');return}
    // Commit once, before presentation. Suspending mid-animation is safe.
+   HandUI.committed(s,ctx.hands[0]());
    ArenaMemory.commit(data,observation);
    sel=null;remember(s);
    // Opening an ability or changing the aim is reversible. Never fire
