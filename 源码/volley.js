@@ -138,6 +138,10 @@ const Volley=(()=>{
        const first=order++,d=hypot(p.x-q.x,p.y-q.y)/s;
        const flight=row.miner?199+Math.min(115,d*.43):row.sweep?218:224+Math.min(82,d*.34);
        const start=next,hit=start+flight;
+       if(!j&&row.code){
+         const side=k.positions[k.n].includes(row.uid)?k.n:k.positions[1-k.n].includes(row.uid)?1-k.n:k.n;
+         call(start,()=>CardStage.react(k,row.code,p,{side,power:.78}))
+       }
        const strength=Math.min(.58,.185+Math.max(0,(e.value||1)-1)*.065);
        const direction=Math.atan2(q.y-p.y,q.x-p.x);
        const meta={sequence:true,dirs:new Map([[e.target,direction]]),size:strength,school:key,

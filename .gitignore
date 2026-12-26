@@ -24,6 +24,7 @@
 *.mp4
 *.mov
 *.m4a
+*.flac
 *.ogg
 *.wav
 *.woff*
@@ -33,6 +34,7 @@
 *.7z
 *.csv
 *.jsonl
+*.ndjson
 *.trace
 *.log
 *.bak

@@ -173,6 +173,7 @@ function newRun(job){
  save();page('draft')
 }
 function page(v){
+ EntranceVoice.stop();ExpMotion.end();
  // Draft trails live outside main. Stop them when the player leaves the run.
  if(v==='home')for(const el of shell.querySelectorAll('.arFlare'))el.remove();
  PowerRead.finish();if(v!=='match')RivalPlanner.stop();endPress();clearTimeout(aiTimer);sel=null;swap=[];view=v;panels=[];layer.innerHTML='';fx.innerHTML='';S.scene(v==='match'?'battle':v==='home'?'home':'draft');draw()}

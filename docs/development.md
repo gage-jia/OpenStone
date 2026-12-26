@@ -46,6 +46,30 @@ python3 scripts/prepare.py personal
 
 其中 `BASE_DATA` 指向原始卡库目录，`ZH_CN_JSON` 指向中文卡牌 JSON 文件，`SETS` 指向两个图鉴目录的父目录。第二条命令会校验主牌数量和酋长乐队的归属。
 
+## 可选的对战动画与配音
+
+已有同版本的 `源码/stage-data.json`、`源码/stage-design.json` 或 `源码/entrance-voices.json` 时，运行 `python3 scripts/prepare.py personal` 即可把现有配置打入本机版。请单独备份这三份文件，Git 不会保存它们。
+
+要重建动画配置，先准备三个模式目录各自的 `动画/` 索引与表格，以及 `源码/private/` 下的 `stage-probes.ndjson` 和 `field-measures.json` 两份实测数据。仓库不含这些输入。将 `SETS` 指向包含 `炉石/`、`炉石标准/` 和 `炉石狂野/` 的目录，依次运行以下命令。
+
+```sh
+python3 scripts/prepare-motion.py --root "$SETS"
+python3 scripts/design-effects.py
+python3 scripts/prepare.py personal
+```
+
+导入有权使用的独立录音时，运行 `python3 scripts/import-voices.py --desktop "$SETS" --voices "$VOICES" --update`。将 `VOICES` 指向录音目录。找不到匹配录音时会保留原配置。
+
+用下列测试检查出牌时序、透明背景、边路登场和范围法术的覆盖，以及手牌获得增益后的排列。需要完整本机版、动画配置、Python Playwright 和 Chrome。
+
+```sh
+python3 tests/motion.py
+python3 tests/effects.py
+python3 tests/panorama.py
+python3 tests/support.py
+python3 源码/qa/live-stats.py
+```
+
 ## 本机回归
 
 构建后，使用 Node.js 24 运行以下检查。最后一条浏览器测试需要 Python Playwright 和本机安装的 Google Chrome。

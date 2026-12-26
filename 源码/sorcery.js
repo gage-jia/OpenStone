@@ -17,6 +17,11 @@ const Sorcery=(()=>{
  };
  const schools={战士:'IRON',牧师:'HOLY',圣骑士:'HOLY',萨满祭司:'SKY',猎人:'ARROW',
    潜行者:'NATURE',恶魔猎手:'FEL',法师:'FIRE',术士:'SHADOW',死亡骑士:'FROST',德鲁伊:'NATURE'};
+ // The main power event carries only a target. Match the pre-action skill
+ // against unique power entries, never the current class or a spell name.
+ const powerCodes=new Map();
+ for(const card of E.library)if(card.type==='power'&&card.name)
+   powerCodes.set(card.name,powerCodes.has(card.name)?null:card.code);
  const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
  const offset=(p,x,y)=>({x:p.x+x,y:p.y+y});
  const mix=(p,q,t)=>({x:lerp(p.x,q.x,t),y:lerp(p.y,q.y,t)});
@@ -77,11 +82,14 @@ const Sorcery=(()=>{
    const release=valid(ctx.from)?ctx.from:hero;
    // A released card sheds its outline at the drop. A damage cast starts
    // at the caster's portrait, including when a left-hand copy is visible.
-   const cast=ctx.c?.type==='spell'&&!ctx.c.secret;
+   const cast=!ctx.countered&&ctx.c?.type==='spell'&&!ctx.c.secret;
    const from=cast&&events.some(e=>e.type==='damage'||e.type==='freeze')?hero:release;
    // Only local, single-target support/removal casts can use a scissor.
    // Damage spells have a full-width exposure layer; never crop those.
    let left=0,right=w;
+   // A local spell still needs a contact clock, but its artwork already
+   // lives on the bounded layer. Avoid allocating a second full-size bitmap.
+   const clockOnly=cast&&!serial&&!ctx.preview&&!ctx.hidden&&StageFields.get(ctx.c.code)?.local&&CardStage.get(ctx,ctx.c);
    if(cast&&!serial&&valid(ctx.to)&&!ctx.preview&&ctx.a&&
        !/所有|每个|全场|全部|随机|相邻/.test(ctx.c.text||'')&&
        events.every(e=>['play','death','heal','armor','silence','buff','freeze','shield','remove','banish','cast'].includes(e.type)&&
@@ -93,7 +101,7 @@ const Sorcery=(()=>{
        right=Math.min(w,Math.ceil(Math.max(ctx.to.x,hero.x,release.x)+radius))
      }
    }
-   canvas.width=Math.ceil((right-left)*ratio);canvas.height=Math.ceil(h*ratio);
+   canvas.width=clockOnly?1:Math.ceil((right-left)*ratio);canvas.height=clockOnly?1:Math.ceil(h*ratio);
    if(left||right!==w){canvas.style.left=left+'px';canvas.style.width=(right-left)+'px'}
    g.setTransform(ratio,0,0,ratio,-left*ratio,0);g.lineJoin='round';g.lineCap='round';
    const pile=!serial&&point('.h'+n+' .pile',{x:w*.84,y:h*(n?.33:.67)});
@@ -294,169 +302,302 @@ const Sorcery=(()=>{
        star(p,10+14*t,a,t*1.5);
      });
    }
+   // Longitudinal and transverse falloff share the radial sprite cache.
+   // Each pass has a soft edge, even on a high-DPI landscape viewport.
+   function lens(p,angle,rx,ry,col,a){
+     if(a<.004||rx<.01||ry<.01)return;
+     const sprite=radial(col,col);if(!sprite)return;
+     g.save();g.translate(p.x,p.y);g.rotate(angle);g.globalAlpha=clamp(a);
+     const x=rx*scale,y=ry*scale;
+     g.drawImage(sprite,-x,-y,x*2,y*2);g.restore()
+   }
    function impact(p,start,duration=180,size=1,soft=false){
      const small=size<.8,count=small?4:lean||soft?6:9;
      add(start,duration,t=>{
-       const ms=t*duration,u=ease(t),a=smooth(ms/26)*smooth((1-t)*1.18);
-       const core=a*smooth((122-ms)/93);
-       glow(p,(27+40*u)*size,mid,.51*a);glow(p,24*size,light,.63*core);
-       ring(p,(11+32*u)*size,light,.48*a,soft?1:1.45);
-       if(!soft)star(p,25*size*core,.62*core,.32+t);
+       const u=ease(t),a=smooth(t*7)*smooth((1-t)*1.23),flash=a*(1-smooth(t*2.1));
+       const radius=(9+35*u)*size;
+       opaque(()=>lens(offset(p,0,12*scale),0,56*size,16*size,deep,.51*a));
+       lens(p,0,(43+29*u)*size,8*size,light,.53*flash);
+       glow(p,34*size,mid,.48*flash);
        for(let i=0;i<count;i++){
-         const angle=i*2.399+1.9*size,r=(9+u*(16+34*rnd(i)))*size;
-         const q=polar(p,scale*r,angle);
-         if(soft)star(q,3+5*rnd(i+20),sin(t*Math.PI)*.78,t);
-         else line([q,polar(q,-(4+10*rnd(i+36))*(1-t)*scale,angle)],.8+1.2*rnd(78+i),i%3?light:mid,.76*a);
+         const angle=i*2.399+1.9*size,seed=rnd(71+i);
+         const q=polar(p,scale*radius*(.64+.69*seed),angle);
+         lens(q,angle+1.57,13*size,6*size,mid,.56*a);
+         if(soft)star(q,3+5*seed,sin(t*Math.PI)*.78,t);
+         else lens(q,angle,(5+13*seed)*size*(1-t),2*size,light,.93*a)
        }
      });
    }
-   // Tapered trail on a curved flight path. Sparks follow earlier points on
-   // the same path and drift away. No DOM particle is left after a cast.
-   function shot(start,end,delay=50,duration=220,kind=school,size=1,bend=1,strike=false){
+   // The position and velocity are sampled from one lifted path. Project
+   // it onto the board too, so the contact shadow catches the leading orb
+   // just as its altitude goes to zero at the recorded destination.
+   function shot(start,end,delay=50,duration=220,kind=school,size=1,bend=1,strike=false,drive=0){
      const D=dist(start,end),angle=dir(start,end),wind=Math.min(D*.13,32*scale)*bend;
      const dx=end.x-start.x,dy=end.y-start.y;
      const wx=-wind*sin(angle),wy=wind*cos(angle);
+     if(D<6*scale)return delay+duration;
+     const small=size<.7,arrow=kind==='arrow',ice=kind==='FROST',fire=kind==='FIRE';
+     const shadow=kind==='SHADOW',blood=kind==='BLOOD',leaf=kind==='NATURE',sun=kind==='HOLY';
+     const fel=kind==='FEL',dark=blood||shadow;
+     const [root,tint,lit]=colors[kind]||colors[school];
+     const smoke=SpellForce.vapor(colors[kind]?kind:school);
+     const phase=(start.x+.63*end.y)/scale;
+     const height=Math.min(D*.085,scale*(small?12:ice||arrow?9:22));
      function track(t){
        const arc=sin(Math.PI*t);
-       return {x:start.x+dx*t+wx*arc,y:start.y+dy*t+wy*arc}
+       return {x:start.x+dx*t+wx*arc,y:start.y+dy*t+(wy-height)*arc}
      }
-     if(D<6*scale)return delay+duration;
-     const tail=Math.min(.82,117*scale/D),fade=strike&&size>=.7?164:lean||size<.7?110:138;
-     // Hermite velocities. Build speed out of the charged core, then
-     // enter the target with momentum without skipping the last few cm.
-     const v0=kind==='FROST'?.46:.23,v1=kind==='FIRE'?1.09:kind==='SHADOW'?.85:1;
+     const tail=Math.min(.91,(small?97:fire?149:ice?117:135)*(1+.43*drive)*scale/D);
+     const fade=strike&&!small?164:lean||small?110:138;
+     const v0=ice?.46:.23,v1=fire?1.09:shadow?.85:1;
      const progress=t=>t*(v0+t*(3-2*v0-v1+t*(v0+v1-2)));
-     const steps=lean||size<.7?10:16;
-     add(delay,duration+fade,x=>{
-       // Keep the impact on its original frame. The tail follows through
-       // the contact point instead of disappearing with the leading spark.
-       const elapsed=x*(duration+fade),t=Math.min(1,elapsed/duration);
-       const u=strike?progress(t):kind==='FIRE'?t*(.32+.68*t):t*t*(2.6-1.6*t),p=track(u);
-       const theta=u<.02?dir(p,track(u+.02)):dir(track(u-.02),p);
-       const after=elapsed-duration;
-       const remain=smooth(t*5)*(1-smooth(after/fade));
-       // Fill the ribbon from the source, then let the head dissolve into
-       // the contact and the wake contract at its own slower rate.
-       const trail=strike?Math.min(u,tail)*(1-smooth(after/fade)):Math.min(u,tail*(1-.89*smooth(after/fade)));
-       const head=strike?size*smooth(t*6)*(1+.09*sin(Math.PI*t))*(1-smooth(after/83)):
-         smooth(t*5.5)*(1-smooth((after+8)/54))*size;
-       const driftTime=elapsed/duration;
-       if(kind!=='arrow'&&size>=.7&&remain>.02){
-         const spine=[p],left=[p],right=[p];
-         for(let i=1;i<=8;i++){
-           const f=i/8,pos=u-f*trail;
-           if(pos<0)break;
-           const q=track(pos),radius=size*scale*remain*sin(f*Math.PI)*(kind==='FIRE'?15:9);
-           const drift=sin(driftTime*12-f*7)*radius;
-           spine.push(q);
-           left.push(polar(q,drift,theta+Math.PI*.5));right.push(polar(q,-drift,theta+Math.PI*.5));
+     const steps=small?9:lean?11:16;
+     // Spend part of the existing flight on compression at the caster.
+     // Long casts get a longer windup, not a slow-moving projectile.
+     const windup=drive?Math.min(.59,Math.max(0,1-(small?199:fire?340:323)/duration,
+       (small?.14:fire?.34:.27)*smooth((duration-75)/173))):0;
+     const kick=drive*Math.min(D*.068,scale*(small?7:17));
+     const normalAtStart=angle+Math.PI*.5;
+     function launch(ms,load){
+       const v=clamp(ms/(small?75:117)),force=drive*(1-v)**2;
+       const e=clamp(1+ms/Math.max(1,duration*windup));
+       if(ms<0&&e<.02||v>=1)return;
+       // Particles contract to the muzzle, then flare out across the
+       // firing axis. The origin and the health gems never move.
+       if(ms<0){
+         const radius=(67-51*load)*size,alpha=smooth(e*3.1);
+         for(let j=0;j<(small?5:lean?8:12);j++){
+           const a=j*2.4+e*1.29,dist=radius*(.69+.58*rnd(64+j));
+           const q=polar(start,scale*dist,a);
+           lens(q,a-.26,(6+12*load)*size,1.74*size,lit,alpha*.84);
+           glow(q,6*size,tint,.51*alpha)
          }
-         if(spine.length>1){
-           opaque(()=>line(spine,size*(8+7*remain),kind==='SHADOW'?'#260433':deep,.54*remain));
-           line(left,size*1.94,mid,.65*remain);
-           line(right,size*1.03,light,.71*remain);
+         return
+       }
+       const blast=polar(start,-kick*(1+v),angle);
+       lens(blast,normalAtStart,size*(57+58*ease(v)),6*size,lit,force*.95);
+       glow(blast,37*size,tint,force*.72);
+       for(let j=0;j<6;j++){
+         const a=angle+Math.PI+(j%2?1:-1)*(.48+j*.19);
+         const q=polar(blast,(13+29*ease(v))*size*scale,a);
+         lens(q,a,26*size,4*size,tint,force);
+         lens(q,a,19*size,1.9*size,lit,force*.88)
+       }
+     }
+     // The leading rim forms an opaque, incandescent shell. Jet lengths
+     // respond to forward speed; a resting core never sprays a long tail.
+     function fireHead(p,theta,head,speed,ms){
+       const phase=ms*.026,r=head*scale;
+       const center=polar(p,r*2,theta);
+       const core=radial('head:FIRE',root,colors.FIRE);
+       const pos=(x,y)=>offset(center,r*(x*cos(theta)-y*sin(theta)),r*(x*sin(theta)+y*cos(theta)));
+       opaque(()=>{
+         if(core){g.globalAlpha=1;g.drawImage(core,center.x-r*25,center.y-r*25,50*r,50*r)}
+       });
+       // Replace a uniform stream with tongues of incandescent gas torn
+       // off the surface. Their roots follow the rotating molten shell.
+       for(let i=0;i<7;i++){
+         const f=i/3-1,phaseI=phase+2.4*i,y=f*17+sin(phaseI)*2;
+         const jet=1-.81*Math.abs(f),length=16+speed*jet*(61+13*cos(phaseI));
+         const q=pos(-length*.61,y*(1-.34*speed)),dirn=theta+.012*y+.1*sin(phaseI);
+         SpellForce.cloud(g,'ember',q,r*length*1.79,r*23,.87,dirn);
+         lens(q,dirn,head*length*.69,head*4.1,'#ff9924',.6);
+         lens(q,dirn,head*length*.61,head*1.82,'#fff49d',.36+.49*jet)
+       }
+       SpellForce.cloud(g,'melt',center,48*r,48*r,1,theta+phase*.35);
+       glow(pos(1,0),14*head,'#ff7612',.47);
+       lens(pos(-11,1),theta,24*head,7*head,'#ffeb68',.66);
+       // A heated compression front, just ahead of the incandescent core.
+       for(let i=-3;i<=3;i++){
+         const a=i*.395,q=pos(20*cos(a),19*sin(a));
+         lens(q,theta+a+Math.PI*.5,11*head,4.5*head,'#ff650e',.78);
+         lens(q,theta+a+Math.PI*.5,8*head,1.78*head,'#fff895',.82)
+       }
+     }
+     // Rarefaction moves forward after the head arrives. No extra hit and
+     // no change to the action clock, including when a hero is nearly adjacent.
+     add(delay,duration+fade,x=>{
+       const elapsed=x*(duration+fade),t=Math.min(1,elapsed/duration);
+       const released=elapsed-duration*windup,flight=clamp((t-windup)/(1-windup));
+       const load=windup?smooth(t/windup):0;
+       const u=drive?flight*(.24+.76*flight):strike?progress(t):fire?t*(.32+.68*t):t*t*(2.6-1.6*t);
+       const setback=load*(1-smooth(flight*2.4));
+       const p=drive?polar(track(u),-kick*setback,angle):track(u);
+       const theta=dir(track(u-.01),track(u+.01)),normal=theta+Math.PI*.5;
+       const after=elapsed-duration,drift=elapsed*.015,alt=sin(u*Math.PI);
+       const release=drive?smooth((after-17)/(fade-17)):smooth(after/fade);
+       const energy=smooth(t*5)*(1-release);
+       const trail=Math.min(u,tail)*(1-release);
+       const z=size*(1+.20*alt+drive*(.06+.09*flight));
+       const press=drive?1+.16*load-.38*setback:1;
+       const head=z*smooth(t*6)*press*(1-smooth(after/(strike?57:44)));
+       const above=height*alt;
+       const room=clamp(D*trail/(49*scale*z)),opacity=energy*room;
+       if(energy<.003)return;
+       if(drive)launch(released,load);
+       // A wider, cooler penumbra and the warm reflection of the core.
+       if(!small){
+         const floor=offset(p,0,above+10*scale*z);
+         opaque(()=>lens(floor,0,37*z,13*z,'#1d0c17',energy*(.56-.23*alt)));
+         lens(floor,0,44*z,14*z,tint,.26*energy);
+       }
+       // Draw old smoke first. The inner stream overtakes it, with the
+       // helical filaments crossing in front and behind the brighter axis.
+       for(let i=steps;i>0&&opacity>.002;i--){
+         const f=i/steps,v=1-f,age=f*trail,spin=drift-f*8+phase;
+         const pos=u-age,q=track(pos),r=z*(.42+.58*v);
+         const axis=dir(track(pos-.01),track(pos+.01)),side=axis+Math.PI*.5;
+         const k=sin(f*Math.PI),weight=opacity*(.18+.82*v)*smooth(v*5);
+         const swirl=k*scale*z*(dark?16:leaf?13:fire?10:7);
+         const curl=polar(q,swirl*sin(spin),side);
+         if(!arrow&&i%2===0){
+           const w=(fire?68:dark?62:53)*r*scale;
+           const height=w*(fire?.74:dark?.83:.64);
+           const haze=offset(curl,0,-f*f*scale*(fire?14:4));
+           SpellForce.cloud(g,smoke,haze,w,height,weight*(dark?.96:.72),axis+.46*cos(spin));
+         }
+         opaque(()=>lens(q,axis,24*r,(arrow?4:dark?17:fire?19:13)*r,dark?'#1a052d':root,weight*.75));
+         if(!arrow)lens(curl,axis,20*r,9*r,tint,(dark?.26:.51)*weight);
+         lens(q,axis,19*r,(fire?10:arrow?1.45:4.9)*r,fire?'#ffb31a':dark?tint:lit,(dark?.32:.61)*weight);
+         if(!arrow){
+           const w=(.6+1.7*v)*r;
+           const fork=polar(q,-swirl*sin(spin),side);
+           lens(fork,axis+.27*cos(spin),15*r,w,lit,weight*.73);
+           if(fire||fel)lens(curl,axis-.39*cos(spin),16*r,4*r,lit,weight*.74)
          }
        }
-       let last=p;
-       for(let i=1;i<steps;i++){
-         const f=i/steps,l=(1-f)*remain,pos=u-f*trail;
-         if(pos<0)break;
-         const q=track(pos);
-         if(kind==='FIRE'){
-           const swirl=sin(i*.8-driftTime*16)*9*scale*size*l;
-           if(i%2===0)SpellForce.cloud(g,'ember',q,(62-13*f)*scale*size,34*scale*size,l*.87,theta+.22*sin(t*12+i));
-           const plume=polar(q,swirl,theta+Math.PI/2);
-           glow(plume,(18+9*l)*size,deep,.36*l);
-           const curl=polar(plume,scale*l*(11+cos(i+driftTime*11)*5),theta+1.5);
-           glow(curl,(15+7*l)*size,'#ff941c',.23*l);
-           glow(plume,(8+7*l)*size,'#ffae3d',.25*l);
-           if(i%3===0)stamp(plume,theta+swirl*.028,14*size*l,shard,mid,.71*l);
+       const driftTime=elapsed/duration;
+       if(drive&&opacity>.01){
+         // Narrow streaks, shed tangentially, make the short acceleration
+         // leg readable even with the head moving several pixels per frame.
+         const speed=flight*opacity*drive;
+         for(let i=0;i<(small?5:lean?8:13);i++){
+           const f=(rnd(76+i)+elapsed*.0026)%1;
+           const a=theta+(i%2?-1:1)*(.05+.17*rnd(41+i));
+           const q=polar(track(u-trail*f),scale*z*(i%2?-1:1)*(12+28*f),normal);
+           const radius=(6+24*rnd(376+i))*speed;
+           lens(q,a,radius*1.4*z,3.1*z,tint,speed*(1-f));
+           lens(q,a,radius*z,1.2*z,lit,speed*(1-f));
          }
-         g.beginPath();g.moveTo(last.x,last.y);g.lineTo(q.x,q.y);
-         stroke((16*l+1)*size,deep,.18*l);
-         stroke((7*l+.65)*size,mid,.43*l);
-         stroke((2.5*l+.12)*size,light,.56*l);
-         if(i%2&&kind!=='arrow')glow(q,22*size*l,mid,.16*l);
-         last=q;
+         lens(polar(p,-28*z*scale,theta),theta,z*57,z*7,lit,.57*speed)
        }
        for(let i=0;i<steps;i++){
          if(i%2&&!detail)continue;
-         const seed=rnd(i*133.62),f=(seed+driftTime*1.25)%1;
-         const alpha=sin(Math.PI*f)*remain*(i%2?detail:1);
-         const q=polar(track(Math.max(0,u-f*trail)),f*(rnd(i+31)-.5)*56*scale*size,theta+Math.PI/2);
-         stamp(q,theta,(1-f*.67)*(2+5*rnd(i+201))*size,shard,i%2?light:mid,.83*alpha);
+         const seed=rnd(i*133.62+phase),f=(seed+driftTime*1.18)%1;
+         const alpha=sin(Math.PI*f)*opacity*(i%2?detail:1);
+         const q=polar(track(u-f*trail),f**.7*(rnd(i+31)-.5)*57*scale*z,normal);
+         const length=(1-f*.67)*(2+6*rnd(i+201))*z;
+         if(leaf&&i%3===0)stamp(q,theta+drift+seed,length,[1,0,.08,.53,-1,0,-.25,-.38],i%2?'#a8ed50':tint,alpha);
+         else if(ice&&i%2)stamp(q,theta+seed*1.5,length,shard,lit,.94*alpha);
+         else lens(q,theta+f*(seed-.5),length,1.46*z,i%3?lit:tint,alpha);
        }
        if(head<.018)return;
-       glow(p,35*head,deep,.58);glow(p,22*head,mid,.62);
-       if(kind==='arrow'){
-         stamp(p,theta,30*head,[.22,0,-.22,.18,-.13,.04,-1,.04,-1.15,.16,-1.37,.16,-1.23,0,-1.37,-.16,-1.15,-.16,-1,-.04,-.13,-.04,-.22,-.18],light,1,mid);
-       }else if(kind==='FROST'){
-         for(const sign of [-1,1])stamp(polar(p,-6*scale,theta),theta+sign*.36,11*head,shard,mid,.84);
-         stamp(p,theta,19*head,shard,'#bdf9ff',1,'#ffffff');
-         stamp(p,theta,13*head,[-1,0,1,0,0,.3],mid);
-       }else if(kind==='FIRE'){
-         SpellForce.cloud(g,'ember',p,55*head*scale,52*head*scale,.93,theta+7*t);
-         for(let i=0;i<6;i++){
-           const q=polar(p,head*scale*(5+5*rnd(i)),theta+Math.PI+sin(i*5+t*10)*.84);
-           glow(q,9*head,mid,.8);
-           stamp(q,theta+.72*cos(i*4+t*12),head*(9+rnd(45+i)*9),[-1,0,-.28,-.2,.39,0,0,.18,-.46,.16],light,.63);
-         }
-         g.save();g.globalCompositeOperation='source-over';
-         const r=head*scale*14;
-         const core=radial('head:'+school,deep,colors[school]);
-         if(core&&r>0){
-           g.globalAlpha=.98;
-           g.drawImage(core,p.x-r,p.y-r,r*2,r*2);
-         }
-         g.restore();
-         glow(p,9*head,light,.56);star(p,8*head,.73,t+.25,'#ffffff');
-       }else if(kind==='SHADOW'||kind==='BLOOD'){
+       const turn=theta+drift,side=(o,a,r)=>polar(o,r*scale*head,a);
+       opaque(()=>glow(p,(dark?38:30)*head,root,.88));
+       glow(p,45*head,tint,dark?.29:.41);
+       if(arrow){
+         stamp(p,theta,30*head,[.22,0,-.22,.18,-.13,.04,-1,.04,-1.15,.16,-1.37,.16,-1.23,0,-1.37,-.16,-1.15,-.16,-1,-.04,-.13,-.04,-.22,-.18],lit,1,tint);
+       }else if(ice){
+         const crystal=(q,a,r)=>{
+           opaque(()=>{
+             stamp(q,a,r,[-1,0,-.39,-.43,.27,-.3,1,0,-.26,.44],root,.96);
+             stamp(q,a,r,[-1,0,-.39,-.43,.27,-.3,1,0,-.33,.08],lit,.96);
+             stamp(q,a,r,[-.33,.08,1,0,-.26,.44],tint,.98);
+             stamp(q,a,r,[-.39,-.43,.27,-.3,-.33,.08],tint,.6);
+           });
+           lens(q,a,r*.87,r*.136,'#ffffff',.93);
+         };
+         for(const sign of [-1,1])crystal(side(p,theta+sign*2.46,12),theta-sign*.42,14*head);
+         crystal(p,theta,23*head);
+         star(side(p,theta-.39,13),8*head,.87,drift*.3,'#ffffff');
+       }else if(fire&&drive){
+         fireHead(p,theta,head,flight,elapsed);
+       }else if(fire){
+         const r=18*head*scale,core=radial('head:FIRE',root,colors.FIRE);
          opaque(()=>{
-           glow(p,18*head,'#10001c',1);
-           ring(p,5*head,'#16041d',1,10*head);
+           if(core){g.globalAlpha=1;g.drawImage(core,p.x-r,p.y-r,2*r,2*r)}
+           for(let i=0;i<5;i++){
+             const a=turn+i*TAU/5,q=side(p,a,13+2*sin(3*a+drift));
+             SpellForce.cloud(g,'ember',q,1.38*r,1.07*r,.86,theta+a*.4);
+           }
+         });
+         glow(p,16*head,'#ffce31',.84);
+         lens(side(p,theta,4),theta,13*head,9*head,'#fff9b5',.83);
+         for(const sign of [-1,1]){
+           const v=side(p,theta+sign*(.53+.21*sin(drift)),13);
+           lens(v,theta+sign*.64,13*head,3.8*head,'#fff665',.91)
+         }
+       }else if(dark){
+         // A dark pupil stays opaque in the centre of the violet spiral.
+         opaque(()=>{
+           glow(p,25*head,blood?'#450016':'#120321',1);
+           ring(p,7*head,blood?'#550015':'#170222',1,14*head);
          });
          for(let j=0;j<3;j++){
-           const ang=j*TAU/3-t*6;
-           ring(p,11*head,light,.93,1.5,11*head,ang,ang+1.4);
-           stamp(polar(p,scale*11*head,ang),ang+1.4,7*head,shard,mid,.97);
+           const a=j*TAU/3-drift;
+           for(let k=0;k<6;k++){
+             const d=a+k*.26,q=side(p,d,11+k*1.42);
+             lens(q,d+1.22,(7+k)*head,(4-k*.24)*head,tint,.62-k*.08);
+             if(k<3)lens(q,d+1.26,5*head,1.45*head,lit,.87-k*.22);
+           }
          }
-       }else if(kind==='NATURE'||kind==='HOLY'||kind==='FEL'){
-         for(const side of [-1,1]){
-           const a=theta+side*(2.14+.28*sin(t*14));
-           const q=polar(p,12*head*scale,a);
-           stamp(q,a,18*head,[1,0,-.2,-.28,-.84,0,-.25,.27,.18,.15],mid,.95,light);
+         lens(p,theta,7*head,2.5*head,lit,.92);
+       }else if(sun){
+         SpellForce.cloud(g,'sun',p,45*scale*head,45*scale*head,.91,turn);
+         for(let j=0;j<4;j++)lens(p,Math.PI*.25*j+.06*sin(drift),head*(j%2?22:37),head*2,lit,.83);
+         opaque(()=>ring(p,12*head,'#ffdc78',.91,1.16*head));
+         glow(p,16*head,'#fffbc3',.85);
+       }else if(leaf||fel){
+         for(let j=-1;j<=1;j++){
+           const a=theta+j*(.75+.16*sin(drift));
+           const q=side(p,a+Math.PI,j?13:0);
+           const r=(j?16:19)*head;
+           opaque(()=>{
+             stamp(q,a,r,leaf?[1,0,.58,.29,.08,.46,-.47,.35,-1,0,-.26,-.35,.15,-.36]:
+                [1,0,.22,.37,-1,.22,-.48,0,-1,-.29,.22,-.26],root,.98);
+             stamp(q,a,r,[1,0,.25,.37,-.45,.28,-1,0,.1,-.08],leaf?'#67be25':tint,.94);
+           });
+           lens(q,a,r*.96,r*.16,lit,.96);
          }
-         star(p,17*head,.95,theta,'#ffffff');
+         glow(p,15*head,lit,.71);
        }else{
-         star(p,16*head,.82,t*2.2);star(p,10*head,.7,-t*2.4,'#ffffff');
-         ring(p,10*head,light,.85,1.1,10*head,t*6,t*6+4.5);
+         SpellForce.cloud(g,smoke,p,45*scale*head,45*scale*head,.84,turn);
+         for(let j=0;j<3;j++){
+           const a=turn+j*TAU/3,q=side(p,a,14);
+           lens(q,a+1.57,12*head,2.2*head,lit,.97);
+           star(q,5*head,.9,a,lit)
+         }
+         star(p,13*head,.93,t*2.2,'#fff8ff');
        }
      });
      return delay+duration;
    }
-   // The beam reaches the last recorded endpoint, then retracts from its
-   // source. Only actual engine records can create secondary endpoints.
+   // An ionised channel has a luminous core with a wide falloff and
+   // rotating wisps. The channel stops at the last recorded endpoint.
+   function channel(tail,tip,thick,a,t,voidRay=false){
+     const d=dist(tail,tip),angle=dir(tail,tip),normal=angle+Math.PI*.5;
+     if(d<scale||a<.004)return;
+     const center=mix(tail,tip,.5),r=d*.5/scale,count=lean?9:14;
+     opaque(()=>lens(center,angle,r*1.25,26*thick,deep,.97*a));
+     for(let i=0;i<=count;i++){
+       const u=i/count,v=sin(u*Math.PI),phase=u*13-t*8;
+       const q=mix(tail,tip,u);
+       const arc=thick*scale*v*(5+3*sin(t*4))*sin(phase);
+       if(i%2===0)SpellForce.cloud(g,SpellForce.vapor(school),q,49*scale*thick,32*scale*thick,.53*a,angle+phase*.2);
+       lens(q,angle,thick*28,thick*13,mid,.62*a);
+       lens(q,angle,r/count*2.8,thick*3.8,voidRay?mid:light,a*.9);
+       for(const sign of [-1,1])lens(polar(q,sign*arc,normal),angle+sign*.3*cos(phase),r/count*2.2,thick*1.5,light,.66*a);
+     }
+     glow(tip,25*thick,mid,.63*a);
+     lens(tip,normal,33*thick,4*thick,light,.87*a);
+   }
    function beam(origin,dest,start,end,small=false){
-     const angle=dir(origin,dest),d=dist(origin,dest);
-     if(d<scale*3)return;
-     const thick=small?.58:1,travel=Math.max(20,end-start),decay=small?84:144;
+     if(dist(origin,dest)<scale*3)return;
+     const thick=small?.68:1,travel=Math.max(20,end-start),decay=small?84:144;
      add(start,travel+decay,x=>{
        const elapsed=x*(travel+decay),u=clamp(elapsed/travel);
        const v=clamp((elapsed-travel)/decay),a=clamp(u*4)*(1-v);
-       const tip=mix(origin,dest,u*u),tail=mix(origin,dest,v*v);
-       const length=(u*u-v*v)*d;
-       opaque(()=>line([tail,tip],16*thick,deep,.72*a));
-       line([tail,tip],10*thick,mid,a*.84);line([tail,tip],3*thick,'#ffffff',a);
-       for(const side of [-1,1]){
-         const points=[tail];
-         for(let i=1;i<9;i++){
-           const f=i/9,k=thick*side*scale*sin(f*Math.PI)*sin(f*12-u*7)*8;
-           points.push(polar(mix(tail,tip,f),k,angle+Math.PI*.5));
-         }
-         points.push(tip);line(points,1.45,light,a*.9);
-       }
-       stamp(tip,angle,Math.min(27*thick,length/scale),shard,light,a);
-       star(tip,18*thick,a,u);
+       channel(mix(origin,dest,v*v),mix(origin,dest,u*u),thick,a,x);
      });
    }
    function gather(p,start,duration=260){
@@ -537,21 +678,50 @@ const Sorcery=(()=>{
        glow(o,28,light,a*t);
      });
    }
-   function lightning(p,q,start,duration=230){
-     const normal=dir(p,q)+Math.PI*.5,base=q.x*.047+q.y*.013;
-     const strength=Math.min(26*scale,dist(p,q)*.19);
+   function lightning(p,q,start,duration=230,small=false){
+     const theta=dir(p,q),normal=theta+Math.PI*.5,base=q.x*.047+q.y*.013+p.x*.051;
+     const distance=dist(p,q),width=small?.79:1;
+     const strength=Math.min((small?31:38)*scale,distance*.24);
+     const count=small?9:14;
+     if(distance<scale)return;
      add(start,duration,t=>{
        const pts=[p],a=pulse(t),phase=t*4.75,seed=Math.floor(phase),blend=smooth(phase-seed);
-       for(let i=1;i<11;i++){
-         const key=base+seed+i*71;
+       if(a<.005)return;
+       // Split the path into persistent bends and shorter flickering steps.
+       // The secondary discharge changes at successive pulses, never per frame.
+       for(let i=1;i<count;i++){
+         const key=base+seed+i*71,u=i/count;
          const drift=lerp(rnd(key),rnd(key+1),blend)-.5;
-         const len=strength*drift*(1-.55*t)*sin(i*Math.PI/11);
-         pts.push(polar(mix(p,q,i/11),len,normal));
+         const len=strength*(drift+.39*sin(base+u*9+phase*.89))*(1-.38*t)*sin(u*Math.PI);
+         pts.push(polar(mix(p,q,u),len,normal));
        }
        pts.push(q);
-       if(a>0){line(pts,10,deep,a*.31);stroke(3.8,mid,a*.65);stroke(1.42,light,a*.81)}
-       for(const i of [3,6])line([pts[i],offset(pts[i+1],scale*14,0),offset(pts[i+2],scale*20,scale*7)],.85,light,a*.67);
-       star(q,20,a*.66,t*3);
+       const flicker=.78+.22*cos(phase*6.28);
+       opaque(()=>{
+         for(let i=0;i<count;i+=2)glow(pts[i],34*width,'#24168f',.50*a);
+       });
+       for(let i=1;i<=count;i++){
+         const prev=pts[i-1],end=pts[i],o=mix(prev,end,.5);
+         const len=dist(prev,end)/scale,dirn=dir(prev,end);
+         lens(o,dirn,len*.78+12,18*width,'#5167ff',a*.54);
+         lens(o,dirn,len*.72+7,8*width,'#82dfff',a*.71);
+       }
+       line(pts,width*5.4,'#5ab2ff',a*.68);
+       stroke((1.84+.95*flicker)*width,'#f1ffff',a*.95);
+       for(let i=2;i<count-1;i+=small?4:3){
+         const v=(i%2?-1:1),r=scale*(13+22*rnd(i+base));
+         let u=pts[i];
+         for(let j=0;j<4;j++){
+           const angle=theta+v*(.35+1.12*rnd(base+seed+i*7+j));
+           const next=polar(u,r*(.56-j*.086),angle);
+           const alpha=a*(1-.22*j);
+           lens(mix(u,next,.5),angle,13,4.3,'#569dff',alpha*.9);
+           line([u,next],width*(1.37-.22*j),'#b7f5ff',alpha);
+           u=next;
+         }
+       }
+       glow(q,24*width,'#7fd8ff',a*.48);
+       lens(q,0,32*width,3.8*width,'#b9faff',a*.61);
      });
    }
    // Pockets of ink first thicken beneath the row. Their bright centres
@@ -592,21 +762,7 @@ const Sorcery=(()=>{
        const elapsed=475*t,head=smooth(elapsed/(hit-start));
        const tail=smooth((elapsed-237)/238),a=smooth(t*6.8)*smooth((1-t)*1.74);
        const first=mix(origin,dest,tail),last=mix(origin,dest,head);
-       const normal=dir(origin,dest)+Math.PI*.5;
-       const spine=[first];
-       for(let i=1;i<13;i++){
-         const u=i/13,bow=sin(u*Math.PI)*(head-tail);
-         spine.push(polar(mix(first,last,u),scale*bow*(.92*sin(28*u+t*18)+.85*cos(17*u-t*13)),normal));
-       }
-       spine.push(last);
-       opaque(()=>line(spine,9,'#330055',.76*a));
-       line(spine,7,mid,.57*a);line(spine,2.6,mid,.85*a);
-       line(spine,1.06,light,.91*a);
-       for(let i=0;i<6;i++){
-         const f=(.61*t+i*.154)%1,p=polar(mix(first,last,f),scale*4.2*sin(t*9+i),normal);
-         glow(p,5,mid,a*.72);
-       }
-       glow(last,19,mid,.83*a);
+       channel(first,last,.93,a,t,true);
      });
      add(hit-32,464,t=>{
        const a=pulse(t);
@@ -883,9 +1039,15 @@ const Sorcery=(()=>{
      }
      if(delivery)supply(anchor,delivery,contact+30);
    }
+   let sourceTimed=false;
    function spell(){
+     if(ctx.countered){
+       charge(from,0,236);counterSpark(mix(from,center,.62));return;
+     }
      const {c,to}=ctx,text=c?.text||'',slot=point('.h'+n+' .conditions',offset(hero,0,-7.1*scale));
-     if(cast&&!n){
+     const quiet=cast&&CardStage.quiet(c);
+     const profile=cast&&!ctx.hidden&&!ctx.preview&&CardStage.get(ctx,c);
+     if(cast&&!n&&!quiet&&!profile){
        // A few pieces of blue foil drift away at the actual release point.
        add(103,397,t=>{
          const a=pulse(t),u=ease(t);
@@ -899,15 +1061,17 @@ const Sorcery=(()=>{
          }
        });
      }
-     if(events.some(e=>e.type==='reveal'&&['AV_226','CORE_EX1_287','EX1_287'].includes(C(e.id)?.code))){
-       charge(from,0,236);counterSpark(mix(from,center,.62));return;
-     }
      if(c?.secret){ward(SecretUI.landing(s.p[n],w,h));return}
 
      const validHits=events.filter(e=>['damage','shield','armor','heal','buff','freeze','silence','death','banish','remove'].includes(e.type)&&
        e.target!=null&&valid(at(e.target)));
      // Keep health restoration tied to the hit that caused it. Never route
      // a reflected ray to a hero just because they have lifesteal.
+     if(quiet){
+       // Intentionally no scene-wide burst. Damage, shield breaks and deaths
+       // still go through the same event queue as every other spell.
+       sourceTimed=true;cue(214,validHits);return
+     }
      const returns=new Map();
      let source;
      const hits=validHits.filter(e=>{
@@ -926,8 +1090,76 @@ const Sorcery=(()=>{
      const summoned=events.filter(e=>e.type==='summon'&&e.side===n).slice(0,7);
      const isLightning=/闪电|雷霆|雷击/.test(c?.name||'');
      const isBeam=/射线|光束|激光|光炮|贯穿/.test(c?.name||'');
-     const directed=harm.length&&SpellForce.choreograph(ctx,{g,w,h,scale,lean,school,hits,add,cue,hero,zone,center,
-       glow,line,ring,stamp,opaque,shot,lightning,beam,blessing,frostBloom,shard,deep,mid,light});
+     if(profile){
+       const design=StageFields.get(c.code);
+       const gates=summoned.map(arrival);
+       const local=design&&StageSupport.plan(ctx,design,{events,hits:validHits,gates,hero,hand,pile,slot,center,point,scale});
+       if(local?.length){
+         const end=CardStage.contact(profile),many=local.length>2;
+         // Schedule all targets on one contact. Extra decoration must not
+         // duplicate a heal, re-time a draw, or hold input for a long tail.
+         for(const [index,{pt,local:mode,cards}] of local.entries()){
+           const power=many?.78:1;
+           CardStage.start(ctx,c,pt,profile,{power,scale:many?.78:1,batch:{local:mode,cards,index}})
+         }
+         sourceTimed=true;
+         if(validHits.length)cue(end,validHits);
+         add(0,end+80,()=>{});
+         return
+       }
+       const area=wave&&harm.length>1||design?.area;
+       const first=harm[0]||hits[0];
+       const row=area&&first&&hits.every(e=>e.side===first.side)?zone(first.side):
+         area&&!first&&/敌方|敌人/.test(text)?zone(1-n):area&&!first&&/友方/.test(text)?zone(n):center;
+       const mana=()=>point('.h'+n+' .fraction')||point('.h'+n+' .manaCount',hero);
+       const route=design?.route;
+       const draws=events.filter(e=>e.type==='draw'&&(e.side==null||e.side===n));
+       const giving=route==='gain'||route==='draw'||route==='return';
+       const portalCenter=gates.length?gates.reduce((prev,pt,j)=>mix(prev,pt,1/(j+1))):undefined;
+       const anchor=route==='mana'?mana():route==='deck'?pile:giving?hand:
+         route==='discover'||route==='split'?center:route==='equip'?point('.h'+n+' .blade',hero):undefined;
+       const dst=area?row:at(first?.target)||to||
+         (anchor|| (profile.dest==='deck'?pile:profile.dest==='hand'?hand:profile.dest==='hero'?hero:
+          portalCenter|| (events.some(e=>e.type==='shuffle')?pile:
+          events.some(e=>e.type==='gain'||e.type==='draw')?hand:c.quest?slot:hero)));
+       // Only expose counts and landing offsets already announced by the engine.
+       const transfers=events.filter(e=>(e.side==null||e.side===n)&&
+         (route==='deck'?e.type==='shuffle':route==='draw'?e.type==='draw':e.type==='gain'||e.type==='return'));
+       const batch={area:!!area,direct:!!harm.length,cards:transfers.length,gates:gates.map(pt=>[(pt.x-dst.x)/scale,(pt.y-dst.y)/scale])};
+       sourceTimed=CardStage.start(ctx,c,dst,profile,{power:harm.length&&!area?.82:1,batch});
+       if(!harm.length){
+         const end=CardStage.contact(profile);
+         const span=Math.min(end,profile.flight?.[1]||255);
+         const origin=route==='draw'&&draws.length?pile:from;
+         if(dist(origin,dst)>scale*44)silk(origin,dst,end-span,span,mid,light);
+         if(origin===pile){
+           for(let i=1;i<Math.min(4,draws.length);i++){
+             const delta=(n?1:-1)*i;
+             silk(pile,offset(dst,delta*18*scale,0),end-span+58*i,span,mid,light)
+           }
+         }
+         // Each actual body lights its own slot; a blocked summon creates no ghost.
+         if(gates.length>1)gates.forEach((pt,j)=>{
+           const span=Math.min(219,end),lag=Math.min(90,j*26);
+           const off=offset(dst,0,(n?1:-1)*47*scale);
+           silk(off,pt,end-span+lag,span,mid,light);
+           add(end-71+lag,286,t=>{
+             const a=pulse(t),r=13+29*ease(t);
+             glow(pt,39,mid,.51*a);
+             ring(pt,r,mid,a*.38,4,r*.64);
+             ring(pt,r,light,a*.79,1,r*.64)
+           })
+         });
+         if(['buff','heal','armor','freeze'].includes(route)&&unique.length>1)
+           unique.slice(0,7).forEach(e=>blessing(at(e.target),end,route==='heal',false,true,true));
+         if(validHits.length)cue(end,validHits);
+         // Keep the action alive until contact without blocking on afterglow.
+         add(0,end+80,()=>{});
+         return
+       }
+     }
+     const directed=harm.length&&SpellForce.choreograph(ctx,{g,w,h,scale,lean,school,hits,add,cue,hero,zone,center,profile,
+       glow,line,ring,stamp,opaque,shot,lightning,beam,blessing,frostBloom,shard,deep,mid,light,lens});
      if(cast&&!harm.length&&!summoned.length&&!ctx.volley&&!ctx.hidden){
        const delivery=events.find(e=>e.type==='draw'||e.type==='burn'||e.type==='shuffle')||events.find(e=>e.type==='gain');
        if(hits.length?hits.every(e=>restores(e)||modifies(e)):delivery&&!to){
@@ -1008,11 +1240,11 @@ const Sorcery=(()=>{
      }
      if(!ctx.water)summoned.forEach((e,i)=>portal(e,i*53,summoned.length));
    }
-   function volley(events){
+   function volley(events,first=303){
      const hits=events.filter(e=>e.target!=null&&valid(at(e.target)));
      const spacing=Math.max(108,Math.min(297,3600/Math.max(1,hits.length-1)));
      hits.forEach((e,j)=>{
-       const start=76+j*spacing,p=at(e.target),hit=start+227;
+       const hit=first+j*spacing,span=Math.min(hit,227),start=hit-span,p=at(e.target);
        cue(hit,[e],{sequence:true,dirs:new Map([[e.target,dir(from,p)]]),size:.21,school,
          origin:from,point:p,wide:false,beat:j,blocked:e.type==='shield',stop:21});
        const bend=(j%2?1:-1)*(.78+rnd(j));
@@ -1021,7 +1253,7 @@ const Sorcery=(()=>{
          const q=mix(from,origin,ease(t));
          glow(q,17,mid,pulse(t)*.62);star(q,9,pulse(t),t);
        });
-       const end=shot(origin,p,start,227,school,.63,bend);
+       const end=shot(origin,p,start,span,school,.63,bend);
        if(j===hits.length-1||!lean&&hits.length<=5)residue(p,end,.7,true);
        impact(p,end,132,.58);
      });
@@ -1054,13 +1286,16 @@ const Sorcery=(()=>{
    }
    function power(){
      const {skill,to}=ctx,job=skill.job;
+     const activation=events.find(e=>e.type==='skill'&&e.side===n);
+     const code=activation&&(activation.id!=null?C(activation.id)?.code:powerCodes.get(skill.name));
+     const blood=ctx.a?.type==='blood';
      const summons=events.filter(e=>e.type==='summon'&&e.side===n).slice(0,7);
      const side=n?1:-1;
      const attack=point('.h'+n+' .hero .power',offset(hero,-32*scale,24*scale));
      const armor=point('.h'+n+' .hero .armor',offset(hero,-34*scale,-21*scale));
      charge(from,0,156);
      // Ring fitted to the actual button, even if the arena UI is resized.
-     const rim=($('.h'+n+' .skill')?.offsetWidth||56*scale)/scale*.54;
+     const rim=($('.h'+n+(blood?' .bloodPower':' .skill'))?.offsetWidth||56*scale)/scale*.54;
      add(0,288,t=>{
        const a=pulse(t),r=rim*(1+t*.27);
        for(let j=0;j<3;j++){
@@ -1072,6 +1307,29 @@ const Sorcery=(()=>{
        }
        flare(from,r*1.36,clamp((t-.28)*2.5));
      });
+     const profile=code&&CardStage.get(ctx,code);
+     if(profile){
+       const hits=events.filter(e=>hurts(e)&&e.target!=null&&valid(at(e.target)));
+       const dst=at(activation.target) || to || (profile.dest==='spawn'&&summons.length?arrival(summons[0]):
+         profile.dest==='deck'?pile:profile.dest==='hero'?hero:at(hits[0]?.target)||hero);
+       if(CardStage.start(ctx,code,dst,profile)){
+         sourceTimed=true;
+         const end=CardStage.contact(profile);
+         if(hits.length>1)volley(hits,end);
+         else{
+           const span=Math.min(end,profile.flight?.[1]||227);
+           if(dist(from,dst)>scale*44)silk(from,dst,end-span,span,mid,light);
+           cue(end,events);
+         }
+         add(0,end+80,()=>{});
+         return
+       }
+     }
+     if(!n&&code&&s.choice?.side===n)CardStage.event(ctx,code,'choice',center,{power:.48,scale:.85});
+     if(blood){
+       if(to){shot(from,to,66,197);blessing(to,263,false,false);cue(263,events)}
+       return;
+     }
      if(skill.imbued||skill.hero){
        const d=events.filter(e=>hurts(e)&&e.target!=null&&valid(at(e.target)));
        if(d.length)volley(d);
@@ -1199,7 +1457,8 @@ const Sorcery=(()=>{
        for(const [uid,time] of deaths)call(time,()=>ctx.retire(uid));
      }
      contacts.sort((a,b)=>a.time-b.time);
-     const button=isPower?$('.h'+n+' .skill'):null;
+     const blood=ctx.a?.type==='blood';
+     const button=isPower?$('.h'+n+(blood?' .bloodPower':' .skill')):null;
      const spent=button?.classList.contains('spent');
      // Leave enough time to read both sides on a fast opponent turn.
      // Keep the midpoint inside the canvas lifetime on a slow compositor.
@@ -1215,7 +1474,7 @@ const Sorcery=(()=>{
      // added to long sequences using the final strike instead of its tail.
      const lastStrike=contacts.findLast(item=>item.meta?.damageCast);
      const tempo=lastStrike?Math.min(length,lastStrike.time+235):length;
-     const speed=baseSpeed*(serial?1:isPower?1.14:Math.min(Motion.pace.spell,1+405/tempo));
+     const speed=sourceTimed?1:baseSpeed*(serial?1:isPower?1.14:Math.min(Motion.pace.spell,1+405/tempo));
      const flipMs=button?Math.max(237,385*speed):0;
      const duration=Math.max(flipMs,length*speed);
      let flip;
@@ -1234,7 +1493,7 @@ const Sorcery=(()=>{
          ],{duration:flipMs,easing:'linear',fill:'both'});
        }
        await new Promise((resolve,reject)=>{
-         let id,prev,elapsed=0,index=0,pressure=0,painted=false,frames=0,late=0;
+         let id,prev=sourceTimed?document.timeline.currentTime:null,elapsed=0,index=0,pressure=0,painted=false,frames=0,late=0;
          const done=()=>{
            clearTimeout(expiry);cancelAnimationFrame(id);
            document.removeEventListener('visibilitychange',done);resolve();
@@ -1255,7 +1514,7 @@ const Sorcery=(()=>{
                frames=late=0
              }
            }
-           elapsed+=Math.min(52,step);
+           elapsed+=sourceTimed?Math.max(0,step):Math.min(52,step);
            // Back off only the decorative trail sparks during sustained
            // slow frames, without changing flight, impacts or damage time.
            pressure=Math.max(0,Math.min(6,pressure+(step>25?1:-.5)));
@@ -1268,7 +1527,7 @@ const Sorcery=(()=>{
              if(item.run){item.run();continue}
              ctx.contact?.(item.list,item.meta);
              const tolerance=item.meta?.damageCast?10:18;
-             if(item.meta&&time-item.time>tolerance){
+             if(!sourceTimed&&item.meta&&time-item.time>tolerance){
                time=item.time+tolerance;elapsed=time*speed
              }
            }
@@ -1288,7 +1547,7 @@ const Sorcery=(()=>{
        });
      }finally{
        flip?.cancel();
-       if(button&&!spent)button.classList.toggle('spent',!!s.p[n].used);
+       if(button&&!spent)button.classList.toggle('spent',blood?s.p[n].zBloodUsed===s.turn:!!s.p[n].used);
        canvas.remove();canvas.width=canvas.height=1;
      }
    }
@@ -1296,9 +1555,9 @@ const Sorcery=(()=>{
  }
  async function animate(ctx,isPower){
    if(document.hidden||!data.opt.motion)return;
-   const counter=ctx.events.some(e=>e.type==='reveal'&&['AV_226','CORE_EX1_287','EX1_287'].includes(C(e.id)?.code));
+   const counter=ctx.countered;
    // Keep an opponent's hidden secret indistinguishable until its reveal.
-   let school=isPower?schools[ctx.skill.job]:counter||ctx.c?.secret?'SECRET':ctx.c?.spellSchool;
+   let school=isPower?(ctx.a?.type==='blood'?'BLOOD':schools[ctx.skill.job]):counter||ctx.c?.secret?'SECRET':ctx.c?.spellSchool;
    if(!isPower&&!counter&&!ctx.c?.secret){
      const name=ctx.c?.name||'';
      if(/麦芽岩浆|炎爆术|火球术|烈焰风暴/.test(name))school='FIRE';

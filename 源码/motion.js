@@ -164,7 +164,7 @@ const Motion=(()=>{
    const {surface,...pose}=held||{};
    const area=held?pose:null;
    const from=area||handPose(srcEl,n,root)||mark(
-     a.type==='skill'?$('.h'+n+' .skill'):a.type==='choose'?$('.workCentre')||$('.discover [data-a="discover:'+a.index+'"]')||getUnit(s.choice?.actor):getUnit(a.from??a.uid??n)
+     a.type==='skill'?$('.h'+n+' .skill'):a.type==='blood'?$('.h'+n+' .bloodPower'):a.type==='choose'?$('.workCentre')||$('.discover [data-a="discover:'+a.index+'"]')||getUnit(s.choice?.actor):getUnit(a.from??a.uid??n)
    )||center(n?.27:.76,n?.06:.88);
    return {a,s,n,c,cryReady,cryStats,hidden,old,from,srcEl,surface,hands:s.p.map(E.traceHand),width:root.width,height:root.height,beforeFX:ExpMotion.before(a,s),skill:E.skillFor(p),weapon:p.weapon&&{...p.weapon},
      at:uid=>old.get(uid),to:old.get(a.target)||null,speed:n?rivalTiming.durationScale:1,
@@ -200,7 +200,7 @@ const Motion=(()=>{
  }
  // Preserve the individual landing angle as well as the expanded hand size.
  // The final hand slots are reserved before the first composited frame.
- async function draws(events,speed=1,includeGains=false,source=null,lead=0,origins=null){
+ async function draws(events,speed=1,includeGains=false,source=null,lead=0,origins=null,action=null){
    if(!motion()||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
    const list=events.filter(e=>['draw','burn'].includes(e.type)||includeGains&&e.type==='gain');
    if(!list.length)return;
@@ -248,6 +248,7 @@ const Motion=(()=>{
        let travel;
        cue(delay,()=>S.fx('draw'));
        if(!gain&&decks[n]){
+         StageSupport.lift(action,e,start,delay,t);
          // Only the cover moves. The new deck count was committed already.
          decks[n].animate([{translate:'0 0',easing:'ease-in-out'},
            {translate:'.87cqh -.5cqh',offset:.3,easing:'ease-in-out'},
@@ -505,10 +506,12 @@ const Motion=(()=>{
      dropped?{x:from.x,y:Math.min(from.y,height*.66)}:center(.48,.61);
    const scale=bank?.34:n?.51:board?.83:.67;
    const casting=c.type==='spell'&&!bank&&!n;
-   const duration=mul(concealed?234:n?502:dropped?(bank?150:casting?151:132):243,speed);
+   const timed=casting&&!k.countered&&!k.deferredPlay&&CardStage.get(k,c);
+   const duration=timed?Math.min(212,118+Math.hypot(from.x-dest.x,from.y-dest.y)/height*202):
+     mul(concealed?234:n?502:dropped?(bank?150:casting?151:132):243,speed);
    if(!hidden&&!bank&&!n)polish(el,'#b9eaff',duration*1.16,duration*.09);
    k.from=dest;k.scale=scale;
-   await landed(anim(el,path(22,t=>{
+   await landed(anim(el,path(timed?36:22,t=>{
      const u=casting?1-(1-t)**3*(1+1.38*t):1-(1-t)**2.18,arc=Math.sin(Math.PI*u);
      const pt=curve(from,dest,u,(n?-1:1)*height*(dropped?.011:.041),-height*(dropped?.013:.045));
      const size=initial+(scale-initial)*u+arc*(bank?.034:dropped?.016:.075);
@@ -532,21 +535,22 @@ const Motion=(()=>{
    const {from,scale,speed}=k;
    // Burn away the ink while the cast gathers. Keep the sheet upright
    // through the bright edge so it never turns into a spinning sliver.
-   const selfCast=!k.n&&k.c?.type==='spell';
-   const stamp=mul(k.n?281:selfCast?305:255,speed),end={x:from.x,y:from.y-H()*.025};
+   const selfCast=!k.n&&k.c?.type==='spell'&&!k.countered&&!k.deferredPlay;
+   const cueTrack=selfCast&&CardStage.get(k,k.c);
+   const stamp=cueTrack?Math.max(142,Math.min(305,CardStage.contact(cueTrack)*.81)):mul(k.n?281:selfCast?305:255,speed),end={x:from.x,y:from.y-H()*.025};
    // Keep an outline for a beat as the picture turns to blue glass (151.20 s).
    // Hidden opponent cards only show their back, never a spell silhouette.
    if(selfCast){
-     const glass=node('spellTrace','<svg viewBox="0 0 140 212" fill="none" stroke-linejoin="round"><path d="M17 18Q70 10 126 19L126 192Q78 199 17 192ZM17 105L126 104M21 23L122 103M121 23L20 102M22 109L121 190M123 109L18 190"/><circle cx="19" cy="21" r="14"/><path d="M18 96Q69 84 124 96L131 111 Q67 100 10 112Z"/></svg>');
+     const glass=node('spellTrace','<svg viewBox="0 0 140 212" fill="none" stroke-linejoin="round"><path d="M14 106Q12 52 20 25Q62 11 108 19M124 59Q130 126 122 182Q102 196 55 190" style="fill:none"/><path style="fill:none" d="M26 33Q43 23 73 23M115 168Q115 184 89 183"/></svg>');
      temp(glass,[
        {transform:frame(from,scale*.99),opacity:0},
        {transform:frame(mix(from,end,.3),scale*1.012),opacity:.79,offset:.36},
        {transform:frame(end,scale*.985),opacity:.44,offset:.61},
        {transform:frame({...end,y:end.y-H()*.026},scale*.968),opacity:0}
-     ],mul(408,speed),0,'linear');
+     ],stamp*.98,0,'linear');
      // Keep the already decoded card on its own compositor layer. Let
      // the glass supply the glint without filtering a moving image.
-     temp(k.card,path(16,t=>{
+     temp(k.card,path(27,t=>{
        const u=smooth(t),size=scale*(1+.019*Math.sin(Math.PI*u)-.047*u*u);
        return {transform:frame(mix(from,end,u),size),opacity:1-smooth(Math.max(0,(t-.17)/.83))};
      }),stamp,0,'linear');
@@ -1188,42 +1192,44 @@ const Motion=(()=>{
    // The player has already held and positioned this card. Keep the
    // opponent's reading time, shorten the local handoff to the board.
    const baseline=mul(sheet?k.n?1320:(relaxed?505:435)+Math.min(95,Math.hypot(from.x-dst.x,from.y-dst.y)*.25):327,speed);
-   const {ms,p:profile,big}=ExpMotion.arrival({...k,speed},el,dst,primary,step,baseline);
+   const {ms,p:profile,big,stage}=ExpMotion.arrival({...k,speed},el,dst,primary,step,baseline);
    const floor={x:dst.x,y:dst.y+dst.h*.38,w:dst.w,h:dst.h};
    const rare=el.classList.contains('golden')||el.classList.contains('r3');
    const massive=primary&&(k.c?.cost>=6||el.classList.contains('place'));
    if(sheet){
      // Slide the entire leaf over its final board space before the printed
      // outline evaporates. The portrait beneath is a separate, intact token.
-     const angle=from.angle||0,span=ms*(big?.61:relaxed?.652:.70);
+     const angle=from.angle||0,span=stage?
+       Math.min(k.n?790:549,ms,stage.begin+(stage.hit-stage.begin)*.43):ms*(big?.61:relaxed?.652:.70);
      const hover={x:dst.x,y:dst.y-dst.h*(k.n?.36:.147)};
      const ink=!k.n?'#ffe496':profile?'#61dbff':k.n?'#ff6d34':rare?'#ffd147':'#69e6ff';
      const size=k.n?.815:.703;
-     temp(sheet,path(35,t=>{
+     temp(sheet,path(stage?Math.max(36,Math.min(96,Math.ceil(span/12))):35,t=>{
        const slide=Math.min(1,t/.69),u=1-(1-slide)**2.15;
        const heat=smooth(Math.min(1,Math.max(0,(t-.23)/.47)));
        const fade=smooth(Math.max(0,(t-.609)/.391));
        const bow=Math.sin(u*Math.PI);
        const pt=curve(from,hover,u,height*(k.n?.075:.015),-height*(k.n?.028:.03));
        const zoom=k.scale+(size-k.scale)*u+.038*heat-.128*fade;
-       const light=1+heat*(rare?.54:.32)+fade*.31;
+       const light=1+heat*(rare?.64:.39)+fade*.53;
        const key={transform:frame(pt,zoom,angle*(1-u)+(k.n?-7:3)*bow,7*bow+(from.yaw||0)*(1-u)),opacity:1-fade};
-       if(!touchBridge)key.filter='brightness('+light+')';
+       if(!touchBridge)key.filter='brightness('+light+') saturate('+(1+.48*heat)+') drop-shadow(0 0 '+(8*heat)+'px #6fe5ffb8)';
        return key;
      }),span,step,'linear');
      if(!k.n)polish(sheet,ink,span*.57,step+span*.303);
      k.card=null;
    }
-   const start=step+(sheet?ms*(big?.50:relaxed?.409:.47):0),span=step+ms-start;
-   const seat=relaxed?.598:.63,landing=start+span*seat;
+   const start=step+(stage?stage.begin:sheet?ms*(big?.50:relaxed?.409:.47):0),span=step+ms-start;
+   const seat=stage?(stage.hit-stage.begin)/span:relaxed?.598:.63,landing=start+span*seat;
+   const reveal=stage?.visible?Math.min(seat,Math.max(0,(stage.visible-stage.begin)/span)):0;
    // The projection grows sharper as the portrait approaches the leather.
    const shadow=node('ground');
    shadow.style.width=dst.w*1.42+'px';shadow.style.height=dst.h*.47+'px';
    temp(shadow,[{transform:frame(floor,.65),opacity:0},
-     {transform:frame(floor,.84),opacity:.31,offset:.28,easing:'ease-in'},
+     {transform:frame(floor,.84),opacity:.31,offset:stage?seat*.45:.28,easing:'ease-in'},
      {transform:frame(floor,1.05),opacity:.77,offset:seat,easing:'ease-out'},
      {transform:frame(floor,.89),opacity:0}],span,start,'linear');
-   const accented=primary&&ExpMotion.battlecryLanding(k,dst,start,landing,start+span);
+   const accented=!!stage||primary&&ExpMotion.battlecryLanding(k,dst,start,landing,start+span);
    if(!accented){
      const halo=node(k.a.type==='skill'?'rift':'wisp');
      temp(halo,[{transform:frame(floor,.35),opacity:0},{transform:frame(floor,.94),opacity:.63,offset:.614},
@@ -1232,19 +1238,23 @@ const Motion=(()=>{
    const pose=(y,sx,sy,pitch=0)=>'translate3d(0,'+y+'%,0) perspective(480px) rotateX('+pitch+'deg) scale('+sx+','+sy+')';
    const stats=el.querySelector('.stats');
    if(stats)stats.animate([{opacity:0},{opacity:1}],{
-     duration:span*.18,delay:start+span*.085,fill:'backwards'});
+     duration:span*.18,delay:start+span*Math.max(.085,reveal),fill:'backwards'});
    const landingFrames=[
-     {opacity:0,transform:big?pose(2,.42,.45,-17):sheet?pose(-15,.98,.99,8):pose(1,.61,.54,-14),
+     {opacity:0,transform:big?pose(-16,.48,.58,-23):sheet?pose(-15,.98,.99,8):pose(1,.61,.54,-14),
        filter:'brightness(1.37)',easing:'cubic-bezier(.20,.54,.35,1)'},
-     {opacity:1,transform:pose(big?-17:sheet?(massive?-32:-24):-13,big?1.07:1.12,big?1.09:1.13,-8),
-       filter:'brightness(1.05)',offset:.265,easing:'cubic-bezier(.41,.01,.75,.53)'},
+     {opacity:1,transform:pose(big?-37:sheet?(massive?-32:-24):-13,big?1.31:1.12,big?1.35:1.13,big?-13:-8),
+       filter:'brightness(1.05)',offset:stage?seat*.43:.265,easing:'cubic-bezier(.41,.01,.75,.53)'},
      {transform:massive?pose(3,1.056,.935,5):pose(2,1.032,.957,3),filter:'brightness(1.14)',offset:seat,easing:'cubic-bezier(.16,.69,.34,1)'},
-     {transform:pose(-1.55,.994,1.015,-1.2),filter:'brightness(1.02)',offset:.767,easing:'ease-in-out'},
+     {transform:pose(-1.55,.994,1.015,-1.2),filter:'brightness(1.02)',offset:stage?seat+(1-seat)*.43:.767,easing:'ease-in-out'},
      {opacity:1,transform:pose(0,1,1),filter:'brightness(1)'}
    ];
    // The halo and ripple mark contact. Avoid filtering the entire moving
    // portrait every frame in WebKit, keeping all landing timings unchanged.
    if(touchBridge)for(const key of landingFrames)delete key.filter;
+   if(reveal){
+     for(const key of landingFrames)delete key.opacity;
+     el.animate([{opacity:0},{opacity:1}],{duration:Math.min(100,span*.23),delay:start+span*reveal,fill:'backwards'})
+   }
    const body=el.animate(landingFrames,{duration:span,delay:start,easing:'linear',fill:'backwards'});
    if(primary&&relaxed&&k.cryReady&&!k.volley&&!k.s.choice&&k.s.phase==='battle'&&
       !k.events.some(e=>e.type==='ability')){
@@ -1255,8 +1265,8 @@ const Motion=(()=>{
      if(primary&&!k.n&&playing===k)arenaPulse('land');
      S.fx('summon',massive?1:primary?.56:.2)
    });
-   dust(floor,speed,landing,massive?1.43:primary?1.1:.7);
-   if(primary||!step){
+   if(!stage)dust(floor,speed,landing,massive?1.43:primary?1.1:.7);
+   if(!stage&&(primary||!step)){
      const ripple=node('ripple');
      temp(ripple,[{transform:frame(floor,.15),opacity:0},
        {transform:frame(floor,.64),opacity:.94,offset:.26},
@@ -1289,6 +1299,7 @@ const Motion=(()=>{
      old.set(pos.uid,pos);
    }
    old.set(e.target,dst);
+   if(!k.hidden)EntranceVoice.play(c);
    const settled=arrive(token,dst,k,0,true);
    k.from=dst;
    // A volley emits its own projectiles from the landed token.
@@ -1515,19 +1526,45 @@ const Motion=(()=>{
    const a=anim(el,[{filter:'brightness(2.4)',transform:'scale(1.21)'},{filter:'brightness(1)',transform:'scale(1)'}],mul(260,speed));
    a.finished.then(()=>a.cancel(),()=>{});
  }
+ // A counter is logged immediately after the play it stopped. In particular
+ // Oh My Yogg! may then generate another play with a counter of its own.
+ const counters=new Set(['AV_226','EX1_287','MAW_006','DMF_236']);
+ function markCounters(k){
+   const stopped=k.counteredPlays=new Set();
+   let primary;
+   for(const [i,e] of k.events.entries()){
+     if(e.type!=='play'&&e.type!=='secret')continue;
+     if(k.a.type==='play'&&e.side===k.n)primary??=e;
+     const next=k.events[i+1];
+     if(next?.type==='reveal'&&next.side!==e.side&&
+        (next.countered||counters.has(C(next.id)?.code?.replace(/^CORE_/,''))))stopped.add(e);
+   }
+   k.countered=stopped.has(primary);
+   k.deferredPlay=k.a.type==='play'&&!primary&&k.s.choice?.mode==='rewind';
+ }
  async function play(k){
    const {n,s,c,a,speed}=k;
    const events=k.events=s.events.slice();
+   markCounters(k);
+   if(!k.hidden&&!k.countered&&!k.deferredPlay&&a.type==='play'&&c){
+     const landed=events.some(e=>e.side===n&&(e.type==='summon'||e.type==='weapon'&&e.value)&&E.sameCard(e.id,c.id));
+     if((landed&&(!motion()||c.type==='weapon'))||c.type==='hero')EntranceVoice.play(c);
+   }
+   if(!k.hidden&&a.type==='choose')for(const e of events){
+     if(e.type==='summon'&&events.some(v=>v.type==='play'&&!k.counteredPlays.has(v)&&v.side===e.side&&E.sameCard(v.id,e.id))){
+       EntranceVoice.play(C(e.id));break
+     }
+   }
    const drawFirst=a.type==='skill'&&k.skill.job==='术士'&&events.findIndex(e=>e.type==='draw')>=0;
    const turn=events.find(e=>e.type==='turn');
    // Retire a prior reading copy before starting the next public action.
-   const replaceRail=!n||a.type==='play'||a.type==='skill'||a.type==='end'||s.phase==='over';
+   const replaceRail=!n||a.type==='play'||a.type==='skill'||a.type==='blood'||a.type==='end'||s.phase==='over';
    for(const sheet of fx.querySelectorAll(replaceRail?'.readCopy,.secretRail':'.readCopy')){
      if(!motion())sheet.remove();
      else temp(sheet,[{opacity:getComputedStyle(sheet).opacity},{opacity:0}],mul(117,speed));
    }
    if(!motion()){
-     S.fx(c?c.hp?'summon':'spell':a.type==='end'?'turn':a.type==='choose'?'pick':a.type);
+     S.fx(k.countered||k.deferredPlay?'pick':c?c.hp?'summon':'spell':a.type==='end'?'turn':a.type==='choose'?'pick':a.type==='blood'?'skill':a.type);
      if(n&&c&&!k.hidden&&!document.hidden){
        const el=cardEl(c.id);el.style.transform=frame(readingPoint(true),1.3);
        await wait(mul(670,speed));el.remove()
@@ -1588,15 +1625,24 @@ const Motion=(()=>{
      for(const e of events.filter(e=>e.type==='reveal').slice(0,3)){
        await Harbor.reveal(cardEl(e.id),e.side,speed);
      }
-     if(a.type==='attack')await strike(k);
+     if(a.type==='attack'){
+     // Triggered abilities and revealed traps share the attack's public log.
+     // The initial exchange already has a dedicated contact animation.
+     await strike(k);
+     ExpMotion.triggers(k)
+   }
      else{
-       if(a.type==='skill'){
+       if(k.countered||k.deferredPlay){
+         dissolve(k);
+         if(k.countered)await Sorcery.cast(k);
+       }else if(a.type==='skill'||a.type==='blood'){
          if(n)await wait(mul(343,speed));
          S.fx('skill');await Sorcery.power(k)
        }else if(a.type==='play'&&c?.type==='spell'){
          S.fx('spell');dissolve(k);formTide(k);await Sorcery.cast(k)
        }else if(a.type==='location'||a.type==='launch'||a.type==='play'&&c?.type==='hero'){
-         dissolve(k);S.fx('spell');pop(k.from,'#75ccff',speed,1.35);
+         dissolve(k);S.fx('spell');
+         if(!(c?.type==='hero'&&CardStage.event(k,c,'main',k.at(n))))pop(k.from,'#75ccff',speed,1.35);
          await wait(mul(215,speed))
        }else if(a.type==='end'){
          S.fx('turn');
@@ -1637,7 +1683,7 @@ const Motion=(()=>{
            if(carry&&el.isConnected)k.from={...mark(el),selected:true};
          }
        }
-       if(a.type==='play'&&c)await deploy(k);
+       if(a.type==='play'&&c&&!k.countered&&!k.deferredPlay)await deploy(k);
        const pause=ExpMotion.triggers(events.some(e=>e.type==='ability')?{...k,speed:speed*pace.unit}:k);
        if(pause)await wait(pause);
        if(k.volley)await Sorcery.volley(k);
@@ -1689,7 +1735,7 @@ const Motion=(()=>{
      // Reserve the new hand slot now. The normal turn draw leaves the
      // stack during the banner's exit, separate from opening and spell draws.
      const lead=a.type==='end'&&turn?.side===0?mul(800,speed):0;
-     const reading=draws(k.treasures?events.filter(e=>!k.treasures.has(e)):events,turn?.side===0?1:speed,true,k.from,lead,k.hands);
+     const reading=draws(k.treasures?events.filter(e=>!k.treasures.has(e)):events,turn?.side===0?1:speed,true,k.from,lead,k.hands,k);
      // Only the board motion is a prerequisite to the next attack. Let
      // non-interactive card flights land at their full original speed.
      await Promise.all([HandUI.untilInput(s,reading,true),settled]);

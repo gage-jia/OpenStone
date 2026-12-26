@@ -518,6 +518,9 @@ function log(s,type,side,text,extra,product=false){
  if(['burn','remove','discard'].includes(type))s.lostCards=(s.lostCards||0)+1;
  if(s.sim)return;
  const event={type,side,text,...extra};
+ // Presentation can look up an already visible actor from its board uid.
+ // Keep buff metadata separate from damage, card production and targeting.
+ if(type==='buff'&&s.source?.uid>=2)event.effectUid=s.source.uid;
  if((type==='draw'||type==='gain')&&!event.cast){
    const h=s.p[side].hand,slots=handOrigins.get(h);
    if(slots&&h.length)slots[h.length-1]=event
@@ -774,7 +777,7 @@ function heal(s,u,n,source=s.source){
    u.hp+=value;
    if(u.uid<2)u.hpChangeTurn=s.turn;
    if(u.enraged&&u.hp===u.maxHp){u.enraged=false;u.atk=Math.max(0,u.atk-3)}
-   log(s,'heal',u.side,nameOf(u)+'恢复'+value+'点生命值',{value,target:u.uid,lifeAfter:u.hp,armorAfter:u.armor||0,maxLife:u.maxHp});
+   log(s,'heal',u.side,nameOf(u)+'恢复'+value+'点生命值',{value,target:u.uid,lifeAfter:u.hp,armorAfter:u.armor||0,maxLife:u.maxHp,...(source?.uid>=2?{effectUid:source.uid}:{})});
  }
  if(u.uid>=2&&n>value)for(const p of s.p)for(const v of crew(p))if(v!==u&&is(v,'GDB_441'))buff(s,u,0,n-value);
  if(value>0&&source?.side===1-u.side)for(const v of crew(s.p[source.side]))if(is(v,'TLC_821'))strike(s,v,u);
@@ -3426,6 +3429,12 @@ function run(s,a,noRewind=false){
    if(c.secret&&p.side)log(s,'secret',p.side,'敌方使用了一张奥秘牌',{secretClass:c.jobs[0]});
    else playRef=log(s,'play',p.side,label(p)+'打出「'+c.name+'」'+(combo&&c.text.includes('连击')?'（连击）':'')+(t?' → '+nameOf(t):''),{id,target:a.target});
    const watchers=crew(p),opponents=crew(q);
+   // Annotate the public play only when a passive really produced an event.
+   // No synthetic log entries: adjacency still determines counters and volleys.
+   const publicPlay=!s.sim&&!c.secret&&s.events.at(-1);
+   const notePassive=v=>{
+     if(publicPlay?.type==='play'&&v?.uid>=2)(publicPlay.responders??=[]).push(v.uid)
+   };
    const spell=c.type==='spell',weapon=c.type==='weapon';
    const murmur=c.hp&&battlecry(c)&&watchers.some(v=>is(v,'GDB_448'));
    const niri=price===1&&watchers.filter(v=>is(v,'TLC_836')).length;
@@ -3481,7 +3490,12 @@ function run(s,a,noRewind=false){
      p.castingPower=spellDamage(p,c);p.nextSpellPower=0;p.titanDiscount=0;
      if(p.tide||holds(p,x=>x.code==='VAC_304'))p.tide=p.hand.map((id,i)=>card(id).code==='VAC_304'?[...(p.tide?.[i]||[]),originalId(c)]:null);
      solarRule(p)?.beforeSpell?.(s,p,q,p,c,price);
-     for(const v of watchers)if(alive(v))passive(v).beforeSpell?.(s,p,q,v,c,price);
+     for(const v of watchers)if(alive(v)){
+       const fx=passive(v);if(!fx.beforeSpell)continue;
+       const prior=s.events.length;
+       fx.beforeSpell(s,p,q,v,c,price);
+       if(s.events.length>prior)notePassive(v)
+     }
    }
    const double=(s.constructed&&((spell&&price<=2&&has(p,'VAC_507'))||(u&&battlecry(c)&&p.zHeart===s.turn)||
      (spell&&has(p,'CATA_154')&&!c.jobs.includes('中立')&&!c.jobs.includes(p.job))||
@@ -3502,6 +3516,7 @@ function run(s,a,noRewind=false){
    withPlay(s,playRef,()=>{
      if(!location)ef.play?.(s,p,q,t,combo,u,a.index,price);
      for(let n=triple?2:double?1:0;n>0&&(!t||alive(t));n--){
+       if(!triple&&!spell&&ef.play&&battlecry(c))notePassive(watchers.find(v=>is(v,'LOE_077')));
        ef.play?.(s,p,q,t,spell&&combo,u,a.index,price);
        if(spell)casts++;
      }
@@ -3532,9 +3547,11 @@ function run(s,a,noRewind=false){
        if(!alive(v)||!p.board.includes(v))continue;
        const e=passive(v);
        s.source=sourceOf(v);
+       const prior=s.events.length;
        e.spell?.(s,p,q,v,c,price);
        if(e.burst&&!v.burst){v.burst=true;e.burst(s,p,q,v,c,price)}
        if(v.spellGift){v.spellGift=false;giftSpellburst(s,p)}
+       if(s.events.length>prior&&s.events.slice(prior).some(ev=>['draw','gain','shuffle','summon'].includes(ev.type)))notePassive(v);
        delete s.source;
      }
    }

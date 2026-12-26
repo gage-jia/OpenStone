@@ -217,6 +217,7 @@
   function setup(options={}) {
     if (typeof options.music==='boolean') musicOn=options.music;
     if (typeof options.fx==='boolean') fxOn=options.fx;
+    if(!fxOn)globalThis.EntranceVoice?.stop();
     if (!ctx) return;
     duckEnd=0;
     fade(score.output,musicOn ? .47 : 0,.072);
@@ -423,5 +424,6 @@
   globalThis.addEventListener('pageshow',()=>visibility(true));
   globalThis.addEventListener('blur',()=>visibility(false));
   globalThis.addEventListener('focus',()=>visibility(true));
-  globalThis.Sound=Object.freeze({unlock,setup,scene:sceneChange,fx:effect});
+  globalThis.Sound=Object.freeze({unlock,setup,scene:sceneChange,fx:effect,
+    voiceBus:()=>active&&fxOn&&ctx?.state==='running'?effects?.output:null});
 })();

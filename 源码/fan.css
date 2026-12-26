@@ -29,7 +29,7 @@
  height:var(--fan-height);width:var(--stride);min-width:0;max-width:none;
  margin:0;padding:0;overflow:visible;transform:none;translate:none;
  border:0;box-shadow:none;background:none;filter:none;isolation:isolate;
- z-index:auto;pointer-events:auto;touch-action:none;outline-offset:-.4cqh
+ z-index:auto;pointer-events:auto;touch-action:none;outline:none
 }
 #shell .battle .bottomhand .hand .handcard:last-child{width:var(--fan-width)}
 #shell .battle .hand .handcard .handStock{
@@ -65,6 +65,11 @@
 #shell .battle .bottomhand .hand .handcard.handReading,
 #shell .battle .bottomhand .hand .handcard:focus-visible{
  z-index:2;translate:0 -1.85cqh;filter:brightness(1.11)
+}
+/* The rectangular button spans only the clickable strip. Keyboard focus
+   follows the illustrated outline of the whole tilted card. */
+#shell .battle .bottomhand .hand .handcard:focus-visible .handStock{
+ filter:drop-shadow(0 0 .35cqh #fff7bd) drop-shadow(0 0 1cqh #ffc34d)
 }
 @media(hover:hover) and (pointer:fine){
  #shell .battle .bottomhand:not(.fanHeld) .hand .handcard:not(.handGone):hover{

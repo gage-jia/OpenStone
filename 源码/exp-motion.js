@@ -68,7 +68,7 @@ const ExpMotion=(()=>{
  }
  // Never query enemy hand images for concealed actions or borrow the card RNG.
  function prepare(k){
-   if(!k.hidden)load(lookup(k.c?.id));
+   if(!k.hidden){load(lookup(k.c?.id));EntranceVoice.preload(k.c)}
    for(const e of k.events){
      if(e.type==='summon'||e.type==='ability')load(lookup(e.id));
    }
@@ -148,6 +148,38 @@ const ExpMotion=(()=>{
      }
    }
  }
+ // Keep the clean light pass from this exact card when a measured stage
+ // takes over its timing. The matte is optional on file:// and iOS.
+ function drawMatte(g,p,plate,t,opacity){
+     const [w,b,count,screen,strength,lag]=frames[p.sheet];
+     const u=clamp((t-lag)/(1-lag));
+     const idx=u*(count-1),idx0=Math.floor(idx);
+     const W=3.93*screen,H=W*b/w;
+     const shift=p.code==='TTN_075'?-H*.14:p.code==='TIME_209'?-H*.22:p.code==='TTN_800'?-H*.25:0;
+     const xShift=p.code==='TTN_800'?W*.159:0;
+     g.globalCompositeOperation='source-over';
+     const draw=(i,v)=>{
+       if(i>=count||v<=0)return;
+       opacity(pulse(u,.15,.24)*strength*v);
+       g.drawImage(plate,(i%4)*w+1,~~(i/4)*b+1,w-2,b-2,xShift-W/2,-H/2+shift,W,H);
+     };
+     draw(idx0,1-(idx-idx0));draw(idx0+1,idx-idx0);
+     g.globalCompositeOperation='lighter';
+   }
+ function accent(code,unit){
+   const p=ids.get(code)?.find(x=>x.mask&(unit?bits.enter|bits.summon:bits.spell));
+   if(!p||!p.sheet&&!ExpAll.lights[p.ref+':'+p.code])return;
+   const img=load(p);
+   return (g,t,alpha,side)=>{
+     g.save();g.globalCompositeOperation='lighter';
+     lightPass(g,p,t,42,alpha*.82,side?-1:1);
+     if(img?.complete&&img.naturalWidth){
+       const plate=ParticleMatte.load(p.sheet,img);
+       if(plate)drawMatte(g,p,plate,t,v=>g.globalAlpha=clamp(alpha*v));
+     }
+     g.restore()
+   }
+ }
  function paint(g,p,pos,h,t,size=1,alpha=1,stage='enter',side=0,detail=1){
    if(!p||!pos||t<=0||t>=1)return;
    const {form,energy,reach,seed}=p,[low,mid,hi]=p.color;
@@ -159,7 +191,7 @@ const ExpMotion=(()=>{
    const dx=(at(p,t,1)-p.path[1])*.24,dy=(at(p,t,2)-p.path[2])*.23*turn;
    const radius=34+reach*23+energy*12;
    const rotation=seed*.157;
-   const plate=ink&&ink.complete&&ink.naturalWidth>0;
+   const plate=ink&&ink.complete&&ink.naturalWidth>0&&ParticleMatte.load(p.sheet,ink);
    const groundRing=!p.sheet&&(stage==='enter'||stage==='summon')&&
      ['gate','door','grave','blood','shade'].includes(form);
    const intensity=(.42+gain*.44+energy*.31)*(plate?.72:1);
@@ -345,22 +377,7 @@ const ExpMotion=(()=>{
    }
    // Interpolate adjacent matte frames at the current compositor time.
    // The shape and motion belong to the source, anchoring belongs to this match.
-   if(plate){
-     const [w,b,count,screen,strength,lag]=frames[p.sheet];
-     const u=clamp((t-lag)/(1-lag));
-     const idx=u*(count-1),idx0=Math.floor(idx);
-     const W=3.93*screen,H=W*b/w;
-     const shift=p.code==='TTN_075'?-H*.14:p.code==='TIME_209'?-H*.22:p.code==='TTN_800'?-H*.25:0;
-     const xShift=p.code==='TTN_800'?W*.159:0;
-     g.globalCompositeOperation='source-over';
-     const draw=(i,v)=>{
-       if(i>=count||v<=0)return;
-       opacity(pulse(u,.15,.24)*strength*v);
-       g.drawImage(ink,(i%4)*w+1,~~(i/4)*b+1,w-2,b-2,xShift-W/2,-H/2+shift,W,H);
-     };
-     draw(idx0,1-(idx-idx0));draw(idx0+1,idx-idx0);
-     g.globalCompositeOperation='lighter';
-   }
+   if(plate)drawMatte(g,p,plate,t,opacity);
    lightPass(g,p,t,radius,a*(groundRing?.22:plate?.31:.94),turn);
    const n=stage==='summon'?9:22;
    for(let i=0;i<n;i++){
@@ -414,7 +431,8 @@ const ExpMotion=(()=>{
  let active;
  function end(){
    if(!active)return;
-   const {canvas,request}=active;
+   const {canvas,request,veil}=active;
+   veil?.remove();
    cancelAnimationFrame(request);canvas.remove();canvas.width=canvas.height=1;active=null;
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)end()});
@@ -447,13 +465,36 @@ const ExpMotion=(()=>{
    if(active.resize)fit(active);
    if(active.painted)g.clearRect(0,0,w,h);
    active.painted=false;
+   let opacity=0;
+   const detail=Math.min(active.detail,queue.length>5?.32:queue.length>2?.73:1);
+   // One leading scene at a time; retain the other actors' personal hit
+   // flashes. A settling tail gives way smoothly when the next play begins.
+   let lead,top=0;
+   for(const item of queue){
+     if(!item.priority||now<item.start)continue;
+     const score=item.priority*Math.max(.1,1-(now-item.start)/item.ms);
+     if(score>top){lead=item;top=score}
+   }
    for(const item of queue){
      const u=(now-item.start)/item.ms;
-     if(u>0&&u<1){item.paint(g,h,u,active.detail);active.painted=true}
+     if(u>0&&u<1){
+       if(item.exposure)opacity=Math.max(opacity,item.exposure(u));
+       const dose=item===lead||!item.priority?1:queue.length>3?0:.16;
+       item.dose=lerp(item.dose??dose,dose,Math.min(1,cost/96));
+       item.paint(g,h,u,detail,item.dose);active.painted=true
+     }
+   }
+   if(opacity>.002&&!active.veil){
+     active.veil=document.createElement('div');active.veil.className='stageVeil';
+     active.veil.setAttribute('aria-hidden','true');canvas.before(active.veil)
+   }
+   if(active.veil){
+     if(opacity>.002)active.veil.style.opacity=opacity.toFixed(3);
+     else{active.veil.remove();active.veil=null}
    }
    active.request=requestAnimationFrame(tick)
  }
- function layer(k,p,ms,delay,paint,src,dst,radius){
+ function layer(k,p,ms,delay,paint,src,dst,radius,exposure,priority=0){
    if(!p||document.hidden||!data.opt.motion)return;
    if(active&&(active.s!==k.s||!active.canvas.isConnected))end();
    if(!active){
@@ -465,7 +506,14 @@ const ExpMotion=(()=>{
        left:Infinity,top:Infinity,right:0,bottom:0};
      fx.append(canvas)
    }
-   if(active.queue.length>=14)return;
+   if(active.queue.length>=14){
+     // Prefer a new public action over the fading tail of an earlier one.
+     const now=performance.now();
+     let old=active.queue.findIndex(v=>v.start+v.ms*.55<now);
+     if(old<0)old=active.queue.findIndex(v=>v.priority<=priority);
+     if(old<0)return;
+     active.queue.splice(old,1);
+   }
    const {w,h,ratio}=active,r=radius*h/393;
    const left=src?Math.max(0,Math.min(src.x,dst.x)-r):0;
    const top=src?Math.max(0,Math.min(src.y,dst.y)-r):0;
@@ -476,14 +524,27 @@ const ExpMotion=(()=>{
    active.right=Math.max(active.right,Math.ceil(right*ratio));
    active.bottom=Math.max(active.bottom,Math.ceil(bottom*ratio));
    active.resize=true;
-   const start=performance.now()+delay;
-   active.queue.push({start,until:start+ms,ms,paint});
+   const start=(document.timeline.currentTime??performance.now())+delay;
+   active.queue.push({start,until:start+ms,ms,paint,exposure,priority});
  }
  function mark(k,p,point,stage,{delay=0,ms=p?.length*k.speed,scale=1,power=1,side=k.n}={}){
    if(!p||!point)return;
    if(['enter','spell','ability','summon'].includes(stage))load(p);
-   layer(k,p,ms,delay,(g,h,t,detail)=>paint(g,p,point,h,t,scale,power,stage,side,detail),
-     point,point,lightData(p).extent*scale)
+   const local=StageFields.get(p.code)?.local;
+   if(local&&!k.hidden&&!k.preview&&stage!=='attack'){
+     return CardStage.start(k,p.code,point,{d:ms,hit:ms*.38,s:p.seed},{side,delay,scale,power,secondary:true})
+   }
+   const scene=!k.hidden&&!k.preview&&['enter','summon','death','equip','location','ability','end','start','react','trigger','change','magnet','spell'].includes(stage);
+   const w=k.width||shell.clientWidth;
+   layer(k,p,ms,delay,(g,h,t,detail,dose=1)=>{
+     if(scene){
+       const view={x:point.x*852/w-426,y:point.y*393/h-196.5};
+       g.save();g.translate(w/2,h/2);g.scale(w/852,h/393);
+       StagePanorama.paint(g,{d:ms,s:p.seed},p.code,t*ms,ms*.39,side,detail,power*dose,'trigger',view);
+       g.restore()
+     }
+     paint(g,p,point,h,t,scene?scale*1.28:scale,power,stage,side,detail)
+   },scene?null:point,point,lightData(p).extent*scale,undefined,scene?1:0)
  }
  function ray(k,p,from,to,ms,delay=0,i=0){
    if(p&&from&&to)layer(k,p,ms,delay,(g,h,t)=>flight(g,p,from,to,h,t,i),
@@ -498,14 +559,17 @@ const ExpMotion=(()=>{
    // The rewind button and local effect branches can be inspected. A normal
    // Discover result, including an opposing choice, stays in the hand.
    const selected=choice&&!choice.unitPage&&!choice.xAssembly&&['buff','rewind'].includes(choice.mode)?choice.ids?.[a.index]:null;
-   return {actors,selected,rewinding:choice?.mode==='rewind'&&a.index===1};
+   const quick=a.type==='play'&&s.p[s.active].follow?.some(x=>x.slot===a.index&&x.kind.quick===s.turn&&E.sameCard(x.id,s.p[s.active].hand[a.index]));
+   return {actors,quick,selected,treasure:a.type==='choose'&&!!s.choice?.treasure,rewinding:choice?.mode==='rewind'&&a.index===1};
  }
  function arrival(k,el,dst,primary,delay,ms){
    const uid=+el.dataset.uid;
    const summon=primary?null:k.events.find(e=>e.type==='summon'&&e.target===uid);
    const id=primary?k.c?.id:summon?.id||E.entity(k.s,uid)?.id;
    // A Rewind minion actually hits the board during the choice action.
-   const delayedPlay=summon&&k.a.type==='choose'&&k.events.some(e=>e.type==='play'&&e.side===summon.side&&E.sameCard(e.id,id));
+   const delayedPlay=summon&&k.a.type==='choose'&&k.events.some(e=>e.type==='play'&&!k.counteredPlays?.has(e)&&e.side===summon.side&&E.sameCard(e.id,id));
+   const staged=CardStage.arrive(k,id,dst,!!(primary||delayedPlay),primary?k.n:summon?.side,delay);
+   if(staged)return staged;
    const p=lookup(id,primary||delayedPlay?bits.enter|bits.cry|bits.location|bits.combo|bits.magnet|bits.change|bits.react|bits.summon|bits.ability:bits.summon|bits.enter|bits.react);
    if(!p)return {ms};
    const big=primary&&!!p.sheet;
@@ -572,6 +636,8 @@ const ExpMotion=(()=>{
    return true
  }
  function event(k,id,stage,point,opts){
+   const channel={death:'death',equip:'main',location:'trigger',ability:'trigger',react:'trigger',magnet:'main'}[stage];
+   if(channel&&CardStage.event(k,id,channel,point,opts))return;
    mark(k,lookup(id,bits[stage]),point,stage,opts)
  }
  function attack(k,evt,to){
@@ -603,14 +669,14 @@ const ExpMotion=(()=>{
        g.restore()
      });
      hold=ms*.77;
-   }else if(selected!=null&&!events.some(e=>e.type==='ability')){
+   }else if(selected!=null&&!events.some(e=>e.type==='ability')&&!StageSupport.choice(k,selected)){
      const p=lookup(selected,bits.ability|bits.summon);
      if(p){
        mark(k,p,at(n)||center,'ability',{ms:427*speed,scale:.94});
        hold=247*speed
      }
    }
-   if(c?.magnetic&&a.type==='play'&&!events.some(e=>e.type==='summon'&&E.sameCard(e.id,c.id))){
+   if(!k.countered&&!k.deferredPlay&&c?.magnetic&&a.type==='play'&&!events.some(e=>e.type==='summon'&&E.sameCard(e.id,c.id))){
      const point=at(k.positions[n][a.pos])||at(a.target);
      event(k,c.id,'magnet',point,{ms:398*speed,scale:.92});
    }
@@ -620,10 +686,35 @@ const ExpMotion=(()=>{
        event(k,id,side===n?'end':'start',at(uid),{ms:398*speed,scale:.89,side})
      }
    }
+   if(!n&&!k.countered&&!k.deferredPlay&&c&&k.s.choice?.side===0){
+     CardStage.event(k,c,'choice',center,{power:.48,scale:.85});
+   }
+   const treasure=k.beforeFX.treasure&&!k.s.choice?.treasure;
+   if(treasure||!k.countered&&!k.deferredPlay&&c&&events.some(e=>e.type==='shuffle'&&e.side===n)){
+     const pile=locate($('.h'+n+' .pile'));
+     if(pile)CardStage.event(k,treasure?'VAC_702':c,'shuffle',pile,{power:.73,scale:.62})
+   }
    if(a.type==='location')event(k,actors.get(a.uid),'location',at(a.uid),{side:n,ms:480*speed});
-   let i=0;
+   const reacted=new Set();
+   const primary=a.type==='play'&&events.find(e=>e.side===n&&(e.type==='play'||e.type==='secret'));
+   let i=0,chain=0;
    for(const e of events){
+     // A real hit or restoration from a board unit can be its only trigger
+     // event. A regular attack and its counter-hit are not a triggered spell.
+     if(e.responders&&!k.counteredPlays?.has(e))for(const uid of e.responders){
+       if(reacted.has(uid))continue;
+       if(CardStage.react(k,actors.get(uid),at(uid),{side:e.side,delay:Math.min(3,reacted.size)*104}))reacted.add(uid)
+     }
+     const fromUid=e.from??e.effectUid;
+     const actor=fromUid>=2&&(actors.get(fromUid)||events.find(r=>r.type==='summon'&&r.target===fromUid)?.id);
+     if(actor&&['damage','shield','heal','buff'].includes(e.type)&&
+        !k.volley?.held.has(e)&&!reacted.has(fromUid)&&
+        !(a.type==='attack'&&(a.from===fromUid&&a.target===e.target||a.target===fromUid&&a.from===e.target))){
+       const owner=k.positions[n].includes(fromUid)?n:k.positions[1-n].includes(fromUid)?1-n:n;
+       if(CardStage.react(k,actor,at(e.target)||at(fromUid),{side:owner,delay:Math.min(3,reacted.size)*75}))reacted.add(fromUid)
+     }
      if(e.type==='ability'){
+       if(CardStage.event(k,e.id,'trigger',at(e.target)||at(e.from)||at(e.side),{side:e.side,scale:.81}))continue;
        const p=lookup(e.id,bits.ability|bits.spell)||lookup(actors.get(e.from),bits.ability);
        if(!p)continue;
        const from=at(e.from)||at(e.side),to=at(e.target);
@@ -631,6 +722,12 @@ const ExpMotion=(()=>{
        const delay=Math.min(3,i++)*73*speed;
        if(to&&from&&from!==to)ray(k,p,from,to,303*speed,delay);
        mark(k,p,to||from,'ability',{delay:delay+(to?130*speed:0),side:e.side,scale:to?.86:1,power:.89,ms:Math.min(772,p.length)*speed});
+     }else if(e.type==='reveal'&&(C(e.id)?.secret||e.countered)){
+       // The previously hidden effect may now be shown at the defending hero.
+       const publicAction={...k,hidden:false};
+       const atReveal=at(e.target)||at(e.side);
+       if(!CardStage.event(publicAction,e.id,'trigger',atReveal,{side:e.side,scale:.95})&&C(e.id)?.secret)
+         CardStage.event(publicAction,e.id,'main',atReveal,{side:e.side,scale:.93});
      }else if(e.type==='awaken'){
        event(k,e.id,'ability',at(e.target),{ms:434*speed,side:e.side})
      }else if(e.type==='armor'&&k.s.p[e.side]?.xOdyn){
@@ -638,12 +735,20 @@ const ExpMotion=(()=>{
      }else if(e.type==='reborn'&&e.target<2&&C(e.id)?.code==='TIME_618'){
        event(k,E.byCode('TIME_618t')?.id,'death',at(e.target),{ms:592*speed,side:e.side})
      }else if(e.type==='draw'&&e.cast){
+       if(CardStage.event(k,e.id,'trigger',at(e.side),{side:e.side,scale:.77})||
+          CardStage.event(k,e.id,'main',at(e.side),{side:e.side,scale:.77}))continue;
        const p=lookup(e.id,bits.spell|bits.summon);
        if(p)mark(k,p,at(e.side),'spell',{ms:522*speed,side:e.side,scale:.91})
      }else if(e.type==='gain'&&!e.side&&e.id&&!k.volley?.held.has(e)){
+       if(k.countered&&e.id===c?.id||k.choiceEffect||StageFields.get(c?.code)?.local)continue;
        const p=lookup(e.id,bits.react|bits.ability);
        if(p)mark(k,p,at(0),'trigger',{ms:386*speed,scale:.69,power:.83})
-     }else if(['play','cast','autocast','plague','trigger','effect','castOnDraw','spell'].includes(e.type)&&e.id&&e.id!==c?.id&&!C(e.id)?.secret){
+     }else if(['play','cast','autocast','plague','trigger','effect','castOnDraw','spell'].includes(e.type)&&e.id&&e!==primary&&!C(e.id)?.secret){
+       if(k.counteredPlays?.has(e)||CardStage.quiet(e.id)||k.choiceEffect&&C(e.id)?.code===k.choiceEffect)continue;
+       if(e.type==='play'&&events.some(other=>other.type==='summon'&&other.side===e.side&&E.sameCard(other.id,e.id)))continue;
+       const opts={side:e.side,scale:.91,delay:Math.min(chain++,6)*93};
+       const pt=at(e.target)||at(e.from)||at(e.side);
+       if(e.type==='trigger'?CardStage.react(k,e.id,pt,opts):CardStage.event(k,e.id,'main',pt,opts))continue;
        const p=lookup(e.id,bits.spell|bits.react|bits.ability);
        if(p)mark(k,p,at(e.target)||at(e.side),'trigger',{ms:422*speed,scale:.81,power:.86,side:e.side});
      }
@@ -694,5 +799,5 @@ const ExpMotion=(()=>{
    summoned.forEach((e,i)=>portal(e,Math.min(i,4)*53,summoned.length));
    return true;
  }
- return {lookup,extent:p=>p?lightData(p).extent:215,paint,before,selectReference,preload:id=>load(lookup(id)),prepare,arrival,battlecryLanding,cry,attack,event,bank,triggers,cast};
+ return {layer,end,accent,lookup,extent:p=>p?lightData(p).extent:215,paint,before,selectReference,preload:id=>{EntranceVoice.preload(C(id));return load(lookup(id))},prepare,arrival,battlecryLanding,cry,attack,event,bank,triggers,cast};
 })();

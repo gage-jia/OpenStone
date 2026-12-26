@@ -21,21 +21,8 @@
 #shell .mv-proxy .stats i,#shell .handFlight .stats i{
  width:7cqh;height:7cqh;font-size:5.2cqh;paint-order:stroke fill;-webkit-text-stroke:.75cqh #1d1110
 }
-/* The usual fan deliberately runs off the screen. Bring the lower corners
-   back into view for a changed hand, while keeping all hit areas on the cards. */
-#shell .battle .bottomhand.fanOpen .hand.liveHand{
- --fan-width:min(21cqh,calc(min(83cqw,148cqh) / var(--n)));--fan-interval:1;--fan-span:9
-}
-#shell .battle .bottomhand.fanOpen .hand.liveHand .handcard{
- --fan-y:calc(83.7% - var(--dip) * .79)
-}
-#shell .battle .bottomhand:not(.fanOpen) .hand.liveHand:not(:has(>.handcard:nth-child(5))){
- --fan-width:min(14.4cqh,calc(47cqh / var(--n)));--fan-interval:.97;--fan-span:2.91;--fan-y:88%;--fan-x:calc(50% + 52.3cqh)
-}
-
-#shell main.match .battle:has(.bottomhand:not(.fanOpen) .hand.liveHand) .h0 .tideBank{bottom:21.8%}
-/* Only the rotated surface should receive a touch at a neighbouring corner. */
-#shell .battle .bottomhand.fanOpen .hand.liveHand .handcard{pointer-events:none}
+/* Stats stay on the rotating face. Card spacing, hit targets and the mana
+   bank use the same fan geometry before and after a hand buff. */
 /* An effect can also change a two-digit printed cost, as on a 1/1 copy. */
 #shell .battle .hand .handcard .handStock>.liveStat~.mana,
 #shell #fx :is(.handFlight,.readCard,.mv-card)>.liveStat~.mana{

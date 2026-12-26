@@ -225,7 +225,6 @@ function drawBattle(underlay=false,selectionChange=false){
     return '<div class="castCue">'+(direct?btn('use',prompt,'primary'):'<span>'+prompt+'</span>')+b('cancel','取消','text')+'</div>'
    }
    const spread=HandUI.expanded(s);
-   const live=p.hand.some(id=>statTone(C(id),'atk')||statTone(C(id),'hp'));
    let visible=p.hand.map((id,i)=>{const c=C(id);
     const price=E.cost(s,p,i),active=scope('play',i).length,resource=E.payment(s,p,i),lock=E.locked(p,i);
     const lit=!!active&&E.handHighlight(s,p,i);
@@ -235,7 +234,7 @@ function drawBattle(underlay=false,selectionChange=false){
     const inner='<span class="handStock">'+HandUI.cardArt(i,c,price,resource)+'</span>';
     return b('hand:'+i,inner,'handcard r'+c.rarity+(printed(c)?' cardface':' tokenhand')+(lock?' asleep':'')+(c.golden?' golden':'')+(active?' can':'')+(lit?' conditionMet':''),'data-id="'+c.id+'" style="'+HandUI.cardStyle(i,p.hand.length,spread)+'" aria-expanded="'+!!spread+'" aria-label="'+label+'"')
    }).join('');
-   return '<div class="hand'+(live?' liveHand':'')+'" aria-label="手牌 '+p.hand.length+' 张" style="--n:'+Math.max(1,p.hand.length)+'">'+visible+'</div>'
+   return '<div class="hand" aria-label="手牌 '+p.hand.length+' 张" style="--n:'+Math.max(1,p.hand.length)+'">'+visible+'</div>'
  }
  const waiting=autoYogg(s)||!!(s.choice?.side??s.active);
  const turn=waiting?'对手回合':sel?'选择行动':a.length===1?'行动完毕':'我的回合';

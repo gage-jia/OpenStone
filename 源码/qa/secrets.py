@@ -23,6 +23,21 @@ with sync_playwright() as pw:
   lower='.h0 .conditions .secret'
   def tap(sel):
     pg.locator(sel).first.tap()
+  def owned(name,face):
+    # Generated secrets now use a printed face, including the rules text.
+    image=pg.locator('.lowerSeal .ownedSecret img.face')
+    image.wait_for(state='visible')
+    assert image.get_attribute('alt')==name
+    assert image.get_attribute('src')=='Cards/'+face
+    assert image.evaluate('async img=>{await img.decode();return img.naturalWidth>0&&img.naturalHeight>0}')
+  def hidden(school,label,name,code):
+    veil=pg.locator('.upperSeal .veiledCard.'+school)
+    assert veil.is_visible() and veil.get_attribute('aria-label')==label
+    for selector in ('.upperSeal','.h1 .conditions'):
+      element=pg.locator(selector)
+      assert not element.locator('img,[src],[data-owned],[data-id],[data-card]').count()
+      markup=element.evaluate('el=>el.outerHTML')
+      assert name not in markup and code not in markup,markup
   ev("""()=>{
     data.opt.motion=true;data.opt.fast=data.opt.music=data.opt.fx=false;options();
     window.starting=()=>{
@@ -50,24 +65,27 @@ with sync_playwright() as pw:
   tap(upper)
   wait(130)
   snap('opponent')
-  check("!!$('.upperSeal .veiledCard.hunter')&&!$('.upperSeal img')&&!$('.upperSeal').outerHTML.includes('爆炸陷阱')")
+  hidden('hunter','猎人奥秘，2费','爆炸陷阱','EX1_610')
   ev('drawBattle();clearTimeout(aiTimer)')
   check("!!$('.upperSeal')")
   tap(lower)
   wait(140)
   snap('own')
-  check("!!$('.lowerSeal img[src*=EX1_610]')&&!panels.length")
+  owned('爆炸陷阱','FEX1_610.webp')
+  check("!panels.length")
   tap(lower);wait(130)
   check("!$('.secretPeek')")
   ev("fx.innerHTML='';run.s.p[0].secrets=[2498,2499,2661];run.s.p[1].secrets=[2499];drawBattle();clearTimeout(aiTimer)")
   ev('busy=true')  # enemy animations reserve interactive commands but never public reads
   tap(upper);wait(130);snap('mage-other')
   ev('busy=false')
-  check("!!$('.upperSeal .veiledCard.mage')&&!$('.upperSeal').outerHTML.includes('寒冰护体')")
+  hidden('mage','法师奥秘，3费','寒冰护体','EX1_289')
   tap(lower);wait(137);snap('mage')
-  check("$('.lowerSeal').innerText.includes('反制')")
-  tap(lower+':nth-child(3)');wait(130);snap('mage-armor')
-  check("$('.lowerSeal').innerText.includes('免疫')")
+  owned('法术反制','FCORE_EX1_287.webp')
+  tap(lower+':nth-child(2)');wait(130);snap('mage-armor')
+  owned('寒冰护体','FCORE_EX1_289.webp')
+  tap(lower+':nth-child(3)');wait(130);snap('mage-block')
+  owned('寒冰屏障','TokenFaces/EX1_295.png')
   ev("run.s.p[0].secrets=[];run.s.active=0;drawBattle();clearTimeout(aiTimer)")
   ev("()=>{perform({type:'play',index:0})}")
   ready()
@@ -76,7 +94,7 @@ with sync_playwright() as pw:
   el=pg.locator(lower).first.bounding_box()
   pg.mouse.move(el['x']+el['width']/2,el['y']+el['height']/2)
   pg.mouse.down();wait(240)
-  check("!!$('.lowerSeal img[src*=EX1_610]')")
+  owned('爆炸陷阱','FEX1_610.webp')
   pg.mouse.up();wait(100)
   check("!$('.secretPeek')")
   assert not errs,errs

@@ -21,6 +21,11 @@ with sync_playwright() as pw:
   return (box['x']+box['width']/2,box['y']+box['height']/2)
  def numbers(selector):
   return page.locator(selector+' :is(.liveStat,.stats i)').all_text_contents()
+ def geometry():
+  return js("""()=>$$('.handcard').map(el=>{
+    const face=el.querySelector('.handStock');
+    return [el.offsetLeft,el.offsetTop,el.offsetWidth,face.offsetWidth,face.offsetHeight,el.style.getPropertyValue('--angle')];
+  })""")
  js("""()=>{
    data.opt.music=data.opt.fx=false;data.opt.motion=true;options();
    const id=code=>E.byCode(code).id,deck=Array(30).fill(id('TIME_053'));
@@ -33,10 +38,12 @@ with sync_playwright() as pw:
  assert not page.locator('.liveStat').count()
  js("perform({type:'play',index:0})")
  assert not page.locator('.liveStat').count()
+ folded=geometry()
  js("perform({type:'attack',from:0,target:1})")
  page.wait_for_function('!busy')
  page.wait_for_timeout(350)
  shot('small')
+ assert not js("!!$('.fanOpen')") and geometry()==folded
  assert js('mine.hand.map(id=>[C(id).atk,C(id).hp]).slice(0,3)')==[[8,3],[5,13],[5,6]]
  cards=[f'.handcard:nth-child({i})' for i in range(1,5)]
  wanted=[['8','3'],['5','13'],['5','6'],[]]
@@ -66,13 +73,33 @@ with sync_playwright() as pw:
  shot('played')
  assert js("mine.board[0].atk===8&&mine.board[0].hp===3")
  assert numbers('.z0 .unit')==wanted[0]
- js("mine.hand=Array(10).fill(mine.hand[0]);drawBattle();HandUI.tap(0)")
- page.wait_for_timeout(400)
- shot('full')
- assert js("""$$('.handcard .liveStat').length===20&&$$('.handcard .liveStat').every(el=>{
-    const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-    return r.top+r.height/2<innerHeight&&hit.closest('.handcard')===el.closest('.handcard')
- })""")
+ # Opening the fan is a player choice. A hand buff changes the numbers
+ # in the reading pane without changing the fan or its exposed tap strips.
+ js("window.liveId=mine.hand[0]")
+ for n in [7,10]:
+  js(f"mine.hand=Array({n}).fill(C(liveId).originalId);drawBattle();HandUI.tap(0)")
+  page.wait_for_timeout(400)
+  baseline=geometry()
+  js("mine.hand.fill(liveId);drawBattle()")
+  assert js("!!$('.fanOpen')") and geometry()==baseline
+  assert page.locator('.handcard .liveStat').count()==2*n
+  assert baseline[0][2]<baseline[0][3]
+  shot('full'+str(n))
+  for i in [1,n//2,n]:
+   card=f'.handcard:nth-child({i})'
+   page.mouse.move(*center(card))
+   assert page.locator(card+'.handReading').count()==1
+   assert numbers('.readCard')==wanted[1]
+  page.mouse.move(416,125)
+  page.locator('.handcard').first.focus()
+  page.keyboard.press('Tab')
+  assert js("""(()=>{const el=document.activeElement;
+   return el.matches('.handcard:focus-visible')&&getComputedStyle(el).outlineStyle==='none'&&
+     getComputedStyle(el.querySelector('.handStock')).filter.includes('drop-shadow')
+  })()""")
+  page.keyboard.press('Escape')
+  page.wait_for_timeout(330)
+  assert not js("!!$('.fanOpen')")
  # A second weapon only gives Draenei attack, and repeated triggers must stack.
  js("""()=>{
    const id=code=>E.byCode(code).id;

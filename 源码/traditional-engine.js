@@ -51,7 +51,10 @@ function traditionalCounter(s,p,q,c){
  const defender=crew(q).find(u=>is(u,'TSC_032')&&u.tCounter===c.type);
  if(!defender)return false;
  delete defender.tCounter;
- log(s,'reveal',q.side,'剑圣奥卡尼反制了「'+c.name+'」',{target:defender.uid,id:c.id});
+ // Reveal the countering minion. A concealed opposing secret must not
+ // become a public card face or history entry just because it was stopped.
+ const subject=p.side&&c.secret?'一个奥秘':'「'+c.name+'」';
+ log(s,'reveal',q.side,'剑圣奥卡尼反制了'+subject,{target:defender.uid,id:defender.id,countered:true});
  return true;
 }
 function traditionalOrb(s,p){

@@ -25,6 +25,7 @@ SCREENSHOTS = {
 }
 BLOCK = {'.apk','.aab','.ipa','.zip','.tar','.gz','.7z','.key','.pem','.p8','.p12',
          '.cer','.mobileprovision','.jks','.keystore','.mp4','.mov','.wav','.mp3','.ogg',
+         '.m4a','.flac','.ndjson',
          '.gif','.jpg','.jpeg','.avif','.webp','.png','.woff','.woff2','.ttf','.sqlite'}
 SECRET = re.compile(rb'-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|gh[pousr]_[a-zA-Z0-9]{30,}|github_pat_[a-zA-Z0-9_]{30,}')
 LINK = re.compile(r'!?\[[^\]]*\]\(([^)]+)\)')
@@ -59,7 +60,7 @@ def audit():
         if (name.startswith('App/Cards/') and name != 'App/Cards/.keep' or
                 name in ('App/index.html', 'OpenStone.html', '源码/exp-all.js') or
                 name.startswith('源码/') and suffix == '.json' and path.parent != PurePosixPath('源码/model') or
-                name.startswith(('dist/', 'private/', 'build/')) or '.local.' in name or
+                name.startswith(('dist/', 'build/')) or 'private' in path.parts or '.local.' in name or
                 path.name.startswith('.env') or 'xcuserdata' in path.parts or
                 (suffix in BLOCK and name not in MEDIA and name not in SCREENSHOTS)):
             problems.append(f'Private file or binary: {name}')

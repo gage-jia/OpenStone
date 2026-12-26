@@ -46,6 +46,30 @@ python3 scripts/prepare.py personal
 
 Set `BASE_DATA` to the original base directory, `ZH_CN_JSON` to the card JSON file and `SETS` to the parent folder of both galleries. The second command validates deck sizes and E.T.C. band membership.
 
+## Optional battle effects and voices
+
+Run `python3 scripts/prepare.py personal` to embed any matching `源码/stage-data.json`, `源码/stage-design.json` and `源码/entrance-voices.json` files you already have. Back these up separately. Git excludes them.
+
+To regenerate motion profiles, supply the viewer index and tables in each mode’s `动画/` folder, plus `stage-probes.ndjson` and `field-measures.json` under `源码/private/`. These measurements are local inputs. Set `SETS` to the parent folder of `炉石/`, `炉石标准/` and `炉石狂野/`, then run the following commands in order.
+
+```sh
+python3 scripts/prepare-motion.py --root "$SETS"
+python3 scripts/design-effects.py
+python3 scripts/prepare.py personal
+```
+
+For separate voice recordings you have permission to use, point `VOICES` to their folder and run `python3 scripts/import-voices.py --desktop "$SETS" --voices "$VOICES" --update`. If nothing matches, the current voice bank stays intact.
+
+Use a complete local build with motion profiles, Python Playwright and Chrome to check cast timing, transparency, edge summons, area coverage and hand layout after buffs.
+
+```sh
+python3 tests/motion.py
+python3 tests/effects.py
+python3 tests/panorama.py
+python3 tests/support.py
+python3 源码/qa/live-stats.py
+```
+
 ## Local regression tests
 
 After building locally, use Node.js 24 for the rule checks. The browser test also requires Python Playwright and an installed copy of Google Chrome.

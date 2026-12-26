@@ -1,4 +1,6 @@
 /* One light layer for any number of overlapping arrivals. Combat numbers,
    the opponent reveal, and interactive controls remain above the trails. */
 #fx .captureLayer{position:absolute;left:0;top:0;z-index:3;pointer-events:none;contain:strict}
-@media (prefers-reduced-motion:reduce){#fx .captureLayer{display:none}}
+#fx .stageVeil{position:absolute;inset:0;pointer-events:none;z-index:0;will-change:opacity;
+ background:radial-gradient(ellipse at 50% 50%,#170b2bad 0%,#130b29da 53%,#09091c 93%)}
+@media (prefers-reduced-motion:reduce){#fx .captureLayer,#fx .stageVeil{display:none}}
