@@ -16,11 +16,9 @@ ICON = 'App/Assets.xcassets/AppIcon.appiconset/Icon.png'
 MEDIA = {ICON, 'design/icon-192.png', 'design/icon-512.png'}
 # Only these reviewed documentation captures may pass the media check.
 SCREENSHOTS = {
-    'docs/screenshots/arena.jpg': '4b6ffc90a236569527ce8ca3d11aa1c61ae0e8c5df349831ff61beb1b8f80e27',
-    'docs/screenshots/draft.jpg': 'f221155e79bead3d052beda2b2a1a77c33b411db74f0e5d4b1b7b69fd734c0cb',
-    'docs/screenshots/home.jpg': 'e9bac8053d6f6523799385af6b65edc34d8fba6352ca61ba2bac6f046ab96ab4',
-    'docs/screenshots/practice-en.jpg': 'f91ec7978ca78c932300726f0ce9f89f51ffce26e4f1c5b2a40187f7ac52d626',
-    'docs/screenshots/practice.jpg': 'e8979c307481bb8cb76fdb7c35175af3b609502cdc7f468a2e5c047ff9318b1b',
+    'docs/screenshots/standard.jpg': '8b99ba19f6b898d53b602a3435e1f7fc7b4433b46d3b79203dc2d54980b7a51d',
+    'docs/screenshots/wild.jpg': '0e019dbf30446c65c26c7d67ff243b97bdd4e0ae5151e6d04e803edd0e0f6eab',
+    'docs/screenshots/band.jpg': '5592dd55612d628e9f1007476d128319c92f21d714126215ac3c7e2dd5aaaef0',
     'docs/screenshots/tavern.jpg': 'dd9212c3e9e584796c9b425e49e3a3c5785137879b942e7ae75035b35f798d81',
 }
 BLOCK = {'.apk','.aab','.ipa','.zip','.tar','.gz','.7z','.key','.pem','.p8','.p12',
@@ -92,8 +90,8 @@ def audit():
                 ref = (ROOT / path.parent / href.split('#')[0]).resolve().relative_to(ROOT).as_posix()
                 if ref not in index and not any(p.startswith(ref.rstrip('/') + '/') for p in index):
                     problems.append(f'Broken documentation link in {name}: {href}')
-    for needed in ('README.md','README.en.md','index.html','practice.html','OpenStone.xcodeproj/project.pbxproj',
-                   'android/app/src/main/AndroidManifest.xml','app.webmanifest','sw.js', *MEDIA, *SCREENSHOTS):
+    for needed in ('README.md','README.en.md','index.html','OpenStone.xcodeproj/project.pbxproj',
+                   'android/app/src/main/AndroidManifest.xml',*MEDIA, *SCREENSHOTS):
         if needed not in index:
             problems.append(f'Missing: {needed}')
     if problems:

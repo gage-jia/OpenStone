@@ -481,7 +481,7 @@
  play('DEEP_022',(s,p)=>{
    for(const tribe of ['海盗','元素']){
      const c=pickOne(s,cards.filter(x=>x.hp&&foreign(p,x)&&hasType(x,tribe)));
-     if(c)give(s,p,5000+c.id);
+     if(c)give(s,p,foilId(c.id));
    }
  });
 

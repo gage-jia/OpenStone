@@ -8,6 +8,6 @@ about: 提供能重复问题的最短操作 / Supply the smallest reproducible c
 
 **预期与实际结果 / Expected and observed results**
 
-请用原创练习场或虚构数据重现。不要上传原始素材、完整存档、签名文件、设备编号或账号信息。
+请注明游戏模式，并用虚构数据重现。不要上传原始素材、完整存档、签名文件、设备编号或账号信息。
 
-Use the practice board or synthetic data. Omit artwork, raw saves, signing files, device identifiers and account data.
+Specify the mode and use synthetic data. Omit artwork, raw saves, signing files, device identifiers and account data.

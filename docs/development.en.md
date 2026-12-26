@@ -1,89 +1,68 @@
-# Development and testing
+# Development and tests
 
-[Home](../README.en.md) · [简体中文](development.md) · **English** · [Installation](install.en.md)
+[Home](../README.en.md) · [简体中文](development.md) · **English** · [Local build](install.en.md#local)
 
-## Source map
+## Project map
 
-| Path | Responsibility |
+| Files | Purpose |
 | --- | --- |
-| `index.html` | Full game launcher. Opens the main menu after a local build and links to Beacon Practice and displays build instructions in a fresh checkout. |
-| `practice.html` | Standalone Beacon Practice, three lanes, eight original cards, bilingual UI, saves and input |
-| `app.webmanifest`, `sw.js` | Home Screen entry point and offline cache for practice |
-| `App/OpenStone.swift`, `OpenStone.xcodeproj/` | Native iOS host, local navigation, haptics and mirrored saves |
-| `android/app/src/main/` | Android WebView, local resource mapping and haptics |
-| `源码/engine.js`, `源码/compile-engine.cjs` | Personal arena rules and assembly |
-| `源码/model/`, `源码/rival-worker.js` | Offline evaluation and background decisions |
-| `源码/bg/` | Battlegrounds recruitment, combat, bots and presentation |
-| `源码/touch.js`, `源码/motion.js` | Pointer tracking, release targeting and animation timing |
-| `源码/exp-motion.js`, `源码/spell-force.js` | Battlecry accents, spell paths and impacts |
-| `scripts/`, `tests/`, `源码/qa/` | Packaging, index checks, practice and personal regressions |
+| `index.html` | Browse three mode previews. A local build uses `OpenStone.local.js` to enter the game. |
+| `源码/constructed-ui.js`, `源码/constructed.css` | Standard and Wild decks, card details, sideboards and the match menu. |
+| `源码/traditional-match.js`, `源码/traditional-engine.js` | Same-format opponents, saved matches, deck setup and sideboards. |
+| `源码/constructed-rules.js`, `源码/constructed-more.js` | Class effects and chained actions. |
+| `源码/engine.js`, `源码/compile-engine.cjs`, `源码/model/` | Match rules, local catalogs and the opponent model. |
+| `源码/bg/` | Battlegrounds recruitment, powers, combat, bots and rendering. |
+| `源码/assemble.cjs` | Generates `App/index.html` and a separate test page with saves disabled. |
+| `OpenStone.xcodeproj`, `App/`, `android/` | Both native hosts use the same local game page. |
 
-The iOS host and full Android game use the generated `App/index.html`. The Android practice APK packages `practice.html` directly. Edit the full game’s sources before assembling it with Node.js. The next build overwrites `App/index.html`.
+## Checks without game resources
 
-## Clean checkout
+Run these from the repository root. The first command checks the Git index for private inputs, broken documentation links and unexpected screenshots. The remaining commands test packaging and parse the assembled model. GitHub Actions also checks the other JavaScript sources.
 
 ```sh
 python3 scripts/check.py
 python3 -m unittest discover -s tests -p 'test_*.py'
-node --check sw.js
-python3 scripts/prepare.py practice
-python3 scripts/prepare.py site
+node -e "new Function(require('./源码/model/embed.cjs'))"
 ```
 
-The `practice` target prepares `practice.html` as `App/index.html` for iOS. The `site` target exports the same example as `dist/practice-web/index.html` with only the manifest, icons and service worker. GitHub Actions packages the practice APK and this web export. Keep the repository root and full game off web servers.
+The `源码/model/net.js` template requires feature and weight substitution. Review screenshots and rights before updating their paths and SHA-256 values in `.gitignore` and `scripts/check.py`. Keep game assets and build outputs local.
 
-The index check validates file types, relative documentation links and icon sizes, and looks for some sensitive values. It cannot certify rights. The exporter derives a cache version from the site contents. The first launch requires a connection. Close old pages and reopen to pick up an update.
+<a id="data"></a>
+## Local data
 
-Use a separate Python environment for the optional browser tests.
+If you have a complete matching dataset, run `python3 scripts/prepare.py personal`. See [prepare.py](../scripts/prepare.py) for the required inputs. Review `源码/exp-all.js` as executable code. Back up local data and signing files separately and preserve ignored files when cleaning a workspace.
 
-```sh
-python3 -m pip install playwright
-python3 -m playwright install chromium webkit firefox
-python3 tests/practice.py --browser chromium
-python3 tests/practice.py --browser webkit
-python3 tests/practice.py --browser firefox
-python3 tests/offline.py
-```
+To regenerate the data, back up your current inputs and prepare the following files.
 
-## Personal workspace
-
-Use only compatible local inputs you have permission to use and whose origins you can verify. There is no resource downloader. See `INPUTS` in `scripts/prepare.py`. The local image, effect and tavern trees under `App/Cards/` are also required. Catalogs, reference material, the numeral font, backgrounds and effect data stay local. Treat `源码/exp-all.js` as executable source. Review it before building.
-
-Keep a separate private backup. Checking out Git history cannot restore these inputs. Avoid commands that delete ignored files in a personal workspace.
-
-The personal build uses Node.js 24 and Python 3.9 or newer. Desktop interaction tests also require WebKit and an installed Google Chrome.
+- The original base directory with `catalog.json`, `compat.json`, `draftdata.json`, `handbook.json` and `art-bounds.json`. Keep this separate from the merged 2.0 catalog.
+- Matching Simplified Chinese card JSON, FFmpeg and a folder containing `炉石标准/` and `炉石狂野/`. Each needs the gallery HTML, card CSV, traits directory and framed card images.
+- The full original `App/Cards/` tree, interface files and effects. The import scripts process catalogs and decks. Supply interface images separately.
 
 ```sh
+python3 scripts/rebuild-catalog.py --arena "$BASE_DATA" --cards "$ZH_CN_JSON" --desktop "$SETS"
+python3 scripts/prepare-constructed.py "$SETS"
 python3 scripts/prepare.py personal
-node 源码/qa/brain.cjs
-node 源码/qa/exp-highlight.cjs
-node 源码/qa/exp-assembly.cjs
-python3 tests/personal.py
-python3 源码/qa/lobby.py
-python3 源码/qa/attack-release.py
-python3 源码/qa/attack-aim.py
-python3 源码/qa/input-chain.py
-python3 源码/qa/hand-continuity.py
-python3 源码/qa/hand-off.py
-python3 源码/qa/rival-settings.py
-python3 源码/qa/slide-aim.py
-python3 源码/qa/death-reflow.py
-python3 源码/qa/battlegrounds.py
-python3 源码/qa/battlecry-impact.py
-python3 源码/qa/frame-release.py
 ```
 
-## Build 19 checks
+Set `BASE_DATA` to the original base directory, `ZH_CN_JSON` to the card JSON file and `SETS` to the parent folder of both galleries. The second command validates deck sizes and E.T.C. band membership.
 
-- The Arena timing values live in `rivalTiming` in `源码/battle.js`. Decision-making overlaps a 360 ms interval. Opponent animations use a 0.72 duration scale with a 350 ms aiming cue. Verify pause, save and resume with both legacy speed settings. The Battlegrounds preference stays separate.
-- Test picking up a card during inspection, canceling a drag while folding the hand, playing one of several identical cards, and switching the active player. Check the displayed stats when an attack triggers a buff.
-- The six images under `docs/screenshots/` are documentation captures. They are excluded from practice packages. When replacing a screenshot, review its contents and rights, then update its exact SHA-256 entry in `scripts/check.py`. Keep the general media exclusion in place.
+## Local regression tests
 
-## Animation checks
+After building locally, use Node.js 24 for the rule checks. The browser test also requires Python Playwright and an installed copy of Google Chrome.
 
-1. Evaluate conditional battlecries before removing the card from hand. Passive references and effect summons must not produce rarity accents.
-2. Check that targeted battlecries can launch during the landing rebound. Preserve the full arrival and flight durations and confirm that each hit resolves once. Keep spell impacts close to the target so numbers remain legible.
-3. Compare an ordinary lethal attack with and without another attack queued. Watch neighboring minions slide while fragments are still visible. Aim at a moving target and check the reticle, release position and actual recipient of damage.
-4. Open the hand during a play or draw. Play cards already in hand and cancel the next drag. Verify mana, hand order, unit counts, input availability and disposal of temporary layers. Browser callback spacing measures scheduling in that test. Measure device presentation separately.
+```sh
+node 源码/qa/constructed.cjs
+node 源码/qa/constructed-classes.cjs
+node 源码/qa/constructed-synergies.cjs
+node 源码/qa/constructed-effects.cjs
+node 源码/qa/constructed.cjs --ai
+node 源码/bg/test-core.cjs
+node 源码/bg/sim.cjs 10
+python3 tests/constructed.py
+```
 
-Cover save migrations with tests. Legacy storage keys preserve existing progress. Device signing details belong in the ignored local configuration.
+- Verify 33 decks in each format and three per class. Check that both players see the correct three band members, including after copying or restoring. Keep Zilliax modules separate.
+- On a landscape phone, check scrolling, switching formats, inspecting cards, cancelling drags, conceding, saving and resuming. Add migration tests before changing storage keys.
+- For Battlegrounds, check purchases, positioning, combat and final placement. Verify device performance and signed installation separately.
+
+Additional [opponent tests](../源码/qa/ai/README.md) are documented in Chinese.

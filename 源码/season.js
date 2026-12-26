@@ -15,6 +15,7 @@ const Season=(()=>{
    '恐狼前锋','阿古斯防御者','鱼人猎潮者','海巨人','暮光幼龙','小野猪','冰霜新星','真银圣剑'
  ];
  function rivalName(){
+   if(run?.constructed)return '电脑 · '+run.enemyJobs[0];
    const i=count();
    if(!Array.isArray(run.rivalNames))run.rivalNames=[];
    if(!nicknames.includes(run.rivalNames[i])){
@@ -63,6 +64,7 @@ const Season=(()=>{
   run.logs=[];save();page('match')
  }
  function complete(w){
+  if(run?.constructed)return globalThis.finishConstructed(w);
   if(run?.stage!=='match'||!run.s)return;
   const heard=ArenaFinale.sounded(run.s);
   run.results.push(w);run.stage='result';run.lastStyle=run.s.style;run.round=Math.max(1,Math.ceil(run.s.turn/2));run.s=null;

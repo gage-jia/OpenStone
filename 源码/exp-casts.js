@@ -69,7 +69,7 @@
      case 'naga':return hasType(c,'纳迦');
      case 'fel':return c.spellSchool==='FEL';
      case 'elemental':return hasType(c,'元素');
-     case 'outcast':return c.text.includes('流放');
+     case 'outcast':return c.mechanics?.includes('OUTCAST');
      case 'any':return true;
      default:return c.type===kind;
    }
@@ -241,7 +241,7 @@
  });
  // Demon Hunter.
  const edge=(p,i,held=false)=>i===0||i===p.hand.length-(held?1:0);
- act('CORE_YOP_001',(s,p)=>{pickFrom(s,p,x=>x.text.includes('流放'));queue(p,'outcast',1)});
+ act('CORE_YOP_001',(s,p)=>{pickFrom(s,p,x=>x.mechanics?.includes('OUTCAST'));queue(p,'outcast',1)});
  act('WW_404',(s,p)=>pickFrom(s,p,c=>hasType(c,'纳迦'),{castPick:'naga',cheap:s.source?.followed?.some(x=>x.kind.naga)}));
  hooks.play.push((s,p,q,c)=>{
    if(hasType(c,'纳迦'))p.hand.forEach((id,i)=>{if(card(id).code==='WW_404')followCard(s,p,i,{naga:true})})

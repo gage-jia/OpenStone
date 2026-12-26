@@ -11,12 +11,40 @@ const ActiveText=(()=>{
    // Only read the private payload of this copy in those views.
    if(c.payloadKind==='craft'&&c.components)return c.components.map(x=>x.text).join('\n');
    if(c.payloadKind==='aura'&&c.payload)return c.text.replace(/持续(\d+)回合/,(_,n)=>'持续'+(+n+c.payload)+'回合');
-   if(c.payload&&['student','dial','music','cheese','moon','bones','spellBonus','portal'].includes(c.payloadKind)){
+   if(c.payload&&['student','dial','music','cheese','moon','bones','spellBonus','portal','zTrial','zNature','zShadow','zPotion','zSear'].includes(c.payloadKind)){
      const base=E.card(E.originalId(c));
      if(c.payloadKind==='student'&&E.card(c.payload))return '战吼：施放「'+E.card(c.payload).name+'」。';
      if(c.text!==base?.text)return c.text
    }
    if((!s||!p)&&c.payloadKind!=='bottle')return '';
+   if(s?.constructed&&p){
+     const marked=key=>(p.follow||[]).find(f=>f.slot===index&&f.kind?.[key]&&E.sameCard(f.id,c))?.kind[key];
+     const signs=p.zSigns||0;
+     switch(c.code){
+       case 'TLC_460':case 'TLC_817':return c.desc||'';
+       case 'CATA_190h':return '战吼：选择并释放'+Math.min(4,1+Math.floor(signs/2))+'项灾变！\n（已兆示'+signs+'次）';
+       case 'CATA_497':return '战吼：兆示。使死亡之翼的法力值消耗减少（'+(signs+1)+'）点。';
+       case 'CATA_131':case 'CATA_140':{
+         const n=(c.code==='CATA_131'?4:25)-(marked('zSpent')||0);
+         return c.text.replace(/（还剩.*?）/,'\n'+remaining(n,'点'))
+       }
+       case 'JAIL_801':case 'JAIL_803':case 'JAIL_805':
+         return c.text.replace(/（施放3个法术/,'（再施放'+Math.max(1,3-(marked('zMorph')||0))+'个法术');
+       case 'JAIL_432':case 'JAIL_433':
+         if(marked('zCopied'))return c.text+'\n（已满足条件）';break;
+       case 'JAIL_504t':{
+         const n=Math.min(30,1+(p.zJade||0));
+         return '在本回合中，获得一个法力水晶。召唤一个'+n+'/'+n+'的青玉魔像。'
+       }
+       case 'CAP_805t':{
+         const list=marked('zRevive');if(list)return '重新召唤'+list.length+'个被灵质处决消灭的友方随从。';break
+       }
+       case 'TIME_005':{
+         const n=new Set((p.history||[]).map(i=>E.card(i)?.code).filter(k=>/^TIME_005t[1-9]$/.test(k))).size;
+         return c.text+'\n（已使用'+n+'/9）'
+       }
+     }
+   }
    // Only the source minion benefits from its own upgrades. For example,
    // a Deacon borrowing the same skill has no actor and deals base damage.
    const menu=s?.choice;

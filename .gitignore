@@ -3,6 +3,7 @@
 !/App/Cards/.keep
 /App/index.html
 /OpenStone.html
+/试玩说明.txt
 /*试玩.html
 /开始游戏.html
 /酒馆战棋.html
@@ -37,11 +38,9 @@
 *.bak
 !App/Assets.xcassets/AppIcon.appiconset/Icon.png
 !design/icon-*.png
-!/docs/screenshots/arena.jpg
-!/docs/screenshots/draft.jpg
-!/docs/screenshots/home.jpg
-!/docs/screenshots/practice-en.jpg
-!/docs/screenshots/practice.jpg
+!/docs/screenshots/standard.jpg
+!/docs/screenshots/wild.jpg
+!/docs/screenshots/band.jpg
 !/docs/screenshots/tavern.jpg
 
 # Signing, provisioning and local accounts

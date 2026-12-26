@@ -1,7 +1,6 @@
 'use strict';
 const fs=require('fs'),assert=require('node:assert/strict'),path=require('path');
-const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
-const lib=read('engine.js').replace('/*DRAFTDATA*/',()=>read('draftdata.json')).replace('/*CATALOG*/',()=>read('catalog.json')).replace('/*JOBS*/',()=>read('jobsA.js')+'\n'+read('jobsB.js')).replace('/*QUESTS*/',()=>read('quests.js')).replace('globalThis.Engine={','globalThis.Engine={effects,discover,damage,summon,settle,destroy,shuffled,crew,modifyCard,hooks,playFree,');
+const lib=require('../compile-engine.cjs')().replace('globalThis.Engine={','globalThis.Engine={effects,discover,damage,summon,settle,destroy,shuffled,crew,modifyCard,hooks,playFree,');
 eval(lib);
 const E=Engine,C=E.card,eq=assert.deepEqual,ok=assert.ok,id=code=>typeof code==='number'?code:E.byCode(code).id;
 let s,p,q,checks=0;

@@ -44,7 +44,22 @@ function artOf(c){
  const pool=c.type==='unit'?[0,1,2,3,4,15,18,21,23,24,53,54,57,60,61,64,67,69,72,73,74,88,89,90]:[25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49];
  return art(number??(c.art||pool[base%pool.length]))
 }
-function face(c){return '<img draggable="false" class="face" alt="'+c.name+'" src="'+fullFaceURL(c)+'">'}
+function face(c){
+ if(!c.tMech)return '<img draggable="false" class="face" alt="'+c.name+'" src="'+fullFaceURL(c)+'">';
+ // The deck-builder print has empty dice. Draw the assembled modules on the
+ // same surface in the opening hand, fan, zoom view and play animations.
+ const lines={
+  97:['战吼：召唤一个本随从','的复制。圣盾，嘲讽，','吸血，突袭。'],
+  95:['你的其他随从拥有+1攻击力。','每有一个友方随从，本牌的','法力值消耗便减少（1）点。'],
+  93:['在你的回合结束时，对','你的英雄造成3点伤害。','圣盾，嘲讽，吸血，突袭。']
+ }[c.tMech];
+ const base=C(E.originalId(c));
+ const die=(x,y,n)=>'<text x="'+x+'" y="'+y+'" style="font:900 88px Georgia,serif;fill:white;stroke:#180f07;stroke-width:10;paint-order:stroke fill">'+n+'</text>';
+ return '<svg class="face" role="img" aria-label="'+c.name+' '+c.text+'" viewBox="0 0 512 776" text-anchor="middle">'+
+   '<image href="'+fullFaceURL(c)+'" width="512" height="776"/><rect x="83" y="479" width="346" height="141" rx="12" fill="#d5c5ae"/>'+
+   lines.map((line,i)=>'<text x="256" y="'+(514+41*i)+'" style="font:600 26px PingFang SC,sans-serif;fill:#291b13">'+line+'</text>').join('')+
+   die(80,160,base.cost)+die(88,670,base.atk)+die(428,670,base.hp)+'</svg>'
+}
 function chooseJob(){
  if(!data.offered){const options=jobs.slice();data.offered=[];while(data.offered.length<3)data.offered.push(options.splice(Math.floor(Math.random()*options.length),1)[0]);save()}
  const options=data.offered;
@@ -88,7 +103,7 @@ const win=()=>run.results.filter(x=>x===0).length,loss=()=>run.results.filter(x=
 const count=()=>run.results.length;
 const isMatch=()=>view==='match'&&run&&run.s&&run.s.phase==='battle';
 const say=t=>{clearTimeout(tm);$('#message').innerText=t;$('#message').className='show';tm=setTimeout(()=>$('#message').className='',1700)};
-function save(){data.run=run;try{localStorage.setItem(key,JSON.stringify(data))}catch{say('设备无法保存，请勿关闭游戏')}}
+function save(){if(run?.constructed)data.constructedRun=run;else data.run=run;try{localStorage.setItem(key,JSON.stringify(data));return true}catch{say('设备无法保存，请勿关闭游戏');return false}}
 function options(){S.setup(data.opt);shell.classList.toggle('still',!data.opt.motion)}
 options();
 const glyphs={
@@ -164,6 +179,7 @@ function page(v){
 function draw(){
  main.className=view;
  if(view==='tavern')return BGView.draw();
+ if(view==='constructed')return Constructed.render();
  if(view==='arena'||view==='port'||view==='result')return Season.render();
  if(view==='home')home();if(view==='jobs')chooseJob();
  if(view==='draft')draft();
@@ -173,7 +189,7 @@ function draw(){
 }
 function home(){
  const tabs=['传统对战','酒馆战棋','竞技模式','其他模式'];
- main.innerHTML=tabs.map((title,i)=>i===1?b('tavern','<span>'+title+'</span>','lobbyTab enabled tab2','aria-label="酒馆战棋"'):i===2?b('arena' ,'<span>'+title+'</span>','lobbyTab enabled tab3','aria-label="竞技模式"'):
+ main.innerHTML=tabs.map((title,i)=>i===0?b('constructed','<span>'+title+'</span>','lobbyTab enabled tab1','aria-label="传统对战"'):i===1?b('tavern','<span>'+title+'</span>','lobbyTab enabled tab2','aria-label="酒馆战棋"'):i===2?b('arena' ,'<span>'+title+'</span>','lobbyTab enabled tab3','aria-label="竞技模式"'):
    '<button type="button" class="lobbyTab tab'+(i+1)+'" disabled><span>'+title+'</span></button>').join('')+
    b('settings','<span>'+icon('gear',32)+'</span>','lobbyGear','aria-label="设置"');
 }
@@ -206,17 +222,21 @@ function close(){
 }
 function modal(){
  const obj=panels.at(-1);
+ const shelf=view==='constructed'&&main.querySelector('.ctBoard');
+ if(shelf)shelf.inert=!!obj;
  if(!obj){layer.innerHTML='';return}
  clearTimeout(aiTimer);
  let [a,n]=obj.a.split(':'),title='',body='',bottom='',top='';
  switch(a){
+ case 'ctDeck':case 'ctReplace':case 'ctRelated':return Constructed.dialog(obj);
  case 'bundle':return Season.bundle(+n);
  case 'book':{
   title='卡牌图鉴 · '+E.library.length+' 张';
   const {type,rarity}=filter;
-  const list=E.library.filter(c=>(!filter.job||filter.job==='所有职业'||c.jobs.includes(filter.job))&&(!filter.live||filter.live==='全部卡牌'||filter.live===c.draft)&&(rarity==='全部稀有度'||(c.rawRarity==='FREE'?'基础':ranks[c.rarity])===rarity)&&(type==='全部类型'||type==='随从'&&c.hp||type==='双类型'&&c.tribes.length===2||type==='无类型'&&c.hp&&!c.tribes.length||type===labelType(c)||c.tribes.includes(type)));
+  const format={'狂野套牌':'狂野','标准套牌':'标准'}[filter.live];
+  const list=E.library.filter(c=>(!filter.job||filter.job==='所有职业'||c.jobs.includes(filter.job))&&(format?c.formats?.includes(format):!filter.live||filter.live==='全部卡牌'||filter.live===c.draft)&&(rarity==='全部稀有度'||(c.rawRarity==='FREE'?'基础':ranks[c.rarity])===rarity)&&(type==='全部类型'||type==='随从'&&c.hp||type==='双类型'&&c.tribes.length===2||type==='无类型'&&c.hp&&!c.tribes.length||type===labelType(c)||c.tribes.includes(type)));
   const select=(k,values)=>'<select aria-label="'+values[0]+'" data-filter="'+k+'">'+values.map(t=>'<option '+(filter[k]===t?'selected':'')+'>'+t+'</option>').join('')+'</select>';
-  top='<div class="row filters">'+select('live',['全部卡牌','传说主牌','常规选牌','仅组合附带','衍生与关联','梦境牌','示例'])+select('job',['所有职业','中立',...jobs])+select('type',['全部类型','随从','法术','英雄','地标','武器','英雄技能',...E.tribes,'双类型','无类型'])+select('rarity',['全部稀有度',...ranks,'基础'])+'<span>'+list.length+' 张</span>'+b('rules','特性大全','text')+'</div>';
+  top='<div class="row filters">'+select('live',['全部卡牌','传说主牌','常规选牌','仅组合附带','衍生与关联','梦境牌','示例','传统对战','狂野套牌','标准套牌'])+select('job',['所有职业','中立',...jobs])+select('type',['全部类型','随从','法术','英雄','地标','武器','英雄技能',...E.tribes,'双类型','无类型'])+select('rarity',['全部稀有度',...ranks,'基础'])+'<span>'+list.length+' 张</span>'+b('rules','特性大全','text')+'</div>';
   body=list.sort((a,b)=>Number(b.playable)-Number(a.playable)||a.cost-b.cost).map(c=>row(c.id)).join('')||'<p>没有同时符合这两个条件的牌。</p>';break}
  case 'inspect':title='卡牌详情';body=details(C(+n));break;
  case 'deck':case 'remain':{
@@ -224,27 +244,18 @@ function modal(){
    layer.innerHTML='<div class="shade"></div><div class="sheet panel-'+a+' arBook">'+Season.deckPanel(ids,rem)+ib('dismiss','cross','关闭')+'</div>';
    $('.sheetbody').scrollTop=obj.scroll;return
  }
- case 'settings':case 'pause':
-   title=a==='pause'?'对战暂停':'设置';
-   body=Object.entries({music:'背景音乐',fx:'游戏音效',...(touchBridge?{haptics:'触感反馈'}:{})}).map(([k,v])=>b('toggle:'+k,v+'<span class="switch '+(data.opt[k]?'on':'')+'"></span>','setting','role="switch" aria-checked="'+data.opt[k]+'"')).join('');
-   body+=b('memory','对手学习打法<span>'+(data.opt.learn?'已开启':'已关闭')+icon('arrow',15)+'</span>','setting');
-   if(a==='pause')body+='<div class="choices">'+btn('home','保存并离开')+btn('surrender','本局认输','danger')+'</div>';
-   else{
-     body+='<div class="settingsLinks">'+btn('history','对战战绩')+btn('book','卡牌图鉴')+'</div>';
-     if(run&&!run.closed&&!run.archived)body+=btn('quit','放弃本轮竞技场','danger')
-   }
-   bottom=btn('close',a==='pause'?'继续对战':'完成','primary');break;
+ case 'settings':case 'pause':return Constructed.settings(obj);
  case 'memory':
-   title='竞技场对手';
+   title='电脑对手';
    body=b('toggle:learn','学习我的打法<span class="switch '+(data.opt.learn?'on':'')+'"></span>','setting','role="switch" aria-checked="'+data.opt.learn+'"')+
-     '<p>对手会根据你在竞技场的攻击选择、场上随从数和高血量嘲讽调整战术。统计只保存在本机。</p><p class="memorySummary" aria-live="polite">'+ArenaMemory.summary(data)+'</p>';
+     '<p>对手会根据你的攻击选择、场上随从数和高血量嘲讽调整战术。统计只保存在本机。</p><p class="memorySummary" aria-live="polite">'+ArenaMemory.summary(data)+'</p>';
    bottom='<div class="row">'+(data.arenaMemory?btn('forget','清除打法记录','danger'):'')+btn('close','完成','primary')+'</div>';break;
  case 'forget':
    title='清除打法记录？';body='<p>对手会忘记之前观察到的打法。当前对局和战绩都会保留。</p>';
    bottom='<div class="row">'+btn('close','取消')+btn('yes:forget','确认清除','danger')+'</div>';break;
  case 'history':{
-    title='竞技场战绩';const t=data.stats;
-    body='<div class="arRecord"><strong>'+t.w+'</strong> 累计胜场 <i></i><strong>'+t.best+'</strong> 单轮最高</div>';
+    title='对战战绩';const t=data.stats;
+    body=Constructed.history()+'<h3 class="ctHistoryHeading">竞技场</h3><div class="arRecord"><strong>'+t.w+'</strong> 累计胜场 <i></i><strong>'+t.best+'</strong> 单轮最高</div>';
     body+=(data.history.map(o=>'<div class="listrow">'+(o.job&&heroData[o.job]?heroImage(o.job):artOf(C(o.id)))+'<div>'+(o.job||C(o.id).name)+'<small>'+o.date+'</small></div><b>'+o.w+' 胜</b></div>').join('')||'<p>第一轮竞技场结束后，战绩会显示在这里。</p>');break}
  case 'quit':{
    layer.innerHTML='<div class="shade arRetireShade"></div>'+
@@ -261,8 +272,6 @@ function modal(){
    };
    return
  }
- case 'surrender':
-   title='确认认输？';body='<p>本局将记为一负。</p>';bottom='<div class="row">'+btn('close','取消')+btn('yes:surrender','确认','danger')+'</div>';break;
  case 'who':{const pl=run.s.p[+n];title=pl.job+' · '+(+n?'对手':'我的英雄');body=heroPanel(pl.job,pl)+statusInfo(pl,true);break}
  case 'state':{const u=E.entity(run.s,+n);title='场上状态';body=unitState(u)+details(C(u.id));break}
  case 'status':{title='任务与持续效果';body=statusInfo(run.s.p[+n]);break}
@@ -280,8 +289,10 @@ function click(a){
  if(['state','status','inspect','who','class'].includes(cmd))return;
  if(cmd!=='pick'&&cmd!=='target')S.fx('tap');
  if(cmd==='tavern')return BGView.enter();
+ if(cmd==='constructed')return Constructed.open();
+ if(view==='constructed'&&cmd.startsWith('ct'))return Constructed.action(cmd,val);
  if(ruleAction(a))return;
- if(['memory','forget','pause','deck','settings','book','history','surrender','quit','remain','heroes'].includes(cmd)){if(cmd==='book')filter={type:'全部类型',rarity:'全部稀有度'};panel(a);return}
+ if(['memory','forget','pause','deck','settings','book','history','quit','remain','heroes'].includes(cmd)){if(cmd==='book')filter={type:'全部类型',rarity:'全部稀有度'};panel(a);return}
  switch(cmd){
  case 'close':close();break;
  case 'dismiss':panels.splice(1);close();break;
@@ -297,14 +308,22 @@ function click(a){
    if(val==='haptics')arenaPulse('grab');
    break;
  }
- case 'home':if(run?.archived){run.closed=true;save()}page('home');break;
+ case 'surrender':
+   if(isMatch()&&panels.at(-1)?.a==='pause')return ArenaFinale.concede();
+   break;
+ case 'home':
+   if(run?.constructed||isMatch()){
+     if(!save())break;
+     if(run.constructed)run=data.run;
+   }else if(run?.archived){run.closed=true;save()}
+   page('home');break;
  case 'job':if(view==='jobs'&&data.offered?.includes(jobs[v]))newRun(jobs[v]);break;
  case 'pick':pick(v);break;
  case 'takeTeam':if(panels.at(-1)?.a==='bundle:'+v)pick(v,true);break;
  case 'arena':case 'new':Season.resume();break;
  case 'start':if(view==='port')Season.start();break;
  case 'next':if(view==='result')Season.start();break;
- case 'yes':if(val==='forget'){delete data.arenaMemory;save();close();say('已清除打法记录')}else if(val==='surrender'){ArenaFinale.concede()}else if(val==='quit')Season.retire();break;
+ case 'yes':if(val==='forget'){delete data.arenaMemory;save();close();say('已清除打法记录')}else if(val==='quit')Season.retire();break;
  default:battleInput(cmd,v);
  }
 }
@@ -377,4 +396,4 @@ document.addEventListener('click',e=>{
  if(el){click(el.dataset.a);return}
  if(!panels.length&&sel&&isMatch())battleInput('cancel');
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy){if(view==='tavern')return BGView.back();if(panels.length)close();else if(sel)battleInput('cancel');else if(isMatch())panel('pause');else page('home')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy){if(view==='tavern')return BGView.back();if(panels.length)close();else if(sel)battleInput('cancel');else if(isMatch())panel('pause');else if(run?.constructed)click('home');else page('home')}});

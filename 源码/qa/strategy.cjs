@@ -1,11 +1,6 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const read=file=>fs.readFileSync(__dirname+'/../'+file,'utf8');
-eval(read('engine.js').replace('/*CATALOG*/',()=>read('catalog.json'))
- .replace('/*DRAFTDATA*/',()=>read('draftdata.json'))
- .replace('/*JOBS*/',()=>read('jobsA.js')+'\n'+read('jobsB.js'))
- .replace('/*QUESTS*/',()=>read('quests.js'))
- .replace('globalThis.Engine={','globalThis.Engine={opening,'));
+eval(require('../compile-engine.cjs')().replace('globalThis.Engine={','globalThis.Engine={opening,'));
 const E=Engine,id=code=>E.byCode(code).id;
 const hand=(job,...codes)=>{
  const cards=Object.freeze(codes.map(id));
@@ -33,8 +28,10 @@ function prefer(job,leader,choices,expected,extra=[]){
  assert(wins>=32,job+' '+leader+' expected '+expected+', got '+wins+'/40');
 }
 const pair=['EDR_457','GDB_130','EDR_852'];
-prefer('战士','GDB_120',pair,'GDB_130');
-prefer('战士','EDR_844',pair,'EDR_457');
+// These two old leaders no longer supply their companions through bundle().
+ // Include each synergy package explicitly to test the same draft preferences.
+prefer('战士','GDB_120',pair,'GDB_130',['GDB_100','GDB_101','SC_406']);
+prefer('战士','EDR_844',pair,'EDR_457',['TIME_045','TIME_056','TTN_718']);
 prefer('牧师','TLC_817',['GDB_460','GDB_101','EDR_852'],'GDB_460');
 prefer('法师','TLC_460',['TLC_987','GDB_101','GDB_130'],'TLC_987');
 prefer('法师','TOY_373',['GDB_130','EDR_852','TLC_987'],'EDR_852');

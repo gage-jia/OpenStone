@@ -194,6 +194,13 @@ function drawBattle(underlay=false,selectionChange=false){
   const elusive=E.isElusive(pl);
   const portrait=b('target:'+n,pic+(elusive?Pieces.veil(n):'')+(pl.armor?'<i class="armor">'+pl.armor+'</i>':'')+(pl.atk?'<i class="power">'+showStat(pl.atk)+'</i>':'')+'<i class="life'+(pl.hp<pl.maxHp?' hurtLife':'')+'">'+pl.hp+'</i>','hero'+highlight(n)+(pl.frozen?' ice':'')+(pl.shield?' shield':'')+(pl.immuneUntilStart||pl.immune?' immune':'')+(sel?.type==='attack'&&sel.k===n?' selected':!sel&&scope('attack',n).length?' can':''),'data-uid="'+n+'" aria-label="'+(n?'敌方':'我方')+'英雄 '+pl.hp+' 生命值'+(elusive?' 扰魔':'')+'"');
   const power=b(n?'who:1':'skill',powerIcon(sk)+mana(sk.cost)+(sk.imbued?'<i class="blessing">'+pl.imbues+'</i>':''),'skill'+(pl.used?' spent':'')+(!n?(sel?.type==='skill'?' selected':scope('skill').length?' can':''):''),'aria-label="'+sk.name+' '+sk.cost+' 费"');
+  let second='';
+  if(s.constructed&&pl.zBlood){
+   const skill=E.byCode('JAIL_446hp'),spent=pl.zBloodUsed===s.turn;
+   const desc=skill.name+' · 3 残骸 · 使一个随从获得+3攻击力';
+   const state=spent?' spent':n?'':sel?.type==='blood'?' selected':scope('blood').length?' can':'';
+   second=b(n?'inspect:'+skill.id:'blood',artOf(skill)+fee(3,'corpses'),'bloodPower'+state,'title="'+desc+'" aria-label="'+desc+'"');
+  }
   // Treat the hero and each status as separate hit targets. The opposing
   // side exposes only public secret classes, never the card id or its name.
   const marks=[pl.quest,pl.sideQuest].filter(Boolean).map(z=>({cmd:'status:'+n,label:z.name+' '+z.label,icon:'!',kind:'quest'}));
@@ -205,7 +212,7 @@ function drawBattle(underlay=false,selectionChange=false){
    return b(mark.cmd,mark.icon||'','conditionToken '+mark.kind,
     'aria-label="'+mark.label+'" style="--charm-x:'+x+'cqh;--charm-y:'+y+'cqh"');
   }).join('')+'</div>':'';
-  return '<div class="heroRow h'+n+'">'+portrait+power+wep+states+b('who:'+n,'<b>'+(n?Season.rivalName():pl.heroCard?C(pl.heroCard).name:heroData[pl.job].name)+'</b><small>'+classInfo+'</small>','nameplate')+Harbor.pile(pl)+Harbor.bank(pl)+'</div>'
+  return '<div class="heroRow h'+n+'">'+portrait+power+second+wep+states+b('who:'+n,'<b>'+(n?Season.rivalName():pl.heroCard?C(pl.heroCard).name:heroData[pl.job].name)+'</b><small>'+classInfo+'</small>','nameplate')+Harbor.pile(pl)+Harbor.bank(pl)+'</div>'
  }
  function hand(){
    if(sel){
@@ -214,7 +221,7 @@ function drawBattle(underlay=false,selectionChange=false){
     const cost=kind==='launch'?E.launchCost(p):kind==='skill'?E.skillFor(p).cost:0;
     const direct=targets.find(x=>x.target===null);
     const why=kind==='skill'?E.skillBlocked(p)||'没有合适的目标':obj?.cooldown?'地标冷却中':cost>p.mana?'法力值不足':'尚无可用目标';
-    const prompt=s.active?'等待你的回合':!targets.length?why:attacking?'攻击目标':!direct?'选择目标':kind==='location'?'激活地标':kind==='launch'?'发射星舰':'使用技能';
+    const prompt=s.active?'等待你的回合':!targets.length?why:kind==='blood'?'吸血鬼之吻 · 选择一个随从 +3 攻击力':attacking?'攻击目标':!direct?'选择目标':kind==='location'?'激活地标':kind==='launch'?'发射星舰':'使用技能';
     return '<div class="castCue">'+(direct?btn('use',prompt,'primary'):'<span>'+prompt+'</span>')+b('cancel','取消','text')+'</div>'
    }
    const spread=HandUI.expanded(s);
@@ -312,6 +319,13 @@ function battleInput(cmd,k){
  }
  if(cmd==='end'&&!s.active&&!s.choice){perform({type:'end'});return}
  if(cmd==='hand'){HandUI.tap(k);return}
+ if(cmd==='blood'&&s.constructed&&s.p[0].zBlood){
+   if(!actions.some(a=>a.type==='blood')){
+     say(s.active?'对手回合':s.p[0].zBloodUsed===s.turn?'本回合已使用吸血鬼之吻':s.p[0].corpses<3?'吸血鬼之吻需要 3 份残骸':'没有可以选择的随从');
+     return
+   }
+   sel=sel?.type==='blood'?null:{type:'blood'}
+ }
  if(cmd==='skill'){
    const direct=actions.find(a=>a.type==='skill'&&a.target==null);
    if(direct){perform(direct);return}

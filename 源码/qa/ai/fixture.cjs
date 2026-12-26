@@ -2,6 +2,11 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 function load(src) {
  const dir=src==='new'?path.resolve(__dirname,'../..'):path.resolve(src);
+ if(src==='new'){
+   const runtime=require(path.join(dir,'compile-engine.cjs'))();
+   new Function(runtime.replace('globalThis.Engine={','globalThis.Engine={summon,'))();
+   return globalThis.Engine;
+ }
  const read=name=>fs.readFileSync(path.join(dir,name),'utf8');
  const script=require(path.join(dir,'model/embed.cjs'))+'\n'+read('engine.js')
    .replace('/*CATALOG*/',()=>read('catalog.json')).replace('/*DRAFTDATA*/',()=>read('draftdata.json'))

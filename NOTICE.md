@@ -8,7 +8,7 @@ OpenStone 是个人独立开发的非官方《炉石传说》（Hearthstone）�
 
 **《炉石传说》原作及其中的卡牌原画、角色、美术、原始文本等内容的版权归 Blizzard Entertainment, Inc.（暴雪娱乐）及相应权利人所有。** Hearthstone 是暴雪娱乐在美国及其他国家或地区的商标或注册商标。参阅[暴雪商标使用指南](https://www.blizzard.com/en-us/legal/38fd0408-8431-469a-99bc-2cd9eb9462c8/blizzard-entertainment-trademark-usage-guidelines)。
 
-文档中的主菜单、选牌、竞技场测试局面和酒馆招募截图来自 OpenStone 本机运行画面。灯塔练习场截图展示单独的示例。截图内可见的第三方内容仍归原权利人，项目没有授予提取或再分发原作素材的许可。
+文档中的标准对战、狂野对战和酒馆战棋截图来自 OpenStone 本机运行画面。截图内可见的第三方内容仍归原权利人，项目没有授予提取或再分发原作素材的许可。
 
 ## 项目状态
 
@@ -37,7 +37,7 @@ OpenStone is a private, noncommercial study project. Authors retain rights in th
 
 OpenStone is an independently developed, unofficial single-player version of Hearthstone. **Copyright in Hearthstone and the original card illustrations, characters, artwork and text belongs to Blizzard Entertainment, Inc. and the respective rights holders.** Hearthstone is a trademark or registered trademark of Blizzard Entertainment, Inc. in the US and other territories. See [Blizzard's trademark guidelines](https://www.blizzard.com/en-us/legal/38fd0408-8431-469a-99bc-2cd9eb9462c8/blizzard-entertainment-trademark-usage-guidelines). Blizzard does not sponsor, endorse or publish this project.
 
-The main menu, draft, test board and Battlegrounds screenshots show local builds of OpenStone. The Beacon Practice images show the separate sample. Rights in third-party material visible in those images, as well as other third-party works, marks, fonts, data, audio and video, remain with their owners. These screenshots grant no license to extract or redistribute the original materials.
+The Standard, Wild and Battlegrounds screenshots show local builds of OpenStone. Rights in third-party material visible in those images, as well as other third-party works, marks, fonts, data, audio and video, remain with their owners. These screenshots grant no license to extract or redistribute the original materials.
 
 Git excludes the private resource library, full catalogs, sampled effect data and personal builds. Implementations and tests still contain some identifiers, names, rule fragments and interaction descriptions that require review. Attribution, free access, a private repository and research intent do not confer rights. Preserve existing notices. Consult the [Blizzard Legal FAQ](https://www.blizzard.com/en-us/legal/c1ae32ac-7ff9-4ac3-a03b-fc04b8697010/blizzard-legal-faq), the [applicable agreement](https://www.blizzard.com/en-us/legal/2c72a35c-bf1b-4ae6-99ec-80624e1b429c/blizzard-end-user-license-agreement) and local law.
 

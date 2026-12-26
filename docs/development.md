@@ -1,89 +1,68 @@
 # 开发与测试
 
-[首页](../README.md) · **简体中文** · [English](development.en.md) · [安装](install.md)
+[首页](../README.md) · **简体中文** · [English](development.en.md) · [本机构建](install.md#local)
 
-## 从哪里开始
+## 项目结构
 
-| 路径 | 职责 |
+| 文件 | 用途 |
 | --- | --- |
-| `index.html` | 完整游戏入口。本机完成构建后进入主菜单，干净检出时提供灯塔练习场入口和构建说明 |
-| `practice.html` | 可独立玩的灯塔练习场，包含三条航道、8 张原创卡、中英界面、存档和输入处理 |
-| `app.webmanifest`、`sw.js` | 练习场的主屏幕入口和离线缓存 |
-| `App/OpenStone.swift`、`OpenStone.xcodeproj/` | iOS 容器，加载本地页面，处理触感和存档镜像 |
-| `android/app/src/main/` | Android WebView、本地资源映射和触感桥接 |
-| `源码/engine.js`、`源码/compile-engine.cjs` | 个人研究版的竞技场规则和组装入口 |
-| `源码/model/`、`源码/rival-worker.js` | 本地决策评估和后台计算 |
-| `源码/bg/` | 酒馆战棋的招募、战斗、对手和视图 |
-| `源码/touch.js`、`源码/motion.js` | 指针跟踪、松手判定和动画编排 |
-| `源码/exp-motion.js`、`源码/spell-force.js` | 战吼落地、法术轨迹和命中效果 |
-| `scripts/`、`tests/`、`源码/qa/` | 构建、提交检查、练习场与个人版回归 |
+| `index.html` | 展示三种模式的截图。本机构建后，通过 `OpenStone.local.js` 进入游戏。 |
+| `源码/constructed-ui.js`、`源码/constructed.css` | 标准与狂野的套牌列表、卡面、备选牌和对局菜单。 |
+| `源码/traditional-match.js`、`源码/traditional-engine.js` | 选择同模式对手、记录进度、组装套牌和处理专属备选。 |
+| `源码/constructed-rules.js`、`源码/constructed-more.js` | 职业牌效果与连锁结算。 |
+| `源码/engine.js`、`源码/compile-engine.cjs`、`源码/model/` | 对局规则、本机卡表和人机模型。 |
+| `源码/bg/` | 酒馆战棋的招募、技能、自动战斗、对手与界面。 |
+| `源码/assemble.cjs` | 生成 `App/index.html` 和隔离存档的内部测试页。 |
+| `OpenStone.xcodeproj`、`App/`、`android/` | iOS 与 Android 容器，加载同一份本机游戏页面。 |
 
-iOS 容器和 Android 完整版使用生成的 `App/index.html`。Android 练习版直接打包 `practice.html`。完整游戏由 Node.js 组装，请直接修改源码。手动修改生成页会在下次构建时丢失。
+## 无需游戏资源的检查
 
-## 干净检出
+在 Git 工作区根目录运行以下命令。第一项读取暂存区，检查私人文件、文档链接和截图校验值。后两项检查打包逻辑及模型脚本。GitHub Actions 还会检查其余 JavaScript 文件的语法。
 
 ```sh
 python3 scripts/check.py
 python3 -m unittest discover -s tests -p 'test_*.py'
-node --check sw.js
-python3 scripts/prepare.py practice
-python3 scripts/prepare.py site
+node -e "new Function(require('./源码/model/embed.cjs'))"
 ```
 
-`practice` 将独立示例 `practice.html` 准备为 iOS 的 `App/index.html`。`site` 将同一示例导出到 `dist/practice-web/index.html`，只附带清单、图标和离线缓存脚本。GitHub Actions 只打包练习场 APK 和该网页。不要部署仓库根目录或完整游戏。
+`源码/model/net.js` 是模板，需先填入特征与权重。替换文档截图时，先查看实际画面，确认来源与使用权限，再同步 `.gitignore` 和 `scripts/check.py` 中对应的文件名与 SHA-256。其他游戏图像和构建产物留在本机。
 
-暂存区检查会验证文件类型、文档相对链接、图标尺寸和部分敏感信息。它不能判断素材是否合法。网页内容变化后会更新缓存版本。首次安装要联网，升级时关闭旧页面再打开。
+<a id="data"></a>
+## 本机数据
 
-使用独立的 Python 环境执行浏览器验证。浏览器依赖只用于开发。
+已有配套资源和生成好的卡表时，可以直接运行 `python3 scripts/prepare.py personal`。所需输入见 [prepare.py](../scripts/prepare.py)。`源码/exp-all.js` 是可执行代码，构建前请核对来源。完整资源和签名单独备份，清理工作区时请保留忽略文件。
 
-```sh
-python3 -m pip install playwright
-python3 -m playwright install chromium webkit firefox
-python3 tests/practice.py --browser chromium
-python3 tests/practice.py --browser webkit
-python3 tests/practice.py --browser firefox
-python3 tests/offline.py
-```
+如需从原始数据重建，先备份本机生成文件并准备以下内容。
 
-## 个人研究工作区
-
-仅适用于自己有权使用、能确认来源且与本版本匹配的本地输入。没有自动获取资源的步骤。完整清单位于 `scripts/prepare.py` 的 `INPUTS`，还包括 `App/Cards/` 下的图像、效果和酒馆目录。手册、卡表、数字字体、背景与动画数据都留在本机。`源码/exp-all.js` 会执行，务必按源码审查，不能当作普通图片导入。
-
-保留这些输入的独立私有备份。Git 检出无法恢复这些输入。不要在个人目录执行清理全部忽略文件的命令。
-
-使用 Node.js 24 和 Python 3.9 以上版本。在桌面验证触控和渲染还需要 WebKit 与本机 Google Chrome。
+- 原始基础卡库目录，包含 `catalog.json`、`compat.json`、`draftdata.json`、`handbook.json` 和 `art-bounds.json`。不要用已合并的 2.0 卡库覆盖这份输入。
+- 同版本的简中卡牌数据、FFmpeg，以及包含 `炉石标准/` 和 `炉石狂野/` 的目录。两个目录下都应有卡牌图鉴 HTML、卡牌总表 CSV、特性目录和带框卡面。
+- 完整的原有 `App/Cards/`、界面与特效素材。下列命令只合并卡库和套牌，界面图片需另外准备。
 
 ```sh
+python3 scripts/rebuild-catalog.py --arena "$BASE_DATA" --cards "$ZH_CN_JSON" --desktop "$SETS"
+python3 scripts/prepare-constructed.py "$SETS"
 python3 scripts/prepare.py personal
-node 源码/qa/brain.cjs
-node 源码/qa/exp-highlight.cjs
-node 源码/qa/exp-assembly.cjs
-python3 tests/personal.py
-python3 源码/qa/lobby.py
-python3 源码/qa/attack-release.py
-python3 源码/qa/attack-aim.py
-python3 源码/qa/input-chain.py
-python3 源码/qa/hand-continuity.py
-python3 源码/qa/hand-off.py
-python3 源码/qa/rival-settings.py
-python3 源码/qa/slide-aim.py
-python3 源码/qa/death-reflow.py
-python3 源码/qa/battlegrounds.py
-python3 源码/qa/battlecry-impact.py
-python3 源码/qa/frame-release.py
 ```
 
-## 构建 19 回归重点
+其中 `BASE_DATA` 指向原始卡库目录，`ZH_CN_JSON` 指向中文卡牌 JSON 文件，`SETS` 指向两个图鉴目录的父目录。第二条命令会校验主牌数量和酋长乐队的归属。
 
-- 竞技场节奏由 `源码/battle.js` 的 `rivalTiming` 控制。对手在 360 毫秒行动间隔内同步计算，动画时长系数为 0.72，攻击瞄准提示为 350 毫秒。用开过和关闭过旧加速功能的存档验证暂停、保存与恢复。酒馆的独立偏好应保持原样。
-- 测试从长按读牌转到拖动、取消时收起手牌、多张同名卡中出一张、回合切换，以及攻击触发增益时的数字更新。
-- `docs/screenshots/` 下的六张截图仅用于文档，不进入练习场安装包和网页导出。更换截图时核对画面内容与使用权限，再更新 `scripts/check.py` 中该文件对应的 SHA-256 值。保留其他媒体文件的排除规则。
+## 本机回归
 
-## 动效调试
+构建后，使用 Node.js 24 运行以下检查。最后一条浏览器测试需要 Python Playwright 和本机安装的 Google Chrome。
 
-1. 先在手牌移除前判断本次战吼是否满足条件。只描述其他战吼的被动牌和效果召唤不应触发稀有度轮廓。
-2. 检查有目标的战吼能否在入场回弹时发射。保留本体入场和光束飞行时长，核对伤害只结算一次。触屏法术的冲击应集中在目标附近，避免遮挡数字。
-3. 用同一局面对比单次击杀和提前拖下一次攻击。观察碎片尚在时相邻随从能否补位，再瞄准横移中的目标，确认准星、扣血对象和实际松手位置一致。
-4. 在出牌、抽牌期间展开手牌，连续拖出已有的牌，再取消下一张。核对费用、手牌顺序、随从数量、操作解锁和临时图层回收。回调间隔仅表示测试浏览器调度情况，设备帧率需在真机单独测量。
+```sh
+node 源码/qa/constructed.cjs
+node 源码/qa/constructed-classes.cjs
+node 源码/qa/constructed-synergies.cjs
+node 源码/qa/constructed-effects.cjs
+node 源码/qa/constructed.cjs --ai
+node 源码/bg/test-core.cjs
+node 源码/bg/sim.cjs 10
+python3 tests/constructed.py
+```
 
-修改旧版存储键前请增加迁移测试。旧键用于兼容历史存档，真实设备标识和签名只在被 Git 忽略的本机配置中。
+- 标准、狂野各 33 套，每职业各 3 套。确认双方的乐队三选一、复制和存档恢复使用正确备选，不混入奇利亚斯模块。
+- 手机横屏检查上下滑动、模式切换、长按读牌、拖动取消、认输和保存后续局。更改存储键前补充迁移测试。
+- 酒馆战棋检查购买、站位、自动战斗和排名。真实设备帧率与签名安装需另行验证。
+
+更多测试见[人机复测](../源码/qa/ai/README.md)。

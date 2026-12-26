@@ -1,57 +1,42 @@
-<p align="center"><img src="design/icon-192.png" width="84" alt="OpenStone"></p>
+<p align="center"><img src="design/icon-192.png" width="80" alt="OpenStone"></p>
 
-# OpenStone · Unofficial single-player Hearthstone
+# OpenStone · Single-player Hearthstone
 
 [简体中文](README.md) · **English**　|　[Installation](docs/install.en.md) · [Development](docs/development.en.md) · [Changelog](CHANGELOG.md#english)
 
-OpenStone is an independently developed, **unofficial single-player version of Hearthstone**. Draft a 30-card deck and face a local opponent in Underground Arena, or recruit and arrange minions in Battlegrounds. The game runs offline and saves progress locally.
+OpenStone is an unofficial, independently developed single-player Hearthstone project. **Traditional matches** offer **66 decks** across Standard and Wild, with three decks per class in each format. **Battlegrounds** lets you build a warband as you go. Opponents run locally and you can play offline.
 
-**First visit?** [Download the ZIP](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip), extract it and open `practice.html` to play the standalone sample. **The Arena pictured below requires additional local files.** The repository omits the full catalogs, artwork, font and effect data. Beacon Practice has its own rules.
+Open `OpenStone.html` in a complete local build. The [GitHub ZIP](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip) contains source code and the screenshots below. [Local setup](docs/install.en.md#local) requires separate card data, artwork, fonts and effects. The game interface is in Simplified Chinese.
 
-![An OpenStone 1.8 Underground Arena test board with the hand expanded](docs/screenshots/arena.jpg)
+## Traditional matches · Standard
 
-## Play your first round
+Choose **传统对战** from the main menu. The deck picker opens in Wild. Tap the badge in the upper right to switch to **标准对战**. Scroll through 33 decks with rectangular gold frames. Select a deck and tap a card to inspect its printed face and related cards. Tap **开始对战** to play against a different Standard deck.
 
-| What you have | What to open | What's available |
-| --- | --- | --- |
-| A fresh GitHub download | [practice.html](practice.html) | Beacon Practice in English or Chinese |
-| A complete local build | `OpenStone.html` or `App/index.html` | Arena and Battlegrounds |
-| Source and matching local resources | Follow the [local build steps](docs/install.en.md#local) | Both full modes with the latest code |
+![The Standard deck picker with class portraits in gold frames](docs/screenshots/standard.jpg)
 
-### From a fresh GitHub download
+## Traditional matches · Wild
 
-1. Sign in with an account that has repository access. Use the ZIP link above or **Code → Download ZIP**. Extract the archive and open the folder containing `README.md`.
-2. Open `practice.html` in a browser. Alternatively, open `index.html` and select **Play Beacon Practice**. No server or developer tools are required. Select **EN** at the top right if the game opens in Chinese.
-3. On a new board, select **Daybreak** at the bottom left, then choose lane **I**. The opposite slot is empty. Arrival deals 3 damage and combat deals another 4, taking the orange tower from 16 to 9.
+Tap the badge again to return to **狂野对战**. Look for vine borders on the 33 Wild decks, including Pirate Warrior and Miracle Rogue. During a game, tap the gear and choose **保存并退出** to save and leave. Choose **继续对战** in the deck picker to resume. **认输** concedes immediately.
 
-Play one card per round. Both sides fire automatically. Protect the teal tower and bring the orange tower to zero. Select **?** for the rules.
+![Wild decks with vine borders and an infinity badge](docs/screenshots/wild.jpg)
 
 <details>
-<summary>See the opening position in Beacon Practice</summary>
+<summary>See E.T.C., Band Manager in action</summary>
 
-![Beacon Practice on round one with the left lane open](docs/screenshots/practice-en.jpg)
+Each of the 17 Wild decks featuring E.T.C. lists three band members separately from its main deck. Try **40宇宙百甲战** in the last row. Its Battlecry lets you add Dirty Rat, Zola the Gorgon or Igneous Lavagorger to your hand.
+
+![E.T.C. presents the three band members for this deck](docs/screenshots/band.jpg)
 
 </details>
 
-### From a complete local build
+## Battlegrounds
 
-Open `OpenStone.html` to reach the main menu. If you have the matching local inputs but no assembled page, [build it first](docs/install.en.md#local). The full game uses Chinese labels.
+Choose **酒馆战棋 → 开始游戏** and pick a hero. Drag a recruit from the shop to your hero to buy it, then drag it from your hand onto the board. Arrange your warband and tap **开始战斗**. Combat runs automatically. Return to the tavern to recruit and upgrade between fights.
 
-| Underground Arena | Battlegrounds |
-| --- | --- |
-| ![Choose a legendary team in Arena](docs/screenshots/draft.jpg) | ![The Battlegrounds shop and recruited minions](docs/screenshots/tavern.jpg) |
-| Select **竞技模式 → 开始**. Pick a hero and a legendary team, then draft up to 30 cards. Drag cards onto the board and drag attackers onto targets. A run ends at 12 wins or 3 losses. | Select **酒馆战棋 → 开始游戏** and confirm a hero. Drag a shop minion onto your hero to buy it, then drag it from your hand to the board. Set the order and press **开始战斗**. |
+![The Battlegrounds recruitment phase with the shop and warband](docs/screenshots/tavern.jpg)
 
-Traditional play (传统对战) and Other Modes (其他模式) are unavailable. In build 19, Arena opponents act at a fixed pace. The Battlegrounds fast combat option remains independent.
+---
 
-## Devices and development
+**OpenStone 2.0 · Build 20**　The local deck snapshot dates to December 25, 2026, for patch 37.2.2. Random generation uses the local pool. Some chained effects use simplified rules.
 
-- **Android** — [Get the practice APK or build locally](docs/install.en.md#android). GitHub Actions packages only the sample.
-- **iPhone** — [Install with Xcode](docs/install.en.md#ios) or [add the practice site to your Home Screen](docs/install.en.md#web).
-- **Developers** — [Project layout and tests](docs/development.en.md) · [Contributing](CONTRIBUTING.md#english) · [Security](SECURITY.md#english)
-
-## Copyright and affiliation
-
-Copyright in Hearthstone, its original card illustrations, characters, artwork, text and related materials belongs to **Blizzard Entertainment, Inc. and the respective rights holders**. Hearthstone is a trademark or registered trademark of Blizzard Entertainment, Inc. Screenshots show local OpenStone builds. Rights in the underlying material remain with their owners.
-
-This is a personal, noncommercial study project, independent of Blizzard Entertainment and without its sponsorship or endorsement. Authors retain rights to their original code. No open-source license has been selected. See [NOTICE](NOTICE.md#english).
+Hearthstone and its characters, art and text belong to Blizzard Entertainment, Inc. and the respective rights holders. This personal study project is independent of Blizzard and has no sponsorship or endorsement. See the [rights notice](NOTICE.md#english).

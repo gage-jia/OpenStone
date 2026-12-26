@@ -11,12 +11,12 @@ const fittings=fs.readdirSync('metal').filter(f=>f.endsWith('.svg')).sort().map(
  '--metal-'+f.slice(0,-4)+':url(data:image/svg+xml;base64,'+fs.readFileSync('metal/'+f).toString('base64')+');').join('');
 let html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#072433"><link rel="icon" type="image/png" href="Cards/OpenStone.png"><link rel="apple-touch-icon" href="Cards/OpenStone.png"><title>OpenStone</title>';
 html+='<style>:root{'+fittings+pics.map(p=>'--'+p+':url(data:image/jpeg;base64,'+fs.readFileSync(p+'.jpg').toString('base64')+');').join('')+'}\n'+read('ui.css')+read('land.css')+read('theme.css')+read('season.css')+read('handbook.css')+read('arena.css')+read('lobby.css')+read('motion.css')+read('sorcery.css')+read('opener.css')+read('touch.css')+read('history.css')+read('bg/style.css')+read('pieces.css')+read('harbor.css')+read('impact.css')+'</style>';
-html+='<style>'+['replay.css','starting.css','fan.css','timing.css','boardv2.css','draftv2.css','details.css','rewind.css','secrets.css','finale.css','retire.css','power-read.css','live-stats.css','exp-motion.css','exp-season.css','hand-highlight.css','active-text.css','assembly-ui.css','pile-peek.css'].map(read).join('\n')+'</style>';
+html+='<style>'+['replay.css','starting.css','fan.css','timing.css','boardv2.css','draftv2.css','details.css','rewind.css','secrets.css','finale.css','retire.css','power-read.css','live-stats.css','exp-motion.css','exp-season.css','hand-highlight.css','active-text.css','assembly-ui.css','pile-peek.css','constructed.css'].map(read).join('\n')+'</style>';
 html+='<body><div id="sea"></div><div id="shell"><main></main><div id="layer"></div><div id="fx"></div><div id="message" role="status"></div></div>';
 const engine=require('./compile-engine.cjs')();
 eval(engine);
 console.log(Engine.library.length,Engine.cards.length,Engine.jobs.map(j=>j+' '+Engine.cards.filter(c=>c.jobs.includes(j)).length));
-for(let f of ['engine.js','replay.js','audio.js','heroes.js','ui.js','power-icons.js','power-read.js','adaptation.js','season.js','handbook.js','pieces.js','harbor.js','secrets.js','finale.js','rival-worker.js','active-text.js','assembly-ui.js','battle.js','spell-force.js','volley.js','sorcery.js','motion.js','exp-all.js','exp-motion.js','opener.js','touch.js','history.js','pile-peek.js'])html+=(f==='engine.js'?'<script id="arenaRules">\n':'<script>\n')+(f==='engine.js'?engine:read(f).replace('/*BOUNDS*/{}',()=>read('art-bounds.json')).replace('/*HANDBOOK*/',()=>read('handbook.json'))).replaceAll('</script>','<\\/script>')+'\n</script>';
+for(let f of ['engine.js','replay.js','audio.js','heroes.js','ui.js','power-icons.js','power-read.js','adaptation.js','season.js','handbook.js','pieces.js','harbor.js','secrets.js','finale.js','rival-worker.js','active-text.js','assembly-ui.js','battle.js','spell-force.js','volley.js','sorcery.js','motion.js','exp-all.js','exp-motion.js','opener.js','touch.js','history.js','pile-peek.js','traditional-match.js','constructed-ui.js'])html+=(f==='engine.js'?'<script id="arenaRules">\n':'<script>\n')+(f==='engine.js'?engine:read(f).replace('/*BUILTIN_DECKS*/{}',()=>read('constructed.json')).replace('/*BOUNDS*/{}',()=>read('art-bounds.json')).replace('/*HANDBOOK*/',()=>read('handbook.json'))).replaceAll('</script>','<\\/script>')+'\n</script>';
 for(const f of ['core','recruit','powers','spells','fight','bots','view']){
  const js=read('bg/'+f+'.js').replace('/*BGDATA*/',()=>read('bg/cards.json')).replace('/*BGTERMS*/',()=>read('bg/terms.json'));
  new Function(js);
@@ -24,7 +24,7 @@ for(const f of ['core','recruit','powers','spells','fight','bots','view']){
 }
 html+='<script>\n'+read('startup.js')+'\n</script>';
 html+='</body></html>\n'; fs.writeFileSync('../App/index.html',html);
-// The optional desktop practice board uses this same build, with no disk saves.
+// The optional QA build runs scripted game states with saves disabled.
 const trial=`if(location.hash==='#cadence'){${read('qa/cadence.js')}}else if(location.hash==='#volley'){${read('qa/volley.js')}}else if(location.hash==='#workshop'){${read('qa/workshop.js')}}else if(location.hash==='#glow'){${read('qa/glow.js')}}else if(location.hash==='#season'){${read('qa/exp-trial.js')}}else if(location.hash==='#power'){${read('qa/powers.js')}}else if(location.hash==='#jjc'){${read('qa/jjc.js')}}else{${read('qa/tryout.js')}}`;
 new Function(trial);
 const preview=html.replace('<meta charset="utf-8"/>','<meta charset="utf-8"/><base href="App/">')
@@ -32,5 +32,5 @@ const preview=html.replace('<meta charset="utf-8"/>','<meta charset="utf-8"/><ba
  .replaceAll('localStorage.', 'trialStorage.')
  .replace('<body>','<body><script>const trialStorage={getItem(){return null},setItem(){}};</script>')
  .replace(read('startup.js'),()=>trial);
-if(preview.includes('localStorage.')||!preview.includes(trial))throw Error('练习场构建失败');
+if(preview.includes('localStorage.')||!preview.includes(trial))throw Error('手感试玩构建失败');
 fs.writeFileSync('../手感试玩.html',preview);

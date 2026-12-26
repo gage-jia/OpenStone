@@ -149,15 +149,12 @@ def menu_test():
     before = snap()
     page.wait_for_timeout(1080)
     assert before == snap() and ev('!busy'), 'Opponent acted while paused'
-    tap('log')
-    wait("panels.at(-1)?.a==='log'")
-    tap('close')
-    wait("panels.at(-1)?.a==='pause'")
+    assert ev("Array.from(document.querySelectorAll('.ctGameMenu button'),b=>b.dataset.a)") == ['surrender', 'home']
     loadgame(leave=True)
     assert ev(f'{ACTOR}===1&&!busy')
     assert ev("""!$('[data-a="fast"]') && !!$('.middle .end.wait[role="status"]')""")
     assert ev("!('fast' in data.opt) && !('fast' in JSON.parse(localStorage.getItem(key)).opt)")
-    log('Pause, nested log, save and exit, reload, fixed opponent timing OK')
+    log('Pause, two menu actions, save and exit, reload, fixed opponent timing OK')
 
 
 def draft():

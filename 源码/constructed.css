@@ -1,0 +1,308 @@
+/* Source trims are original 2556 × 1179 plates supplied for this layout.
+   Widths and hit regions share the same reference box at all safe areas. */
+#shell main.constructed {
+  display:block;padding:0;background:#2d180d;
+  --format:url(Cards/Wild.png);--options:url(Cards/Options.png)
+}
+.ctVisuallyHidden {clip-path:inset(50%);height:1px;width:1px;overflow:hidden;position:absolute}
+.ctBoard {
+  --boardWidth:clamp(100cqw,216.79cqh,111cqw);
+  --crop:calc((var(--boardWidth) - 100cqw) * .5);
+  width:var(--boardWidth);height:100%;position:absolute;top:0;left:calc(-1 * var(--crop));
+  background:var(--format) center/100% 100% no-repeat;isolation:isolate
+}
+.ctBoard.ctStandard {--format:url(Cards/Standard.png)}
+/* Extend the collection plaque over the phone gesture indicator. */
+.ctBoard::after {
+  content:"";position:absolute;pointer-events:none;
+  left:37.05%;top:96.68%;width:25.9%;height:1.55%;
+  background:var(--format) 50% 99.58% / 386.1% 6451.6% no-repeat
+}
+.ctTopTrim,.ctClockTrim {position:absolute;display:block;background:var(--format) no-repeat;pointer-events:none}
+.ctTopTrim {inset:0 auto auto 0;width:11.3%;height:8.1%;background-position:0 22%;background-size:885% 1235%}
+.ctClockTrim {inset:auto auto 0 3%;height:3.5%;width:5.8%;background-position:3.18% 75%;background-size:1724% 2857%}
+.ctBoard .ctGear {left:max(4.65%,calc(var(--side) + var(--crop)));right:auto;top:0;width:max(12cqh,35px);min-height:34px}
+.ctBoard .ctGear span {height:7.6cqh}
+.ctMode,.ctBack {position:absolute;cursor:pointer}
+.ctMode {top:0;right:9.25%;width:8%;height:16.55%;isolation:isolate}
+.ctMode span {
+  position:absolute;top:97%;padding:1.1cqh 1.8cqh;background:#1d100bed;white-space:nowrap;
+  border:.22cqh solid #d9b26b;color:#ffebbd;z-index:1;font:600 2.8cqh/1.2 var(--kai);
+  border-radius:1cqh;visibility:hidden;pointer-events:none
+}
+.ctMode::before,.ctBack::before {
+  content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#ffedb456,transparent 73%);opacity:0;transition:opacity .16s
+}
+@media (hover:hover) {
+  .ctMode:hover span {visibility:visible}
+  .ctMode:hover::before,.ctBack:hover::before {opacity:1}
+}
+.ctMode:focus-visible span {visibility:visible}
+.ctBack {bottom:.1%;width:10.5%;left:8.9%;height:13.5%}
+/* Three scrollable rows fit in the window. Each row reuses a clean,
+   empty 1680 × 271 section of the user's original bottom shelf. */
+.ctShelf {
+  position:absolute;left:16.6275%;width:65.7277%;top:13.8253%;height:68.9567%;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;
+  scroll-snap-type:y proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  background:#591812;outline-offset:-.35cqh
+}
+.ctShelf::-webkit-scrollbar {display:none}
+.ctDeckRow {
+  position:relative;width:100%;height:calc(100% / 3);scroll-snap-align:start;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.47%;padding:0 1.7% 0 1.43%;
+  background:var(--format) 48.516% 77.643% / 152.14286% 435.05535% no-repeat
+}
+.ctSlot {
+  position:relative;isolation:isolate;outline-offset:.24cqh;touch-action:pan-y;align-self:start;
+  width:100%;height:76.75%;top:10.7%;min-width:0;
+}
+.ctSlot:focus-visible {outline:.38cqh solid #ffdf82}
+.ctRails {
+  position:absolute;display:block;inset:0;z-index:-1;
+  background:var(--format) 22.1182% 19.77343% / 485.93156% 566.82693% no-repeat;
+  transition:filter .15s
+}
+.ctPortrait {
+  position:absolute;display:block;overflow:hidden;inset:19.6% 6.65% 17.4% 8.1%;
+  background:#2f2018;
+  clip-path:polygon(0 19%,13% 17%,29% 9%,43% 3%,59% 0,75% 2%,90% 7%,95% 14%,98% 23%,100% 40%,100% 77%,98% 96%,97% 100%,0 100%)
+}
+.ctPortrait .art {
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  background-size:110% auto;background-position:50% var(--eye,30%);background-repeat:no-repeat
+}
+.ctShade {position:absolute;inset:0;background:linear-gradient(0deg,#080504bc,#160e0b70 45%,transparent 46%);
+  box-shadow:inset 0 .6cqh .75cqh #110907bc,inset 0 -.3cqh .45cqh #080401}
+.ctStandard .ctRails {
+  inset:4.8% 0 0 1.72%;
+  background:url(Cards/DeckFrame.png) 22.439% 20.5703% / 496.3107% 598.477% no-repeat
+}
+.ctStandard .ctPortrait {inset:14% 7% 16.5%;clip-path:none}
+.ctSlot strong {
+  position:absolute;left:24.3%;bottom:20.4%;width:73%;text-align:left;white-space:nowrap;
+  font:600 min(3.38cqh,1.86cqw)/1.1 var(--kai);color:#fffdf7;letter-spacing:.02em;
+  paint-order:stroke fill;-webkit-text-stroke:.4cqh #130c09;text-shadow:var(--ink)
+}
+.ctEmblem {
+  position:absolute;left:5.15%;bottom:11.7%;display:block;height:40.5%;aspect-ratio:1;border-radius:50%;
+  background:linear-gradient(145deg,#201410,#ccab7d 29%,#795434 60%,#45341f 68%,#b99c71);
+  box-shadow:0 .24cqh .36cqh #110800,0 0 0 .24cqh #2b1a10
+}
+.ctEmblem .art {position:absolute;inset:8%;width:84%;height:84%;display:block;border:.25cqh solid #1d160f;
+  border-radius:50%;box-shadow:inset 0 0 1cqh #120703;background-size:113%;background-position:center;background-color:var(--classColor)}
+@media (hover:hover) {
+  .ctSlot:hover .ctRails {filter:brightness(1.16) saturate(1.12) drop-shadow(0 0 .45cqh #ffce69)}
+}
+/* User-supplied game menu, 800 × 596. Controls sit above the plate,
+   without darkening the board. Tapping anywhere outside closes it. */
+#layer .ctPauseShade {background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+#layer .ctGameMenu {
+  position:absolute;isolation:isolate;top:max(.84cqh,env(safe-area-inset-top));left:50%;
+  width:min(67.86cqh,40cqw);aspect-ratio:800/596;transform:translateX(-50%);
+  background:url(Cards/GameMenu.png) 50% 1.71527% / 319.5% 197.8188% no-repeat;
+  clip-path:polygon(0 13%,4% 9%,3.5% 7%,10.4% 6.5%,12.2% 1%,87.5% 1%,90% 6.4%,97.5% 6.4%,96% 9.2%,100% 13%,100% 93%,95.7% 96%,94.1% 100%,3.8% 100%,2.7% 96%,0 93%);
+  container-type:inline-size
+}
+.ctGameMenu button {position:absolute;display:block;left:14.75%;width:70.5%;height:21.8%;border-radius:8% / 45%}
+.ctGameMenu .ctConcede {top:26.4%}
+.ctGameMenu .ctSaveExit {top:60.4%}
+.ctSaveExit span {
+  display:grid;place-items:center;position:absolute;inset:29.3% 21.2% 32.4%;
+  background:linear-gradient(#efd7af,#f8e2c6 23%,#f0ddc6 56%,#ebcfb1);box-shadow:0 0 .58cqw .15cqw #efd9c0;
+  white-space:nowrap;color:#553b22;text-shadow:0 .24cqw .18cqw #fff2d4;font:500 6cqw/1 var(--kai)
+}
+.ctGameMenu button:focus-visible {outline:.65cqw solid #ffe087;outline-offset:.4cqw}
+.ctGameMenu button:active:not(:disabled) {transform:none;box-shadow:inset 0 0 4cqw #11070584}
+@media (hover:hover) {.ctGameMenu button:hover {box-shadow:0 0 2.2cqw .25cqw #ffe690ac}}
+.ctResume {
+  position:absolute;left:19%;top:7%;min-height:7.1cqh;padding:.6cqh 2cqh;gap:1.4cqh;
+  font:600 min(2.45cqh,1.38cqw) var(--kai);border:.28cqh solid #be904b;border-radius:1cqh;
+  color:#fff7dc;background:linear-gradient(#6a4930,#2b1d13);box-shadow:0 .4cqh .5cqh #1908038a
+}
+.ctResume b {color:#ffda81}
+#layer .ctDim {background:#0c040255;backdrop-filter:blur(.27cqh);-webkit-backdrop-filter:blur(.27cqh)}
+#layer .ctDialog,#layer .sheet.ctSettings {
+  --options:url(Cards/Options.png);--paper:#f6e6d1;
+  position:relative;display:block;color:var(--paper);isolation:isolate
+}
+#layer .ctDialog {
+  display:grid;grid-template-columns:30% 35% 35%;width:min(90cqw,172cqh);height:89cqh;max-height:100%;
+  border:1.35cqh ridge #786b61;border-radius:2.25cqh;background:linear-gradient(152deg,#886c4a,#4c3627 76%,#35231b);
+  box-shadow:0 0 0 .45cqh #211912,0 .8cqh 2.2cqh #0c0603b3,inset 0 0 1cqh .53cqh #28150e;
+  padding:2.8cqh 2.3cqh;animation:rise .16s both
+}
+.ctDialog .ctRead {display:grid;place-items:center;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
+#layer .ctDialog.ctRelated {grid-template-columns:44% 56%;width:min(88cqw,137cqh)}
+.ctDialog.ctRelated .ctDeckList .ctPlated {width:64%;align-self:center}
+.ctRead .ctMore {font:600 min(2.88cqh,1.58cqw)/1.2 var(--kai);display:flex;align-items:center;gap:.5cqh;
+  min-height:max(6.8cqh,24px);color:#ffdf98;padding:0 1.8cqh;border-radius:.85cqh;border:.19cqh solid #dbb57d88;background:#2a140c81}
+.ctMore svg {height:2.8cqh;width:2.8cqh}
+.ctMore:hover {color:#fff6d5;background:#3b1d13}
+.ctHistory {margin-block:1.1cqh 2.6cqh}
+.ctHistory summary,.sheetbody h3.ctHistoryHeading {color:var(--gold);font:700 clamp(15px,3.9cqh,19px) var(--kai);margin:1.25cqh 0}
+.ctHistory summary {cursor:pointer}
+.ctHistory .listrow {font-size:clamp(12px,3.3cqh,16px);min-height:clamp(44px,12cqh,60px)}
+.ctHistory .listrow .art {overflow:hidden}
+.ctHistory .listrow b {color:#ffdf98}
+.ctRead img,.ctRead svg.face {display:block;width:100%;height:100%;object-fit:contain;min-height:0;filter:drop-shadow(0 .9cqh 1.3cqh #2313069c)}
+.ctRead .ctPrintNote {
+  margin:2cqh;padding:3cqh 2.5cqh;border:.24cqh solid #b89661;border-radius:1.2cqh;
+  background:#28170d94;box-shadow:inset 0 0 1.3cqh #1b0f0880,0 .25cqh .25cqh #381e11;
+  font:500 min(3.12cqh,1.68cqw)/1.65 var(--kai)
+}
+.ctPrintNote strong {display:block;margin-bottom:1cqh;color:#ffe6a6;text-align:center;font-size:1.32em}
+.ctDeckInfo,.ctDeckList {display:flex;flex-direction:column;min-width:0;min-height:0;gap:1.6cqh;padding:1.2cqh 2cqh;overflow:hidden}
+.ctDialog .ctHeading {text-align:center;color:#ffeac3;text-shadow:0 .3cqh .28cqh #21130e}
+.ctDialog h2 {font:700 min(4.4cqh,2.35cqw)/1.25 var(--kai);letter-spacing:.04em}
+.ctHeading p {font:500 min(2.66cqh,1.48cqw)/1.5 var(--kai);margin-top:.6cqh}
+.ctDeckList {position:relative;padding-top:0;border-left:.26cqh solid #28180863;box-shadow:inset .25cqh 0 #ddc89843}
+.ctDeckList h3,.ctSmall h2 {color:#ffebbd;text-align:center;font:700 3.75cqh/1.22 var(--kai);text-shadow:var(--ink)}
+.ctDeckInfo .ctGroups,.ctDeckList .sheetbody {
+  overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#c4a473 #221b15;
+  padding:.8cqh;min-height:0
+}
+.ctDeckInfo .ctGroups {margin:auto 0;padding:.4cqh .8cqh 1cqh;max-height:100%}
+.ctGroup+.ctGroup {margin-top:2cqh}
+.ctGroup h4 {font:700 min(3.07cqh,1.7cqw)/1.35 var(--kai);margin:.1cqh 0 1.12cqh;text-align:center;color:#ffe49e;text-shadow:0 .22cqh .22cqh #1a0d05}
+.ctDeckList .sheetbody {background:#180f0a6e;border:.36cqh solid #432d1b;border-radius:1.05cqh;box-shadow:0 .23cqh .12cqh #af946c;flex:1}
+.ctLine {
+  display:flex;width:100%;align-items:center;justify-content:flex-start;padding:.72cqh 1.23cqh .71cqh .6cqh;gap:1.1cqh;
+  font:600 min(2.82cqh,1.57cqw)/1.16 var(--kai);color:#fff7e7;background:linear-gradient(90deg,#251c18da,#5d4937);
+  min-height:max(6.24cqh,24px);border:.19cqh solid #a28c6738;border-radius:.6cqh;box-shadow:0 .24cqh .18cqh #100c0a;
+  text-align:left;touch-action:pan-y
+}
+.ctLine+.ctLine {margin-top:.52cqh}
+.ctLine i {
+  display:grid;place-items:center;flex:none;min-width:4cqh;height:4cqh;padding:0 .22cqh;font:700 2.92cqh/1 serif;
+  border-radius:50%;background:radial-gradient(circle at 53% 14%,#9dcfff,#2466cb 37%,#13357a 65%,#1d82d8 85%);
+  box-shadow:0 0 0 .13cqh #e5c678;color:white;text-shadow:0 .21cqh #091e55
+}
+.ctLine strong {margin-left:auto;white-space:nowrap;color:#ffe4ba}
+.ctLine .ctStar {color:#ffcf59}
+.ctLine:hover {background:linear-gradient(90deg,#473321,#76522f)}
+.ctLine[aria-pressed=true] {background:linear-gradient(90deg,#573219,#8d5a2e);border-color:#ffc35c;box-shadow:inset 0 0 1.3cqh #f4b23765}
+.ctClose {
+  position:absolute;top:-2.15cqh;right:-2.15cqh;width:max(7.1cqh,28px);aspect-ratio:1;border-radius:50%;z-index:3;
+  color:#ffe9bc;background:linear-gradient(#985032,#76381f 48%,#59200f 60%,#953316);border:.5cqh outset #d49c54;
+  box-shadow:0 0 0 .45cqh #28190e,0 .36cqh .85cqh #1f0b04
+}
+.ctClose svg {width:58%;height:58%;stroke-width:2.85;filter:drop-shadow(0 .25cqh .15cqh #150801)}
+#layer .ctSmall {width:min(116cqh,78cqw);height:auto;display:flex;flex-direction:column;gap:2cqh;padding:4.6cqh 6cqh}
+.ctSmall .sheetbody {font:500 3.2cqh/1.54 var(--kai);color:#f6e5c9}
+.ctSmall .ctActions {display:flex;justify-content:center;gap:4cqh}
+.ctSmall .ctPlated {width:42%}
+/* Keep the native switches and their event semantics. The brass fittings and
+   paper frame are the outermost strips of the supplied options sheet. */
+#layer .sheet.ctSettings {
+  width:min(119cqh,82cqw);height:89cqh;max-width:none;max-height:100%;overflow:visible;padding:0;
+  border:0;background:var(--options) 49.9161% 65.2482% /187.39% 113.5838% no-repeat;
+  box-shadow:0 1.2cqh 3.8cqh #150c08b8;border-radius:2cqh
+}
+.ctSettingsSurface {
+  position:absolute;inset:7.5% 4.45% 5.7%;
+  background:radial-gradient(ellipse at 45% 0,#e8ca9342,transparent 86%),
+   linear-gradient(172deg,#957953,#73593e 46%,#553e2a 74%,#382819);
+  box-shadow:inset 0 0 2cqh .65cqh #20140d8f;border-radius:1.5cqh
+}
+#layer .ctSettings h2.ctTopLabel {
+  position:absolute;top:-6.8%;height:5.6%;width:38%;left:31%;padding-left:.18em;
+  background:linear-gradient(#c6aa79,#f1dfb6 44%,#cdaf80);border-radius:1cqh;
+  box-shadow:inset 0 .25cqh .6cqh #573f276e,0 0 0 .23cqh #3c301e;
+  color:#433024;text-shadow:0 .12cqh .06cqh #f7eed3;letter-spacing:.18em;font:600 3.48cqh/1 var(--kai)
+}
+#layer .ctSettings .ctTopLabel::before,#layer .ctSettings .ctTopLabel::after {display:none}
+#layer .ctSettings .sheetbody {
+  position:absolute;inset:5.1% 4% 10%;display:grid;grid-template-columns:1fr 1fr;column-gap:9.7%;
+  color:var(--paper);padding:0 2%;align-items:stretch
+}
+.ctSettingsSurface::before {
+  content:"";position:absolute;top:5%;left:49.68%;height:87%;width:.64%;
+  background:linear-gradient(90deg,#edcb962e,#dfbf8d73 31%,#27181169 61%,#26191037);
+  clip-path:polygon(50% 0,100% 1.8%,100% 98%,50% 100%,0 98%,0 1.8%)
+}
+#layer .ctSettings .sheetbody>div {min-width:0;display:flex;flex-direction:column;gap:1.2cqh}
+#layer .ctSettings h3.ctItemTitle {
+  --ribbon:#392718a8;
+  margin:0 0 1.45cqh;display:grid;place-items:center;position:relative;flex:none;height:5.7cqh;
+  color:#ffeed5;text-align:center;font:550 3.23cqh/1.1 var(--kai);letter-spacing:.085em;
+  background:linear-gradient(var(--ribbon),var(--ribbon)) center/82% 78% no-repeat,
+   linear-gradient(var(--ribbon),var(--ribbon)) center top/76% .2cqh no-repeat,
+   linear-gradient(var(--ribbon),var(--ribbon)) center bottom/76% .2cqh no-repeat;
+  text-shadow:0 .18cqh .19cqh #180a04
+}
+#layer .ctSettings h3.ctItemTitle::before,#layer .ctSettings h3.ctItemTitle::after {
+  content:"";position:absolute;width:9%;height:100%;top:0;left:0;background:var(--ribbon);
+  clip-path:polygon(0 50%,24% 33%,32% 14%,48% 33%,40% 4%,76% 0,86% 22%,100% 11%,100% 89%,86% 78%,76% 100%,40% 96%,48% 67%,32% 86%,24% 67%)
+}
+#layer .ctSettings h3.ctItemTitle::after {left:auto;right:0;transform:scaleX(-1)}
+#layer .ctSettings .ctItemTitle:not(:first-child) {margin-top:2.7cqh}
+#layer .ctSettings .setting.ctCheck {
+  min-height:7.6cqh;height:7.6cqh;border:0;justify-content:flex-start;gap:1.75cqh;font:500 3.42cqh/1.1 var(--kai);
+  padding-left:2.8cqh;color:#f9efdf;text-shadow:0 .18cqh .21cqh #2b170e
+}
+#layer .ctSettings .ctCheck .switch {
+  display:grid;place-items:center;padding:0;width:6.1cqh;height:6.1cqh;border-radius:.63cqh;
+  background:linear-gradient(#151918,#45352b 72%,#211a15);border:.56cqh ridge #ac905f;
+  box-shadow:0 0 0 .23cqh #291d10,inset 0 .4cqh 1.1cqh #140c09,0 .25cqh .3cqh #392711
+}
+#layer .ctSettings .ctCheck .switch::after {
+  position:absolute;top:-.75cqh;left:0;width:6.3cqh;height:5.2cqh;
+  opacity:0;transform:scale(.5);margin:0;border-radius:0;
+  background:linear-gradient(146deg,#b2ec36,#637c07 54%,#beed37 84%);
+  clip-path:polygon(0 30%,41% 61%,100% 3%,44% 96%);
+  filter:drop-shadow(0 .3cqh .15cqh #111a03);transition:opacity .11s,transform .11s
+}
+#layer .ctSettings .ctCheck .switch.on::after {opacity:1;transform:none}
+#layer .ctSettings .ctCheck .switch.on {box-shadow:0 0 0 .23cqh #291d10,inset 0 0 1.75cqh #ecf88d80,0 .25cqh .3cqh #392711}
+#layer .ctSettings .ctCheck:hover {color:#fff2b7}
+.ctPlated {
+  flex:none;position:relative;width:100%;height:8.85cqh;background:var(--options) 64.9621% 76.8595% /575.6757% 1310% no-repeat;
+  clip-path:polygon(4% 0,95% 0,100% 38%,100% 63%,95% 100%,4% 100%,0 62%,0 37%);
+  color:#462914;text-shadow:0 .16cqh .12cqh #fff2d4;font:650 3.18cqh/1.1 var(--kai)
+}
+.ctPlated span {
+  display:grid;place-items:center;position:absolute;inset:21.5% 14.5% 25%;white-space:nowrap;
+  background:linear-gradient(115deg,#d8b89780,transparent 63%,#e6bf8766),linear-gradient(#efd2b0,#fae8cc 23%,#efd6b7 83%,#d7b895);
+  border-radius:.58cqh;box-shadow:inset 0 .22cqh .42cqh #fffae49c,0 .16cqh .21cqh #602b175b
+}
+.ctPlated.ctAlert {color:#862e13}
+.ctPlated[data-a=memory] {font-size:min(2.87cqh,1.62cqw)}
+#layer .ctSettings .ctClose {top:1%;right:.8%;width:max(6.2cqh,24px)}
+.ctPlated.ctStart {align-self:center;max-width:49cqh;height:10.3cqh;font-size:3.76cqh}
+#layer .ctSettings .ctDone {
+  position:absolute;bottom:-1.38cqh;left:36.9%;width:26.2%;height:9.2cqh;font-size:3.34cqh;
+  background:var(--options) 49.2571% 96.4154% /762.9851% 1295.6044% no-repeat
+}
+#layer .ctSettings .ctDone span {inset:28% 24% 16%}
+.ctVersion {position:absolute;left:3.2%;bottom:4.1%;font:500 2.42cqh/1.15 var(--kai);color:#debd8f}
+@media (hover:hover) {
+  .ctPlated:hover,.ctClose:hover {filter:brightness(1.14)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #shell:not(.still) .ctSlot {animation:ctArrive .18s both}
+  @keyframes ctArrive {from {transform:translateY(.65cqh);filter:brightness(.73)}to {transform:none;filter:none}}
+}
+@media (prefers-reduced-motion:reduce) {.ctSlot,.ctRails,.ctMode::before,.ctCheck .switch::after {transition:none}}
+
+/* Sa'ana's independent corpse power. Keep the area of the primary button
+   untouched, including its drag and long-press gesture targets. */
+#shell main.match .battle .heroRow .bloodPower {
+  position:absolute;left:calc(50% + 28.6cqh);width:14.3cqh;height:14.3cqh;
+  border:0;border-radius:50%;padding:0;z-index:4;pointer-events:auto;overflow:visible;
+  background:url(Cards/BoardV2/Gilt.jpg) center/100% 100%;box-shadow:0 .4cqh .7cqh #24120e;
+}
+#shell main.match .battle .h0 .bloodPower {bottom:6.3%}
+#shell main.match .battle .h1 .bloodPower {top:9.8%;background-image:url(Cards/BoardV2/Bronze.jpg)}
+#shell main.match .battle .bloodPower .art {
+  position:absolute;inset:15%;border-radius:50%;background-position:center;background-size:cover;
+  box-shadow:inset 0 .2cqh .7cqh #210d08,0 0 .2cqh .15cqh #65442b;
+}
+#shell main.match .battle .bloodPower .mana {
+  position:absolute;left:calc(50% - 3cqh);top:-2.4cqh;width:6cqh;height:6cqh;
+  display:grid;place-items:center;border-radius:50%;background:#173923 var(--metal-wear) center/100% 100%;
+  font:900 4.9cqh/1 Georgia;color:#c8ffb8;text-shadow:var(--ink);-webkit-text-stroke:.5cqh #0d1509;paint-order:stroke fill;
+}
+#shell main.match .battle .heroRow .bloodPower.can {box-shadow:0 0 0 .55cqh #8aff17,0 0 2.3cqh .5cqh #49ff0a}
+#shell main.match .battle .heroRow .bloodPower.selected {box-shadow:0 0 0 .6cqh #ffd668,0 0 2cqh .55cqh #f68a00}
+#shell main.match .battle .heroRow .bloodPower.spent {filter:grayscale(.85) brightness(.55)}

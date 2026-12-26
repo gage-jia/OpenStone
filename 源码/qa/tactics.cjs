@@ -2,11 +2,7 @@
 // Run from any working directory with node qa/tactics.cjs. Set up small
 // boards via the engine's summon helper. Every move must pass normal act().
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-eval(require('../model/embed.cjs')+'\n'+read('engine.js').replace('/*CATALOG*/',()=>read('catalog.json'))
- .replace('/*DRAFTDATA*/',()=>read('draftdata.json')).replace('/*QUESTS*/',()=>read('quests.js'))
- .replace('/*JOBS*/',()=>read('jobsA.js')+'\n'+read('jobsB.js'))
- .replace('globalThis.Engine={','globalThis.Engine={summon,'));
+eval(require('../compile-engine.cjs')().replace('globalThis.Engine={','globalThis.Engine={summon,'));
 const E=globalThis.Engine,id=k=>E.byCode(k).id,eq=assert.deepEqual;
 const fire=id('CS2_029'),draw=id('CS2_023'),body=id('TIME_053');
 let s,p,q,n=0,steps=0;

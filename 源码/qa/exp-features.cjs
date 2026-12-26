@@ -100,7 +100,7 @@ test('拉夏拼装被动技能，禁止主动释放',()=>{
  const s=fresh(),[p]=s.p;play(s,'BE_004');const rule=E.card(s.choice.ids[0]);choose(s,0);
  eq(p.xPassive,rule.id);assert(E.skillFor(p).text.includes(rule.text));assert(!E.actions(s).some(a=>a.type==='skill'));act(s,{type:'end'})
 });
-test('四位古神和八位泰坦的全部技能可在实战选择',()=>{
+test('四位古神和十位泰坦的全部技能可在实战选择',()=>{
  let abilities=0;
  for(const k of ['BE_013','BE_009','BE_017','BE_784',...E.library.filter(x=>x.mechanics?.includes('TITAN')).map(x=>x.code)]){
    const options=E.expAbilities({id:c(k).id});assert(options.length>=3,k);
@@ -112,6 +112,6 @@ test('四位古神和八位泰坦的全部技能可在实战选择',()=>{
      assert(!s.choice&&u.xSpent?.includes(option),option);assert(!E.expAbilities(u).includes(option));abilities++
    }
  }
- eq(abilities,40)
+ eq(abilities,46)
 });
 console.log('Feature checks',n);

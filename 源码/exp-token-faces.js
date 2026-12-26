@@ -73,6 +73,27 @@
  };
  for(let n=1;n<=8;n++)extras[2717+n]='ICC_314t'+n;
  for(const [id,code] of Object.entries(extras))catalog[id].extraFace=code;
+ // Map rule tokens to the corresponding prints in the expanded collection.
+ // Retain each token's original rules and internal number for existing saves.
+ const related={
+   2004:'EDR_492t',2016:'GAME_005',2029:'UNG_999t2t1',
+   2040:'DINO_410t2',2041:'DINO_410t3',2042:'DINO_410t4',2043:'DINO_410t5',2044:'DINO_410t',
+   2162:'TOY_375t',2202:'CS2_101t',2300:'TOY_351t',2310:'GDB_237t',2317:'TLC_460t',
+   2318:'TLC_817t3',2319:'TLC_817t4',2320:'TLC_817t5',2412:'MIS_307t',2413:'MIS_307t1',
+   2424:'TOY_504t',2496:'TOY_373t',2521:'SC_403a',2522:'SC_403b',2523:'SC_403c',2524:'SC_403d',
+   2525:'SC_403f',2542:'SC_003t',2552:'EDR_810t',2556:'EDR_840t1',2557:'EDR_840t',2558:'EDR_840t2',
+   2592:'EDR_813at',2700:'EDR_847pt2',2701:'EDR_851t',2703:'SC_403t',2706:'EDR_445pt3',
+   2723:'LEG_RLK_125',2973:'BT_025',2974:'BT_011',2975:'BT_024',2982:'TOY_501t',2983:'CS2_mirror'
+ };
+ for(let tier=1;tier<=3;tier++){
+   related[2739+tier]='TLC_100t'+tier;
+   for(let i=1;i<=7;i++)related[2742+(tier-1)*7+i]='TLC_100t'+tier+i;
+ }
+ for(const [id,code] of Object.entries(related)){
+   const unit=catalog[id],print=byCode(code);
+   if(unit&&print&&unit.type===print.type&&unit.name===print.name)unit.faceCode=code;
+ }
+ for(let i=2425;i<=2438;i++)if(catalog[i])catalog[i].artCode='TOY_504t';
  // Summoned variants whose abilities or stats differ from the illustration.
  // VAC_523t has an empty printed parchment. ActiveText adds both ingredients.
  const illustrations={

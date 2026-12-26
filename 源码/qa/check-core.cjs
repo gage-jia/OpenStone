@@ -3,11 +3,7 @@
 // Each case starts fresh. The merged sources are evaluated in memory only.
 // References are to the user's local img2/特性 and img2/<职业>/英雄技能.txt.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-eval(read('engine.js').replace('/*CATALOG*/',()=>read('catalog.json'))
-  .replace('/*DRAFTDATA*/',()=>read('draftdata.json'))
-  .replace('/*JOBS*/',()=>read('jobsA.js')+'\n'+read('jobsB.js'))
-  .replace('/*QUESTS*/',()=>read('quests.js')));
+eval(require('../compile-engine.cjs')().replace('globalThis.Engine={','globalThis.Engine={catalog,'));
 const E=globalThis.Engine, id=k=>typeof k==='number'?k:E.byCode(k).id;
 const eq=assert.deepEqual, ok=assert.ok;
 let s,p,q,passed=0,failed=0;
@@ -141,7 +137,7 @@ test('微缩 / 十张手牌时优先保留小雪灵，手牌标记与记录指�
   p.tide=[null,null,[2016]];p.follow=[{slot:2,n:1,id:p.hand[2],kind:'discard'}];
   use(1);reload();eq(p.hand.length,10);eq(p.hand[1],2071);eq(p.follow[0].slot,2);eq(p.tide[2],[2016]);
 });
-const originals=E.cards.filter(c=>c.mechanics?.includes('MINIATURIZE'));
+const originals=Object.values(E.catalog).filter(c=>c.id<5000&&c.mechanics?.includes('MINIATURIZE'));
 eq(originals.length,18);
 for(const c of originals)test('微缩 / '+c.name+'保留原槽位且只出现一张微型牌',()=>{
   fresh(c.jobs[0]==='中立'?'法师':c.jobs[0]);

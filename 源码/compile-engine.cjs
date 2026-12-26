@@ -4,14 +4,21 @@ function source(){
  const current=JSON.parse(read('catalog.json')),old=JSON.parse(read('compat.json'));
  let n=1760;
  for(const [code,c] of Object.entries(old)){
-   if(current[code])continue;
+   if(current[code]&&!current[code].constructedOnly)continue;
    // Previous definitions are private effect dependencies and fixed training scenarios.
    // Never expose them as pack contents, random discoveries or book entries.
    if(n===2000)n=4186;
+   if(current[code]){
+     if(current[code].number!==n)throw Error('兼容编号冲突 '+code);
+     n++;continue;
+   }
    current[code]={...c,number:n++,legacy:true}
  }
+ const ids=Object.values(current).map(c=>c.number);
+ if(new Set(ids).size!==ids.length||ids.some(id=>id<=0||id>=5000||id>=2000&&id<=3000))
+   throw Error('卡牌编号重复或占用衍生物区间');
  for(const c of Object.values(current))for(const k of ['flavor','artist','howToEarn','howToEarnGolden','dbfId','collectionText'])delete c[k];
- const rules=['jobsA.js','jobsB.js','quests.js','exp-units.js','exp-casts.js','exp-features.js','exp-assembly.js','exp-highlight.js'].map(read).join('\n');
+ const rules=['jobsA.js','jobsB.js','quests.js','exp-units.js','exp-casts.js','exp-features.js','exp-assembly.js','exp-highlight.js','constructed-rules.js','constructed-more.js','traditional-engine.js'].map(read).join('\n');
  return require('./model/embed.cjs')+'\n'+read('engine.js').replace('/*CATALOG*/',()=>JSON.stringify(current)).replace('/*DRAFTDATA*/',()=>read('draftdata.json')).replace('/*JOBS*/',()=>rules).replace('/*TOKEN_FACES*/',()=>read('exp-token-faces.js'))
 }
 module.exports=source;

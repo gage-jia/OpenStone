@@ -82,7 +82,7 @@ with sync_playwright() as pw:
     ev('fresh(1)');pg.wait_for_timeout(345)
     pg.locator('[data-a=pause]').tap()
     pg.locator('[data-a=surrender]').tap()
-    pg.locator('[data-a="yes:surrender"]').tap()
+    assert not pg.locator('[data-a="yes:surrender"]').count()
     pg.wait_for_selector('.endQuote')
     pg.wait_for_selector('.blastCrater')
     pg.wait_for_timeout(445);pg.touchscreen.tap(390,173)

@@ -91,13 +91,17 @@ console.log('PASS all four Marin choices, shuffle, redraw, effects, Wand sets on
    if(x.faceCode){
      const face=c(x.faceCode);assert(face);assert.equal(x.type,face.type);
      asset('F'+x.faceCode+'.webp');asset('A'+x.faceCode+'.webp');faceCount++;
-     if(E.effects[n]?.play)assert.equal(x.cost,face.cost,x.name);
+     if(x.tMech){
+       const stats={97:[9,6,5],95:[7,3,5],93:[7,7,6]};
+       assert.equal(x.faceCode,'TOY_330');
+       assert.deepEqual([x.cost,x.atk,x.hp],stats[x.tMech]);
+     }else if(E.effects[n]?.play)assert.equal(x.cost,face.cost,x.name);
    }
    if(x.artCode){asset('A'+x.artCode+'.webp');artCount++}
    if(x.extraFace){asset('TokenFaces/'+x.extraFace+'.png');extraCount++}
  }
  assert.equal(E.card(2591).cost,2);assert.equal(E.card(2591).faceCode,'VAC_525t2');
- assert.equal(E.cards.length,1041);assert.equal(E.library.length,1759);
+ assert.equal(E.cards.length,1041);assert.equal(E.library.filter(x=>!x.constructedOnly).length,1759);assert.equal(E.library.length,2648);
  assert(faceCount>=135&&extraCount>=70);
  console.log('PASS generated artwork tables',JSON.stringify({faceCount,artCount,extraCount}));
 }

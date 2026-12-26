@@ -22,9 +22,9 @@ with sync_playwright() as pw,pw.webkit.launch() as b:
    p.reload()
    p.locator('[data-a=settings]').tap()
    expected=['toggle:music','toggle:fx']+(['toggle:haptics'] if native else [])
-   def verify():
+   def verify(paused=False):
     assert ev("""()=>!document.querySelector('[data-a="toggle:fast"],[data-a="fast"]') && !document.body.innerText.includes('快速行动')""")
-    assert ev("""()=>Array.from(document.querySelectorAll('.sheet [data-a^="toggle:"]'),x=>x.dataset.a)""")==expected
+    assert ev("""()=>Array.from(document.querySelectorAll('.sheet [data-a^="toggle:"]'),x=>x.dataset.a)""")==([] if paused else expected)
     assert ev("()=>!('fast' in data.opt)&&!data.opt.music&&!data.opt.fx&&!data.opt.learn")
    verify()
    ev("click('toggle:fast')")
@@ -50,11 +50,12 @@ with sync_playwright() as pw,pw.webkit.launch() as b:
      run=data.run={mode:'underground',s,stage:'match',job:s.p[0].job,deck,choices:[],results:[],opponents:[0],enemyJobs:[s.p[1].job],logs:[]};
      page('match');click('pause');
     }""")
-   verify()
+   verify(paused=True)
+   assert ev("Array.from(document.querySelectorAll('.ctGameMenu button'),b=>b.getAttribute('aria-label'))")==['认输','保存并退出']
    p.wait_for_timeout(560)
    assert ev("()=>panels.at(-1).a==='pause'&&!busy&&run.logs.length===0")
    ev("click('fast');save()")
-   verify()
+   verify(paused=True)
    state=ev("""()=>{
     const d=JSON.parse(localStorage.getItem(key)), bg=JSON.parse(localStorage.getItem('openstone.battlegrounds.solo.1'));
     return [d.stats.games,d.opt.music,d.opt.fx,d.opt.learn,'fast' in d.opt,bg.played,bg.fast,document.querySelector('.middle .end')?.textContent];

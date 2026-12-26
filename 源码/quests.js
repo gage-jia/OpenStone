@@ -36,18 +36,21 @@
    let state='',label=r.n+'/'+r.goal;
    if(r.code==='TLC_817'){
      label='圣'+r.holy+' 暗'+r.shadow;
-     state='神圣 '+r.holy+'/4，暗影 '+r.shadow+'/4。';
+     state='神圣 '+r.holy+'/'+(r.goal/2)+'，暗影 '+r.shadow+'/'+(r.goal/2)+'。';
    }
    if(r.code==='TLC_830')state='尚缺攻击力 '+[1,3,5,7].filter(a=>!r.attacks.includes(a)).join('、')+'。';
    if(r.code==='TLC_229'&&r.n)state='已记录 '+r.matched.join('、')+'。';
    if(r.code==='TLC_426')state='已完成 '+r.rounds+' 轮。';
-   return {...r,label,detail:v[2]+state+v[3]};
+   const desc=r.code==='TLC_817'?v[2].replaceAll('4',String(r.goal/2)):r.code==='TLC_460'?v[2].replace('7',String(r.goal)):v[2];
+   return {...r,label,detail:desc+state+v[3]};
  };
  const startQuest=(s,p,code)=>{
    const key=code==='VAC_464'?'sideQuest':'quest';
    if(p[key]||questSlots(p)>=5)return;
    const face=byCode(code),name=key==='quest'?face.name:'尤朵拉的猎宝之旅';
    const r={id:face.id,name,code,n:0,goal:taskValues[code][0]};
+   if(s.constructed&&code==='TLC_817')r.goal=12;
+   if(s.constructed&&code==='TLC_460')r.goal=8;
    if(code==='TLC_433')r.base=p.usedCorpses||0;
    if(code==='TLC_817')r.holy=r.shadow=0;
    if(code==='TLC_830')r.attacks=[];
@@ -151,9 +154,9 @@
    }
    if(r.code==='TLC_817'&&c.type==='spell'){
      const key=c.spellSchool==='HOLY'?'holy':c.spellSchool==='SHADOW'?'shadow':null;
-     if(key&&r[key]<4){
-       const count=Math.min(4,r[key]+casts);advance(s,p,r.code,count-r[key],{[key]:count});
-       if(count===4)give(s,p,key==='holy'?2318:2319);
+     if(key&&r[key]<r.goal/2){
+       const count=Math.min(r.goal/2,r[key]+casts);advance(s,p,r.code,count-r[key],{[key]:count});
+       if(count===r.goal/2)give(s,p,key==='holy'?2318:2319);
      }
    }
  });
@@ -175,7 +178,14 @@
  qToken(2315,'永茂之花',3,2,0,[],{type:'weapon',durability:5},'在你的英雄攻击后，使你的随从获得+2/+2。');
  hooks.weaponAttack.push((s,p,q,w)=>{if(sameCard(w.id,2315))crew(p).forEach(u=>buff(s,u,2,2))});
  qToken(2316,'绍克，丛林暴君',5,9,9,['野兽'],{rush:true},'突袭。战吼：依次发现攻击力为8、6、4的野兽各一张，费用变为2点。',{
-   play:(s,p)=>{for(const atk of [8,6,4])discover(s,p,cards.filter(c=>!c.generatedOnly&&hasType(c,'野兽')&&c.atk===atk),{mode:'questBeast',title:'发现攻击力为'+atk+'的野兽'})}
+   play:(s,p)=>{
+     for(const atk of [8,6,4]){
+       const valid=c=>!c.generatedOnly&&hasType(c,'野兽')&&c.atk===atk;
+       const options=(s.constructed?constructedPool(s.constructed):cards).filter(valid);
+       // Some rotations have no eight-attack beast among the draft offers.
+       discover(s,p,options.length?options:library.filter(c=>c.collectible&&valid(c)),{mode:'questBeast',title:'发现攻击力为'+atk+'的野兽'});
+     }
+   }
  });
  qToken(2317,'源生之石',3,0,0,[],{type:'weapon',durability:8},'发现一张牌后，使用其余选项并失去1点耐久度。');
  const lifeCopy=(s,p,q,t,combo,u)=>cloneBody(s,p,u);

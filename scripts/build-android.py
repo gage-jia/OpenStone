@@ -10,10 +10,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
 import zipfile
 
-from prepare import practice_entry
+from prepare import check_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "App"
@@ -68,18 +67,16 @@ def signing_key():
     return store, password
 
 
-def collect_assets(practice):
+def collect_assets():
     if not ICON.is_file():
         sys.exit(f"Missing app icon: {ICON}")
-    entry = practice_entry() if practice else APP / "index.html"
+    entry = APP / "index.html"
     if entry.is_symlink() or not entry.is_file():
-        sys.exit(f"Missing local page: {entry}")
+        sys.exit("Missing App/index.html. Run python3 scripts/prepare.py personal first.")
     page = entry.read_bytes()
-    full_page = b'id="arenaRules"' in page
-    if practice:
-        return page, []
-    if not full_page:
-        sys.exit("Build the full App/index.html first, or use --practice.")
+    if b'id="arenaRules"' not in page or b'globalThis.CONSTRUCTED=' not in page:
+        sys.exit("Rebuild App/index.html with python3 scripts/prepare.py personal.")
+    check_assets()
     images = []
     for card in sorted((APP / "Cards").rglob("*")):
         if card.suffix.lower() not in {".webp", ".jpg", ".jpeg", ".png"}:
@@ -88,28 +85,11 @@ def collect_assets(practice):
         if card.is_symlink() or APP.resolve() not in card.resolve().parents or not CARD.fullmatch(relative):
             sys.exit(f"Unsupported card path: {relative}")
         images.append((card, "assets/" + relative))
-    if not images:
-        sys.exit("Missing local images under App/Cards. For the standalone practice page use --practice.")
     return page, images
 
 
-def manifest_for(work, practice):
-    source = SOURCE / "AndroidManifest.xml"
-    if not practice:
-        return source
-    # Keep the launcher class, but isolate the practice app's WebView data and updates.
-    namespace = "http://schemas.android.com/apk/res/android"
-    ET.register_namespace("android", namespace)
-    tree = ET.parse(source)
-    tree.getroot().set("package", "dev.openstone.game.practice")
-    tree.find("application").set(f"{{{namespace}}}label", "OpenStone Practice")
-    manifest = work / "AndroidManifest.xml"
-    tree.write(manifest, encoding="utf-8", xml_declaration=True)
-    return manifest
-
-
-def build(work, output, practice):
-    page, images = collect_assets(practice)
+def build(work, output):
+    page, images = collect_assets()
     jar, tools, exe = android_tools()
     classes, dex = work / "classes", work / "dex"
     drawable = work / "res/drawable-xxxhdpi"
@@ -119,7 +99,7 @@ def build(work, output, practice):
     resources = work / "compiled.zip"
     raw, aligned, signed = work / "raw.apk", work / "aligned.apk", work / "signed.apk"
     run(exe["aapt2"], "compile", "--dir", work / "res", "-o", resources)
-    run(exe["aapt2"], "link", "-I", jar, "--manifest", manifest_for(work, practice),
+    run(exe["aapt2"], "link", "-I", jar, "--manifest", SOURCE / "AndroidManifest.xml",
         "-o", raw, resources)
     bootclasspath = os.pathsep.join([str(jar), str(tools / "core-lambda-stubs.jar")])
     run("javac", "-proc:none", "-encoding", "UTF-8", "-source", "8", "-target", "8",
@@ -151,18 +131,15 @@ def build(work, output, practice):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--practice", action="store_true",
-                        help="Package only the standalone practice.html, using an independent app ID.")
     parser.add_argument("--output", type=Path, help="Destination APK (default: dist/).")
     args = parser.parse_args()
-    default = "OpenStone-practice.apk" if args.practice else "OpenStone.apk"
-    output = (args.output or ROOT / "dist" / default).expanduser().absolute()
+    output = (args.output or ROOT / "dist" / "OpenStone.apk").expanduser().absolute()
     if output.suffix.lower() != ".apk":
         sys.exit("Output must end with .apk")
     os.umask(0o077)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".openstone-", dir=output.parent) as tmp:
-        build(Path(tmp), output, args.practice)
+        build(Path(tmp), output)
 
 
 if __name__ == "__main__":
