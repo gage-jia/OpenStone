@@ -20,6 +20,8 @@ SCREENSHOTS = {
     'docs/screenshots/wild.jpg': '0e019dbf30446c65c26c7d67ff243b97bdd4e0ae5151e6d04e803edd0e0f6eab',
     'docs/screenshots/band.jpg': '5592dd55612d628e9f1007476d128319c92f21d714126215ac3c7e2dd5aaaef0',
     'docs/screenshots/tavern.jpg': 'dd9212c3e9e584796c9b425e49e3a3c5785137879b942e7ae75035b35f798d81',
+    'docs/screenshots/draft.jpg': 'f221155e79bead3d052beda2b2a1a77c33b411db74f0e5d4b1b7b69fd734c0cb',
+    'docs/screenshots/arena.jpg': '4b6ffc90a236569527ce8ca3d11aa1c61ae0e8c5df349831ff61beb1b8f80e27',
 }
 BLOCK = {'.apk','.aab','.ipa','.zip','.tar','.gz','.7z','.key','.pem','.p8','.p12',
          '.cer','.mobileprovision','.jks','.keystore','.mp4','.mov','.wav','.mp3','.ogg',

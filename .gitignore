@@ -42,6 +42,8 @@
 !/docs/screenshots/wild.jpg
 !/docs/screenshots/band.jpg
 !/docs/screenshots/tavern.jpg
+!/docs/screenshots/draft.jpg
+!/docs/screenshots/arena.jpg
 
 # Signing, provisioning and local accounts
 Config/Signing.local.xcconfig

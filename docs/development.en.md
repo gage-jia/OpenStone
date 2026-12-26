@@ -6,7 +6,7 @@
 
 | Files | Purpose |
 | --- | --- |
-| `index.html` | Browse three mode previews. A local build uses `OpenStone.local.js` to enter the game. |
+| `index.html` | Preview Standard, Wild, Battlegrounds and Arena. A local build uses `OpenStone.local.js` to enter the game. |
 | `源码/constructed-ui.js`, `源码/constructed.css` | Standard and Wild decks, card details, sideboards and the match menu. |
 | `源码/traditional-match.js`, `源码/traditional-engine.js` | Same-format opponents, saved matches, deck setup and sideboards. |
 | `源码/constructed-rules.js`, `源码/constructed-more.js` | Class effects and chained actions. |

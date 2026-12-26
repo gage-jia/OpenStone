@@ -17,6 +17,7 @@ h1{font-size:clamp(30px,5vw,42px)}
 header p{margin:0;font-size:14px;color:#d8b689}
 nav{margin:24px 0 18px;gap:6px;border-bottom:1px solid #a978435c}
 button{font:600 clamp(15px,2.1vw,18px)/1.3 system-ui,sans-serif;padding:12px 2px;flex:1;cursor:pointer;background:transparent;color:#cfb692;border:none;border-bottom:3px solid transparent}
+@media(max-width:360px){button{font-size:14px;padding-inline:0}}
 button[aria-pressed=true]{color:#ffe1a0;border-color:#e9ae58;background:linear-gradient(transparent,#cb823729)}
 button:focus-visible,a:focus-visible{outline:3px solid #88dbfd;outline-offset:4px}
 figure{margin:0}
@@ -46,6 +47,7 @@ if(location.protocol==='file:'){
     <button data-mode="standard" aria-pressed="true">标准对战</button>
     <button data-mode="wild" aria-pressed="false">狂野对战</button>
     <button data-mode="tavern" aria-pressed="false">酒馆战棋</button>
+    <button data-mode="arena" aria-pressed="false">竞技场</button>
   </nav>
   <figure>
     <img id="shot" src="docs/screenshots/standard.jpg" width="1704" height="786" alt="标准对战的金框套牌">
@@ -67,7 +69,8 @@ const title=document.querySelector('h2'), shot=document.querySelector('#shot'), 
 const details={
   standard:[title.textContent,shot.alt,description.textContent],
   wild:['传统对战 · 狂野模式','狂野对战的藤蔓套牌','进入传统对战默认打开狂野。33 套预组中有 17 套带乐队经理精英牛头人酋长，选牌时可查看每套牌的三张乐队备选。'],
-  tavern:['酒馆战棋','酒馆战棋招募阶段','挑选英雄，招募随从，再调整阵容和站位。战斗自动进行，回到酒馆后继续招募和升级。']
+  tavern:['酒馆战棋','酒馆战棋招募阶段','挑选英雄，招募随从，再调整阵容和站位。战斗自动进行，回到酒馆后继续招募和升级。'],
+  arena:['地下竞技场','竞技场对局中的手牌与双方场面','选择竞技模式，选定英雄和传说团队，再从每组三张牌中选一张，组满 30 张牌后开始对战。取得 12 胜或累计 3 负后，本轮结束。平局不计胜负。']
 };
 function select(key){
   const [heading,alt,summary]=details[key];

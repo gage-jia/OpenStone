@@ -6,7 +6,7 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `index.html` | 展示三种模式的截图。本机构建后，通过 `OpenStone.local.js` 进入游戏。 |
+| `index.html` | 展示标准、狂野、酒馆战棋和竞技场截图。本机构建后，通过 `OpenStone.local.js` 进入游戏。 |
 | `源码/constructed-ui.js`、`源码/constructed.css` | 标准与狂野的套牌列表、卡面、备选牌和对局菜单。 |
 | `源码/traditional-match.js`、`源码/traditional-engine.js` | 选择同模式对手、记录进度、组装套牌和处理专属备选。 |
 | `源码/constructed-rules.js`、`源码/constructed-more.js` | 职业牌效果与连锁结算。 |

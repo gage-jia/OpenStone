@@ -7,7 +7,7 @@
 | Files available | How to open them |
 | --- | --- |
 | Complete local build | Open `OpenStone.html` or `App/index.html`. Keep the entire `App/Cards/` tree in place. |
-| [GitHub ZIP](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip) alone | Extract the ZIP. Open the root `index.html` to browse the Standard, Wild and Battlegrounds screenshots. |
+| [GitHub ZIP](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip) alone | Extract the ZIP. Open the root `index.html` to browse the Standard, Wild, Battlegrounds and Arena screenshots. |
 | Source plus matching local resources | Follow the steps below to build the offline game. |
 
 <a id="local"></a>
@@ -27,6 +27,7 @@ After `OpenStone local edition ready`, open `OpenStone.html`. Back up the comple
 
 - **Traditional matches**　Select 传统对战. Wild opens first. Tap the top-right badge to switch between Standard and Wild. Scroll vertically, choose a deck and tap 开始对战. Mark starting cards to replace and confirm. Drag cards into play and drag attackers onto their targets.
 - **Battlegrounds**　Choose 酒馆战棋 → 开始游戏 and confirm a hero. Drag a shop recruit to your hero to buy it. Play it from hand, adjust its position and tap 开始战斗 for automatic combat.
+- **Arena**　Choose 竞技模式 → 开始, select a hero and a Legendary package, then take one card from each set of three. With 30 cards, tap 开始对战. The run ends at 12 wins or 3 losses. Draws count toward neither total.
 
 In a traditional match, the gear opens a menu. 保存并退出 saves and returns to the main menu. Select 继续对战 in the deck picker to resume. 认输 concedes immediately. Neither action asks for confirmation. Use the same browser and folder to retain progress.
 

@@ -4,39 +4,38 @@
 
 [简体中文](README.md) · **English**　|　[Installation](docs/install.en.md) · [Development](docs/development.en.md) · [Changelog](CHANGELOG.md#english)
 
-OpenStone is an unofficial, independently developed single-player Hearthstone project. **Traditional matches** offer **66 decks** across Standard and Wild, with three decks per class in each format. **Battlegrounds** lets you build a warband as you go. Opponents run locally and you can play offline.
+OpenStone is an unofficial single-player project modeled on Blizzard’s Hearthstone. Blizzard Entertainment owns the copyright to the original game.
 
-Open `OpenStone.html` in a complete local build. The [GitHub ZIP](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip) contains source code and the screenshots below. [Local setup](docs/install.en.md#local) requires separate card data, artwork, fonts and effects. The game interface is in Simplified Chinese.
+Play **Traditional matches, Battlegrounds and Arena** offline. Computer opponents make their decisions on your device.
 
-## Traditional matches · Standard
+Open `OpenStone.html` in a complete local build. The [GitHub ZIP](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip) contains the source code and screenshots below. Card data, artwork, fonts and effects require [separate local setup](docs/install.en.md#local). The game interface is in Simplified Chinese.
 
-Choose **传统对战** from the main menu. The deck picker opens in Wild. Tap the badge in the upper right to switch to **标准对战**. Scroll through 33 decks with rectangular gold frames. Select a deck and tap a card to inspect its printed face and related cards. Tap **开始对战** to play against a different Standard deck.
+## Traditional matches · Standard and Wild
 
-![The Standard deck picker with class portraits in gold frames](docs/screenshots/standard.jpg)
+Standard and Wild offer **66 decks** in total. Each format has three decks for each of the 11 classes. Choose **传统对战**, tap the top-right badge to switch formats and scroll vertically to browse decks.
 
-## Traditional matches · Wild
-
-Tap the badge again to return to **狂野对战**. Look for vine borders on the 33 Wild decks, including Pirate Warrior and Miracle Rogue. During a game, tap the gear and choose **保存并退出** to save and leave. Choose **继续对战** in the deck picker to resume. **认输** concedes immediately.
-
-![Wild decks with vine borders and an infinity badge](docs/screenshots/wild.jpg)
-
-<details>
-<summary>See E.T.C., Band Manager in action</summary>
-
-Each of the 17 Wild decks featuring E.T.C. lists three band members separately from its main deck. Try **40宇宙百甲战** in the last row. Its Battlecry lets you add Dirty Rat, Zola the Gorgon or Igneous Lavagorger to your hand.
-
-![E.T.C. presents the three band members for this deck](docs/screenshots/band.jpg)
-
-</details>
+| Standard · 33 decks | Wild · 33 decks |
+| :---: | :---: |
+| ![Standard deck selection](docs/screenshots/standard.jpg) | ![Wild deck selection](docs/screenshots/wild.jpg) |
 
 ## Battlegrounds
 
 Choose **酒馆战棋 → 开始游戏** and pick a hero. Drag a recruit from the shop to your hero to buy it, then drag it from your hand onto the board. Arrange your warband and tap **开始战斗**. Combat runs automatically. Return to the tavern to recruit and upgrade between fights.
 
-![The Battlegrounds recruitment phase with the shop and warband](docs/screenshots/tavern.jpg)
+![Battlegrounds recruitment with the shop, available gold and warband](docs/screenshots/tavern.jpg)
+
+## Arena
+
+Choose **竞技模式 → 开始**, pick a hero and select a Legendary package. Then choose one card from each set of three until your deck has **30 cards**. Tap **查看套牌** during the draft to check your picks and mana curve.
+
+Tap **开始对战** to face a series of computer opponents with your drafted deck. The run ends at **12 wins** or **3 losses**. Draws count toward neither total.
+
+| Draft · Legendary packages | Underground Arena · Match |
+| :---: | :---: |
+| ![Choosing one of three Legendary packages](docs/screenshots/draft.jpg) | ![Hand and battlefield during an Arena match](docs/screenshots/arena.jpg) |
 
 ---
 
-**OpenStone 2.0 · Build 20**　The local deck snapshot dates to December 25, 2026, for patch 37.2.2. Random generation uses the local pool. Some chained effects use simplified rules.
+**OpenStone 2.0 · Build 20**
 
-Hearthstone and its characters, art and text belong to Blizzard Entertainment, Inc. and the respective rights holders. This personal study project is independent of Blizzard and has no sponsorship or endorsement. See the [rights notice](NOTICE.md#english).
+Hearthstone and its characters, artwork and text belong to Blizzard Entertainment, Inc. and the respective rights holders. This personal study project is independent of Blizzard and has no sponsorship or endorsement. See the [rights notice](NOTICE.md#english).
