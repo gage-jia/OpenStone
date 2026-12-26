@@ -19,6 +19,8 @@
  const qToken=(id,name,cost,atk,hp,types,flags,text,ef={})=>token(id,name,atk,hp,types,{rarity:3,...flags,text},cost,ef);
  const choiceIsDiscovery=ch=>!['buff','clue','rewind','bBook','bHand','bDeck'].includes(ch.mode);
  const taskValues={
+   TLC_446:[6,byCode('TLC_446t')?.id,'使用6张临时牌。','获得邪能地窟裂隙。'],
+   END_017:[2,byCode('END_017t')?.id,'填满手牌，然后清空。','获得提克和托克。'],
    TLC_433:[15,2311,'消耗15份残骸。','泰拉克斯死亡时开启恐怖之墓，地标耗尽时再次召唤它。'],
    TLC_631:[12,2313,'在你的回合对敌人造成刚好2点伤害，总计12次。','打出格里什巨虫后，每次对敌人造成刚好2点伤害时额外造成2点。'],
    TLC_239:[3,2315,'填满你的面板，总计3回合。','永茂之花会在你的英雄攻击后使你的随从获得+2/+2。'],
@@ -77,7 +79,7 @@
    if(code==='TLC_460')flags.text='任务：发现7张牌。奖励：源生之石。';
    if(code==='TLC_426')flags.text='可重复任务：召唤5个鱼人。奖励：你召唤的鱼人获得+1/+1。';
    if(code==='TLC_817')flags.text='任务：施放4个神圣法术。奖励：生命之息。任务：施放4个暗影法术。奖励：死亡之触。';
-   reg(code,{flags,play:(s,p)=>startQuest(s,p,code)});
+   if(byCode(code))reg(code,{flags,play:(s,p)=>startQuest(s,p,code)});
  }
  const merge=(s,p,x,y,product)=>{
    const i=p.hand.findIndex(id=>sameCard(id,x));if(i<0)return;
@@ -97,6 +99,13 @@
      merge(s,p,2369,2370,2371);
    }
  });
+ hooks.play.push((s,p,q,c)=>{if(c.temporary)advance(s,p,'TLC_446')});
+ const handStep=(s,p)=>{
+   if(p.quest?.code!=='END_017')return;
+   if(p.hand.length===(p.quest.n?0:10))advance(s,p,'END_017');
+ };
+ hooks.step.push(s=>{for(const p of s.p)handStep(s,p)});
+ hooks.gain.push(handStep);
  hooks.shuffled.push((s,p)=>{if(s.source?.side==null||s.source.side===p.side)advance(s,p,'TLC_513')});
  hooks.end.push((s,p)=>{if(alive(p))advance(s,p,'TLC_602')});
  hooks.start.push((s,p)=>checkFull(s,p));
@@ -248,7 +257,7 @@
  loot(7,'神圣典籍',8,'沉默并消灭一个随从，然后召唤它的10/10复制。',(s,p,q,t)=>{silenceKill(s,t);summon(s,p,modifyCard(t.id,{setAtk:10,setHp:10}))},'unit');
  loot(8,'硬壳横行蟹',3,'战吼：消灭一个随从，获得其攻击力与生命值。',(s,p,q,t,c,u)=>{if(t){buff(s,u,t.atk,t.hp);destroy(s,t)}},'unit',{atk:3,hp:3,types:['野兽']});
  loot(9,'浮光掠影',3,'抽两张牌，获得4点护甲值。',(s,p)=>{draw(s,p,2);armor(s,p,4)});
- loot(10,'望远镜',1,'复制对手一张随机手牌，使其费用减少3点。',(s,p,q)=>{const id=pickOne(s,q.hand);if(id!=null)give(s,p,modifyCard(id,{cost:-3}))});
+ loot(10,'望远镜',1,'复制对手一张随机手牌，使其费用减少3点。',(s,p,q)=>{const id=pickOne(s,q.hand);if(id!=null)give(s,p,opponentCopy(id,{cost:-3}))});
  loot(11,'发条助手',3,'本局对战你每施放一个法术，获得+1/+1。',null,null,{atk:1,hp:1,types:['机械'],spell:(s,p,q,u)=>buff(s,u,1,1)});
  hooks.summon.push((s,p,q,u)=>{
    if(sameCard(u.id,2351)){

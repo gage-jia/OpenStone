@@ -3,7 +3,7 @@ const wait=ms=>new Promise(res=>setTimeout(res,ms));
 // discovery separate. Long-pressing a result is read-only.
 function rewindSpread(s,result){
  const {rows,healing,discovering}=result;
- const source=C(s.p[0].hand[s.choice.action.index]);
+ const source=C(s.choice.action.type==='skill'?s.p[0].powerOverride:s.p[0].hand[s.choice.action.index]);
  const heading=source.name+(discovering?' · 发现':healing?' · 恢复'+healing+'点生命':'');
  const cards=rows.map(({id,note,hero})=>{
    const caption=note?'<span class="rewindNote">'+note+'</span>':'';

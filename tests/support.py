@@ -10,6 +10,10 @@ local=[code for code,s in book.items() if s.get('local')]
 assert all(catalog[c]['type']=='SPELL' and not book[c].get('area') for c in local)
 assert set('BT_753 BT_427 CORE_CS2_023 RLK_048 SCH_427 EX1_164 VAC_907 CORE_EX1_606 TIME_031 BOT_568 DMF_058'.split()) <= set(local)
 assert not set('CORE_CS2_029 CORE_CS2_028 CORE_EX1_129 CORE_EX1_259 RLK_035 CORE_CS1_112 CORE_CS2_032'.split()).intersection(local)
+for code,expected in {'BT_514':'area','CS2_062':'area','BAR_546':'power','BT_429':'power',
+                      'MIS_707':'draw','YOP_033':'draw','WORK_022':'buff','RLK_910':'buff'}.items():
+    if code not in catalog:continue
+    assert (book[code].get('area') if expected=='area' else book[code].get('local')==expected),code
 with sync_playwright() as pw,pw.chromium.launch(channel='chrome') as browser:
     page=browser.new_page(offline=True,viewport=dict(width=852,height=393),has_touch=True,is_mobile=True)
     errors=[]

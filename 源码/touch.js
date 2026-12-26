@@ -941,13 +941,30 @@ const HandUI=(()=>{
    clearHover();
    if(drag)finishDrag(drag,false);
  }
+ // Browsing follows the finger immediately. A lift starts at the last
+ // deliberate stop, never at a card brushed while moving diagonally.
+ const pickSource=({el,k,x,y,pickId})=>({el,k,x,y,pickId});
+ function commitBrowse(d,e){
+   if(d.crossedAt!=null&&e.timeStamp-d.crossedAt>=(d.touch?115:80)){
+     d.anchor=pickSource(d);d.crossedAt=null
+   }
+ }
+ const unchanged=d=>d.type!=='play'||d.el.isConnected&&
+   +d.el.dataset.id===d.pickId&&run.s.p[0].hand[d.k]===d.pickId;
+ function takeCard(d){
+   if(d.anchor&&d.el!==d.anchor.el){
+     endRead(d);Object.assign(d,d.anchor)
+   }
+   if(!unchanged(d)){cancel();return false}
+   dragStart(d);return true
+ }
  // A shallow diagonal from either end of a full fan crosses several
  // other cards before reaching the hero. Keep horizontal browsing intact
  // unless this is a deliberate rise into the interior of a legal portrait.
  function selfLift(d,e){
    const r=d.heroArea;
    if(!r||!inside(r,e.clientX,e.clientY,-r.height*.09))return false;
-   const src=d.origin&&performance.now()-d.scannedAt<125?d.origin:d;
+   const src=d.anchor;
    return src.y-e.clientY>r.height*.18&&C(run.s.p[0].hand[src.k])?.type==='spell'&&
      d.actions.some(a=>matches(a,'play',src.k)&&a.target===0)
  }
@@ -984,6 +1001,11 @@ const HandUI=(()=>{
    if(can&&cmd==='hand'&&canMove())ExpMotion.preload(run.s.p[0].hand[k]);
    if(!read&&!can)return;
    drag={el,type,k,early,mouse,touch:e.pointerType==='touch',drawing,expandedRead,unit:v,previous:sel,id:e.pointerId,x:e.clientX,y:e.clientY,actions,moving:false,can};
+   if(type==='play')drag.pickId=+el.dataset.id;
+   if(expandedRead){
+     drag.anchor=pickSource(drag);
+     drag.slop=drag.touch?clamp(shell.clientHeight*.029,9,16):4
+   }
    if(can&&drag.touch&&type==='attack'&&canMove())el.classList.add('pressReady');
    // A previous attack can replace the pressed button before the very
    // first move. Keep WebKit's capture on the persistent board in that gap.
@@ -1015,34 +1037,24 @@ const HandUI=(()=>{
      const dx=e.clientX-d.x,dy=e.clientY-d.y;
      if(Math.hypot(dx,dy)<(d.touch?5:3))return;
      if(d.expandedRead){
+       commitBrowse(d,e);
        const rising=dy<-(d.touch?6:4);
        const upward=rising&&-dy>Math.abs(dx)*.28||selfLift(d,e);
        const over=upward?null:fanHit(document.elementFromPoint(e.clientX,e.clientY));
        const lifting=upward||rising&&!over;
-       // A diagonal throw may cross several tightly overlapped cards in a
-       // frame. Only change the play source after resting on another face.
-       if(lifting&&d.origin&&performance.now()-d.scannedAt<125){
-         endRead(d);
-         Object.assign(d,d.origin);
-       }
        if(!lifting){
+         if(over&&over!==d.el&&Math.abs(dx)<d.slop)return;
          if(d.el!==over||dy>20)endRead(d);
          if(over&&over!==d.el){
-           const now=performance.now();
-           // A diagonal flick may cross several faces. Bound it by the
-           // first crossing, not the most recent one in a long browse.
-           if(!d.origin||now-d.lastScan>=125){
-             d.origin={el:d.el,k:d.k,x:d.x,y:d.y};d.scannedAt=now;
-           }
-           d.lastScan=now;
-           d.el=over;d.k=+over.dataset.a.split(':')[1];d.x=e.clientX;d.y=e.clientY;detail(d);
+           d.el=over;d.k=+over.dataset.a.split(':')[1];d.pickId=+over.dataset.id;
+           if(!unchanged(d)){cancel();return}
+           d.x=e.clientX;d.y=e.clientY;d.crossedAt=e.timeStamp;detail(d);
          }else if(over&&!d.timer&&!d.detail&&Math.abs(dy)<18)detail(d);
          return;
        }
      }
      if(!d.can){endRead(d);d.blocked=true;return}
-     dragStart(d);
-     hover(e,d);return
+     if(takeCard(d))hover(e,d);return
    }
    const input=e.getCoalescedEvents?.();
    hover(input?.length?input[input.length-1]:e,d);
@@ -1051,12 +1063,12 @@ const HandUI=(()=>{
    const d=drag;if(!d||d.id!==e.pointerId)return;
    if(busy&&!d.drawing||!isMatch()||panels.length||run.s.active||!d.el.isConnected){cancel();return}
    // A fast flick can end before WebKit dispatches its first move.
-   if(!d.moving&&d.can&&d.origin&&performance.now()-d.scannedAt<125&&selfLift(d,e)){
-     endRead(d);Object.assign(d,d.origin)
-   }
    if(!d.moving&&d.can&&!d.blocked&&(!d.expandedRead||e.clientY<d.y-12)&&
-      Math.hypot(e.clientX-d.x,e.clientY-d.y)>(d.touch&&d.type==='attack'?5:24))dragStart(d);
-   if(!d.moving||!sel){cancel();return}
+      Math.hypot(e.clientX-d.x,e.clientY-d.y)>(d.touch&&d.type==='attack'?5:24)){
+     if(d.expandedRead)commitBrowse(d,e);
+     if(!takeCard(d))return
+   }
+   if(!d.moving||!sel||!unchanged(d)){cancel();return}
    // A queued attack can span a slide into a new row position.
    if(d.drawing&&d.targets&&!d.early)for(const t of d.targets){
      t.rect=box(t.el);t.mid=center(t.rect);
@@ -1079,5 +1091,8 @@ const HandUI=(()=>{
  window.addEventListener('pagehide',reset);
  return {tap,update,origin,cancel,reset,flush,untilInput,committed,cardStyle,cardArt,expanded,opponentAim,fanMotion,trackSlide,closeSlot};
 })();
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopDrag();endPress();save()}});
+document.addEventListener('visibilitychange',()=>{
+  shell.classList.toggle('offstage',document.hidden);
+  if(document.hidden){stopDrag();endPress();save()}
+});
 window.addEventListener('pagehide',()=>{if(!busy)save()});

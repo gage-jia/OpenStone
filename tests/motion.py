@@ -35,19 +35,22 @@ with sync_playwright() as pw, pw.chromium.launch(channel='chrome') as browser:
       };
       window.exercise=(mode,code,side=0)=>{
         page('home');busy=false;record={layers:[],damage:[]};
+        const tap=code==='HERO_07bp',job=tap?'术士':'法师';
         const deck=Array(30).fill(E.byCode('TIME_053').id);
         if(mode==='竞技场'){
-          const s=E.create(deck,deck,{first:side,job:'法师',enemyJob:'术士',seed:19});
-          run={mode:'underground',job:'法师',enemyJobs:['术士'],deck,choices:[],results:[],s,logs:[],stage:'match',opponents:[0]};
+          const s=E.create(deck,deck,{first:side,job,enemyJob:'术士',seed:19});
+          run={mode:'underground',job,enemyJobs:['术士'],deck,choices:[],results:[],s,logs:[],stage:'match',opponents:[0]};
         }else{
-          Constructed.open(mode,30);startConstructed(mode,30);
-          const d=CONSTRUCTED[mode].decks[30];
-          run.s=E.constructedMatch(mode,d,d,{first:side,seed:39041})
+          const idx=30,d=CONSTRUCTED[mode].decks[idx];
+          const s=E.constructedMatch(mode,d,d,{first:side,seed:39041});
+          run={mode:'constructed',constructed:{mode,idx,enemyIdx:idx},job:d.cl,deck:s.p[0].constructed.main,
+            enemyJobs:[d.cl],opponents:[0],stage:'match',results:[],logs:[],choices:[],s}
         }
         const s=run.s;E.mulligan(s,[]);s.active=side;s.choice=null;s.pending=[];
         for(const p of s.p){p.board=[];p.hand=[];p.hp=30;p.armor=0;p.follow=[];p.mana=p.maxMana=10}
-        s.p[side].hand=[E.byCode(code).id];page('match');clearTimeout(aiTimer);
-        const actions=E.actions(s).filter(a=>a.type==='play'&&a.index===0);
+        if(!tap)s.p[side].hand=[E.byCode(code).id];
+        page('match');clearTimeout(aiTimer);
+        const actions=E.actions(s).filter(a=>tap?a.type==='skill':a.type==='play'&&a.index===0);
         const action=actions.find(a=>a.target===1-side)||actions[0];
         if(!action)throw Error('unplayable '+code);
         record.started=document.timeline.currentTime;
@@ -63,13 +66,17 @@ with sync_playwright() as pw, pw.chromium.launch(channel='chrome') as browser:
         assert not errors and not state.get('failure'),(errors,state)
         return state
 
+    tap=play('竞技场','HERO_07bp')
+    assert not tap['layers'] and tap['hp']==[28,30]
+    assert page.evaluate("run.s.p[0].hand.length===1 && run.s.p[0].used")
     generic=play('标准','TIME_053')
     assert generic['layers'][0]==1650
     shot=play('竞技场','CORE_CS2_029')
     assert shot['layers'][0]==lib['scenes'][lib['cards']['竞技场']['CORE_CS2_029']['main']]['d']
     assert shot['hp']==[30,24] and abs(shot['damage'][0]-400)<85
-    quiet=play('狂野','CS2_062')
-    assert not quiet['layers'] and quiet['hp']==[27,27]
+    fire=play('狂野','CS2_062')
+    assert fire['layers'] and fire['hp']==[27,27]
+    assert abs(fire['damage'][0]-440)<95
     opponent=play('竞技场','CORE_CS2_029',1)
     assert opponent['layers'][0]==shot['layers'][0] and abs(opponent['damage'][0]-400)<85
     band=play('狂野','ETC_080')

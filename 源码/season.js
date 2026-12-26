@@ -235,9 +235,13 @@ const Season=(()=>{
  }
  // The reel is cosmetic. A pending search leaves the saved stage untouched,
  // and closing it cancels the transition without spending a match.
- function match(){
+ function match(onFound){
+  const custom=typeof onFound==='function';
+  if(custom){if(panels.length||view!=='constructed')return}
+  else {
   if(panels.length||!run||run.stage!==view||run.deck.length!==30||run.closed)return;
   if(finished()){run.closed=true;save();page('arena');return}
+  }
   const from=run;
   const labels=['低语的上古之神','通灵学园学生','魔幻唤魔师','暴怒猎人','旗鼓相当的对手','圣光流浪者','庆典煞星','锻炉守卫','一只鱼人','精灵法师'];
   const sparks=Array.from({length:28},(_,i)=>'<i style="--side:'+(i%2===0?'33':'67')+'%;--travel:'+((i*37%23)-11)+'cqh;--delay:-'+(i*43)+'ms"></i>').join('');
@@ -245,16 +249,16 @@ const Season=(()=>{
   overlay('arSearch','<section class="arReel" role="status" aria-label="搜寻对手">'+
    '<div class="arDrum"><div>'+items+'</div><i></i></div><i class="arPin"></i><i class="arPin right"></i><div class="arSparks">'+sparks+'</div>'+
    '<div class="arWait">等待时间<b>约4秒</b>排队时间<b>0秒</b></div>'+
-   '<div class="arTip">在地下竞技场里，取得12胜或累计3负即结束本轮。</div>'+
+   '<div class="arTip">' + (custom?'正在寻找同一模式的对手…':'在地下竞技场里，取得12胜或累计3负即结束本轮。') + '</div>'+
    b('close','','arCancel','aria-label="取消匹配"')+'</section>');
-  const el=$('.arReel'),valid=()=>el.isConnected&&run===from&&run.stage===view&&panels.at(-1)?.a==='arSearch';
+  const el=$('.arReel'),valid=()=>el.isConnected&&run===from&&(custom?view==='constructed':run.stage===view)&&panels.at(-1)?.a==='arSearch';
   if(!reduced()){
    for(let i=1;i<=3;i++)setTimeout(()=>{
      if(valid())el.querySelector('.arWait b:last-child').textContent=i+'秒'
    },i*1000);
    setTimeout(()=>{if(valid()){S.fx('pick');el.classList.add('arFound')}},3070)
   }
-  setTimeout(()=>{if(valid())start()},reduced()?80:4030)
+  setTimeout(()=>{if(valid()){if(custom){close();onFound()}else start()}},reduced()?80:4030)
  }
  shell.addEventListener('click',e=>{
   if(!['arena','port','jobs','draft','result'].includes(view)||Date.now()<ignoreClick||busy)return;

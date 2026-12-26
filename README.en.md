@@ -12,11 +12,17 @@ Open `OpenStone.html` in a complete local build. The [GitHub ZIP](https://github
 
 ## Traditional matches · Standard and Wild
 
-Standard and Wild offer **66 decks** in total. Each format has three decks for each of the 11 classes. Choose **传统对战**, tap the top-right badge to switch formats and scroll vertically to browse decks.
+Choose **传统对战 → 我的收藏** to create a deck or paste a deck string. Browse by class, mana cost and set, or search by name and keyword. Tap a card to add it, tap the deck list to remove it, and hold to inspect. Tap the deck title to see its mana curve, rename it, copy its code or delete it.
 
-| Standard · 33 decks | Wild · 33 decks |
+Switch Standard and Wild with the upper-right badge. Select your deck and tap **开始**. Each format has 33 offline opponent decks, three per class, with individual plans for aggressive, control, quest and combo play.
+
+**New in 2.1**　Choose E.T.C.’s band and Zilliax modules separately. Fabled companions follow their main card, and generated cards appear during play. Hold a quest to see progress. Hero Power art and spell effects reflect the action. Some complex effects are approximate. See the [changelog](CHANGELOG.md#english).
+
+| Standard · Sample decks | Wild · Sample decks |
 | :---: | :---: |
-| ![Standard deck selection](docs/screenshots/standard.jpg) | ![Wild deck selection](docs/screenshots/wild.jpg) |
+| ![Standard deck shelf](docs/screenshots/standard.jpg) | ![Wild deck shelf](docs/screenshots/wild.jpg) |
+
+These examples show the previous presets. New players start with an empty deck shelf.
 
 ## Battlegrounds
 
@@ -36,6 +42,6 @@ Tap **开始对战** to face a series of computer opponents with your drafted de
 
 ---
 
-**OpenStone 2.0 · Build 20**
+**OpenStone 2.1 · Build 21**
 
 Hearthstone and its characters, artwork and text belong to Blizzard Entertainment, Inc. and the respective rights holders. This personal study project is independent of Blizzard and has no sponsorship or endorsement. See the [rights notice](NOTICE.md#english).

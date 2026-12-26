@@ -31,29 +31,51 @@ def mobile_shelf(browser):
         page.wait_for_timeout(130)
         session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
 
+    def tap(a):
+        page.locator(f'[data-a="{a}"]').last.tap()
+
     for mode in ['ctWild', 'ctStandard']:
         board = page.locator('.' + mode)
         board.wait_for()
-        shelf = board.locator('.ctShelf')
-        assert shelf.locator('.ctSlot').count() == 33
-        assert board.locator('.ctClass,.ctCover,.ctPager,[data-a^="ctPage:"],[data-a="ctHelp"]').count() == 0
-        assert shelf.evaluate('el => el.scrollHeight > el.clientHeight * 2')
-        # The collection and help regions should do nothing when tapped.
-        box = board.bounding_box()
-        for x, y in [(.50, .948), (.867, .92)]:
-            page.touchscreen.tap(box['x'] + box['width'] * x, box['y'] + box['height'] * y)
-            assert page.evaluate("view==='constructed' && !panels.length")
-        swipe(shelf, 1)
-        page.wait_for_function("document.querySelector('.ctShelf').scrollTop > 20")
-        after = shelf.evaluate('el => el.scrollTop')
-        assert page.evaluate("view==='constructed' && !panels.length")
-        swipe(shelf, -1)
-        page.wait_for_function("n => document.querySelector('.ctShelf').scrollTop < n - 10", arg=after)
-        assert page.evaluate("view==='constructed' && !panels.length")
-        page.locator('[data-a="ctMode"]').tap()
-    page.wait_for_selector('.ctWild')
+        assert not board.locator('[data-deck],.ctPager,.ctHelp').count()
+        tap('ctBook')
+        assert page.locator('.cbCard').count() == 8
+        tap('ctFilter')
+        tap('ctCost:3')
+        assert page.evaluate("$$('.cbCard').every(v=>C(+v.dataset.a.split(':')[1]).cost===3)")
+        tap('ctBack')
+        tap('ctJobs')
+        tap('ctJob:法师')
+        tap('ctNew')
+        tap('ctCreate:4')
+        page.locator('.cbCard').first.tap()
+        assert page.evaluate('data.userDecks[0].total') == 1
+        page.locator('.cbRow').first.tap()
+        assert page.evaluate('data.userDecks[0].total') == 0
+        tap('ctManage')
+        tap('ctRename')
+        page.locator('input').fill('奥秘法')
+        tap('ctName')
+        assert page.evaluate('data.userDecks[0].name') == '奥秘法'
+        tap('ctManage')
+        tap('ctDelete')
+        tap('ctRemove')
+        assert not page.evaluate('data.userDecks.length')
+        tap('ctBack')
+        tap('ctMode')
+
+    page.evaluate("""()=>{
+      data.userDecks=CONSTRUCTED.狂野.decks.map((d,i)=>({...DeckBook.decode(d.code),idx:1100+i}));
+      Constructed.render()
+    }""")
+    shelf = page.locator('.ctShelf')
+    assert shelf.locator('[data-deck]').count() == 33
+    swipe(shelf, 1)
+    page.wait_for_function("document.querySelector('.ctShelf').scrollTop > 20")
+    assert not page.locator('.ctReady').count()
     assert not errors, errors
     page.close()
+
 
 
 def band(browser):
@@ -71,12 +93,25 @@ def band(browser):
     click('ctMode')
     page.wait_for_selector('.ctStandard')
     click('ctMode')
-    page.locator('[data-a="ctDeck:30"]').scroll_into_view_if_needed()
-    assert page.locator('.ctShelf').evaluate('el => el.scrollTop > 0')
-    click('ctDeck:30')
-    assert page.locator('[data-host="ETC_080"] button').count() == 3
+    click('ctBook')
+    click('ctImport')
+    code=page.evaluate("CONSTRUCTED.狂野.decks[30].code")
+    page.locator('textarea').fill('### 我的狂野战士\n'+code)
+    click('ctPaste')
+    click('ctSide:ETC_080')
+    assert page.locator('.cbRow').count()==3
+    click('ctBack')
+    click('ctManage')
+    click('ctCopy')
+    assert page.locator('textarea').input_value()==code
+    click('ctBack')
+    click('ctBack')
+    click('ctBack')
+    click('ctDeck:1000')
+    assert page.locator('.ctReady').count()==1
+    assert page.locator('.ctDeckList').count()==0
     page.evaluate('data.opt.motion=false; options()')
-    click('ctStart:30')
+    click('ctStart:1000')
     page.wait_for_function("view==='match' && run.s.phase==='mulligan'")
     click('ready')
     page.wait_for_function("run.s.phase==='battle' && run.s.active===0 && !busy")
@@ -95,9 +130,12 @@ def band(browser):
     menu = page.get_by_role('dialog', name='游戏菜单')
     assert menu.locator('button').evaluate_all(
         "buttons => buttons.map(b => [b.dataset.a, b.getAttribute('aria-label')])"
-    ) == [['surrender', '认输'], ['home', '保存并退出']]
-    click('home')
-    page.wait_for_selector('main.home')
+    ) == [['surrender', '认输'], ['settings', '选项']]
+    click('settings')
+    assert page.locator('.ctSettings').count()==1
+    assert page.locator('[data-a="quit"],[data-a="book"],[data-a="toggle:learn"]').count()==0
+    click('close')
+    page.keyboard.press('Escape')
     saved = page.evaluate('JSON.stringify(data.constructedRun.s)')
     page.reload()
     click('constructed')
@@ -112,7 +150,7 @@ def band(browser):
     page.keyboard.press('Enter')
     page.wait_for_function("view==='constructed' && !busy")
     assert page.evaluate("data.constructedRun==null && data.constructedHistory.length===1 && "
-                         "data.constructedHistory[0].winner===1 && data.constructedHistory[0].idx===30")
+                         "data.constructedHistory[0].winner===1 && data.constructedHistory[0].idx===1000")
     assert not errors, errors
     page.close()
 

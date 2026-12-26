@@ -224,7 +224,7 @@
  act('END_011',(s,p)=>sign(p,'mana',3));
  act('END_007',(s,p,q,t)=>{hit(s,p,t,1);tempAttack(s,p,1);draw(s,p);armor(s,p,1)},'any');
  act('DEEP_026',(s,p)=>discover(s,p,p.deck.filter(id=>minion(card(id))),{castPick:'pendant'}));
- act('DEEP_025',(s,p,q,t)=>{give(s,p,t.id);shuffleIn(s,p,t.id);clone(s,p,t)},'unit');
+ act('DEEP_025',(s,p,q,t)=>{const id=t.side===p.side?t.id:opponentCopy(t.id);give(s,p,id);shuffleIn(s,p,id);clone(s,p,t)},'unit');
  act('SCH_427',(s,p)=>{extraMana(p,2);p.overload+=2});
  hooks.step.push(s=>{
    for(const p of s.p)p.hand.forEach((id,i)=>{
@@ -430,7 +430,7 @@
      if(dealt>life)damage(s,p,dealt-life,src);
    });
    if(p.played===3&&openSlots(q))reveal(s,q,'CORE_GIL_577',()=>summon(s,q,byCode('GIL_577t')));
-   if(followed?.some(x=>x.kind.freshSpell===s.turn))reveal(s,q,'WW_422',()=>give(s,q,modifyCard(c,{setCost:0})));
+   if(followed?.some(x=>x.kind.freshSpell===s.turn))reveal(s,q,'WW_422',()=>give(s,q,opponentCopy(c,{setCost:0})));
  });
  hooks.gain.push((s,p,q,c,i)=>{
    if(s.active===p.side&&q.secrets?.some(id=>card(id).code==='WW_422'))followCard(s,p,i,{freshSpell:s.turn})
@@ -570,7 +570,7 @@
  act('WW_052t2',(s,p)=>many(s,p,'WW_052t',self(s).payload||1,{lifesteal:true}),'space',{flags:{payloadKind:'bottle'}});
  act('BE_EVENT_102',(s,p,q,t)=>{const a=crew(s.p[t.side]),i=a.indexOf(t);a.forEach((v,j)=>damage(s,v,sd(p,5)-Math.abs(j-i)))},'unit');
  act('CORE_SCH_512',(s,p,q,t)=>{hit(s,p,t,4);if(!alive(t))summon(s,p,t.id)},'unit');
- act('AT_015',(s,p,q,t)=>give(s,p,modifyCard(t.id,{setCost:1})),'enemy');
+ act('AT_015',(s,p,q,t)=>give(s,p,opponentCopy(t.id,{setCost:1})),'enemy');
  act('DEEP_021',(s,p,q,t)=>bounce(s,t,p),'enemy');
  act('JAM_022',(s,p,q,t,c)=>{silence(s,t);if(c)hit(s,p,t,2)},'unit');
  act('END_028',(s,p,q)=>{unitList(p,q).filter(t=>t.atk<=4).forEach(t=>destroy(s,t));p.overload+=2});

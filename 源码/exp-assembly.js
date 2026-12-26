@@ -150,8 +150,8 @@ const assemblyBonus={
 function assemblyPreview(s){
  const ch=s?.choice;
  if(ch?.castPick==='zombieBody'&&ch.zombieParts){
-   return {zombie:true,body:card(ch.first),parts:ch.zombieParts.map(card),options:ch.ids.map(card),source:byCode('TLC_EVENT_400'),
-     bonus:'两只野兽的费用与属性相加，费用再减 3 点',passive:false}
+   return {zombie:true,body:card(ch.first),parts:ch.zombieParts.map(card),options:ch.ids.map(card),source:byCode(ch.cpRexxar?'ICC_828p':'TLC_EVENT_400'),
+     bonus:ch.cpRexxar?'两只野兽的费用与属性相加':'两只野兽的费用与属性相加，费用再减 3 点',passive:false}
  }
  if(!ch?.xAssembly||!ch.xParts)return;
  return {body:splitPart(card(ch.body)),parts:ch.xParts.map(k=>splitPart(card(k))),options:ch.ids.map(card),

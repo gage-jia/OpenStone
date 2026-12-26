@@ -101,7 +101,17 @@ console.log('PASS all four Marin choices, shuffle, redraw, effects, Wand sets on
    if(x.extraFace){asset('TokenFaces/'+x.extraFace+'.png');extraCount++}
  }
  assert.equal(E.card(2591).cost,2);assert.equal(E.card(2591).faceCode,'VAC_525t2');
- assert.equal(E.cards.length,1041);assert.equal(E.library.filter(x=>!x.constructedOnly).length,1759);assert.equal(E.library.length,2648);
- assert(faceCount>=135&&extraCount>=70);
+ assert.equal(E.cards.length,1041);assert.equal(E.library.filter(x=>!x.constructedOnly).length,1759);assert.equal(E.library.length,Object.keys(require('../catalog.json')).length);
+ for(const [first,codes] of [
+   [2145,['VAC_907t1','VAC_907t2','VAC_907t3']], [2769,['MIS_916a','MIS_916b','MIS_916c']],
+   [2502,['FIR_951t2','FIR_951t3','FIR_951t4']], [2593,['EDR_813a','EDR_813b','EDR_570A','EDR_570B']]
+ ])codes.forEach((code,i)=>{
+   const item=E.card(first+i);
+   assert.equal(item.faceCode,code);
+   assert.equal(item.name,E.byCode(code).name);
+   assert.equal(item.cost,0);
+ });
+ for(let i=2060;i<=2070;i++)assert.equal(E.byCode(E.card(i).faceCode).name,E.card(i).name);
+ assert(faceCount>=245&&extraCount>=70);
  console.log('PASS generated artwork tables',JSON.stringify({faceCount,artCount,extraCount}));
 }

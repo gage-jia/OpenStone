@@ -39,6 +39,7 @@ const StageSupport=(()=>{
      places.push({pt,local:style,cards:amount})
    }
    if(resources.has(local))put(mana(manaSide),local);
+   else if(local==='power')put(point('.h'+n+' .skill',hero),local);
    else if(local==='eclipse')put({x:hero.x,y:hero.y-(n?-1:1)*44*scale},local);
    else if(draws.has(local)||local==='deck')put(pile,local,cards);
    else if(local==='hand'||local==='discount'||local==='gain'){
@@ -242,6 +243,16 @@ const StageSupport=(()=>{
        gleam(10,-9,4);g.restore()
      }
      sparkles(8,41,23)
+   }else if(mode==='power'){
+     // The two orbiting facets close around the skill that will change.
+     const r=39-11*arrive+7*release;
+     haze(0,0,58,58,ink,.32+.53*pulse);
+     for(const sign of [-1,1]){
+       const a=turn+sign*PI*.5+u*.8;
+       oval(0,0,r,r,a-2.48,2.43);line(mid,3.1,.58);line(hot,1.04,.92);
+       diamond(r*cos(a),r*sin(a),6+3*pulse,mid,.91)
+     }
+     sparkles(6,r+5,r+5)
    }else if(mode==='eclipse'){
      const sweep=arrive*.74+release*.26;
      haze(0,0,59,54,'#ff8626',focus);

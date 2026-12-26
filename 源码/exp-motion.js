@@ -744,7 +744,7 @@ const ExpMotion=(()=>{
        const p=lookup(e.id,bits.react|bits.ability);
        if(p)mark(k,p,at(0),'trigger',{ms:386*speed,scale:.69,power:.83})
      }else if(['play','cast','autocast','plague','trigger','effect','castOnDraw','spell'].includes(e.type)&&e.id&&e!==primary&&!C(e.id)?.secret){
-       if(k.counteredPlays?.has(e)||CardStage.quiet(e.id)||k.choiceEffect&&C(e.id)?.code===k.choiceEffect)continue;
+       if(k.counteredPlays?.has(e)||k.choiceEffect&&C(e.id)?.code===k.choiceEffect)continue;
        if(e.type==='play'&&events.some(other=>other.type==='summon'&&other.side===e.side&&E.sameCard(other.id,e.id)))continue;
        const opts={side:e.side,scale:.91,delay:Math.min(chain++,6)*93};
        const pt=at(e.target)||at(e.from)||at(e.side);

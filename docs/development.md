@@ -41,10 +41,13 @@ node -e "new Function(require('./源码/model/embed.cjs'))"
 ```sh
 python3 scripts/rebuild-catalog.py --arena "$BASE_DATA" --cards "$ZH_CN_JSON" --desktop "$SETS"
 python3 scripts/prepare-constructed.py "$SETS"
+python3 scripts/collection-data.py --cards "$ZH_CN_JSON" --collection "$SETS/炉石ALL"
 python3 scripts/prepare.py personal
 ```
 
 其中 `BASE_DATA` 指向原始卡库目录，`ZH_CN_JSON` 指向中文卡牌 JSON 文件，`SETS` 指向两个图鉴目录的父目录。第二条命令会校验主牌数量和酋长乐队的归属。
+
+全卡库导入读取 `炉石ALL/` 的卡牌总表、特性目录与带框卡面。升级时保留已生成的卡库，避免改变旧存档中的编号。导入新牌后请重跑下节的特效设计脚本。
 
 ## 可选的对战动画与配音
 
@@ -75,6 +78,11 @@ python3 源码/qa/live-stats.py
 构建后，使用 Node.js 24 运行以下检查。最后一条浏览器测试需要 Python Playwright 和本机安装的 Google Chrome。
 
 ```sh
+node 源码/qa/deckbook.cjs
+node 源码/qa/collection-powers.cjs
+node 源码/qa/standard-spells.cjs
+node 源码/qa/rival-plan.cjs
+node 源码/qa/collection-effects.cjs --all
 node 源码/qa/constructed.cjs
 node 源码/qa/constructed-classes.cjs
 node 源码/qa/constructed-synergies.cjs
@@ -82,10 +90,11 @@ node 源码/qa/constructed-effects.cjs
 node 源码/qa/constructed.cjs --ai
 node 源码/bg/test-core.cjs
 node 源码/bg/sim.cjs 10
+python3 tests/hand.py
 python3 tests/constructed.py
 ```
 
-- 标准、狂野各 33 套，每职业各 3 套。确认双方的乐队三选一、复制和存档恢复使用正确备选，不混入奇利亚斯模块。
+- 标准、狂野人机各 33 套，每职业各 3 套。确认双方的乐队三选一、复制和存档恢复使用正确备选，不混入奇利亚斯模块。
 - 手机横屏检查上下滑动、模式切换、长按读牌、拖动取消、认输和保存后续局。更改存储键前补充迁移测试。
 - 酒馆战棋检查购买、站位、自动战斗和排名。真实设备帧率与签名安装需另行验证。
 

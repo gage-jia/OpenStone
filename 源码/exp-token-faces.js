@@ -102,3 +102,62 @@
  };
  for(const [id,code] of Object.entries(illustrations))catalog[id].artCode=code;
 }
+
+// Choice ids are actions, not playable cards. Their mana cost, targeting and
+// numeric ids must stay unchanged, even when the parent spell's cost appears
+// on the print (e.g. all three constellations in Starry Night).
+{
+ const decisions={
+   2020:'UNG_999t6',2021:'UNG_999t13',2022:'UNG_999t14',2023:'UNG_999t3',2024:'UNG_999t8',
+   2025:'UNG_999t2',2026:'UNG_999t5',2027:'UNG_999t7',2028:'UNG_999t10',
+   2145:'VAC_907t1',2146:'VAC_907t2',2147:'VAC_907t3',
+   2148:'EDR_209a',2149:'EDR_209b',2150:'EDR_263a',2151:'EDR_263b',
+   2152:'EDR_233a',2153:'EDR_233b',2307:'EDR_872A',2308:'EDR_872B',
+   2402:'TOY_801b',2403:'TOY_801a',2439:'EDR_517A',2440:'EDR_517B',
+   2450:'EDR_843a',2451:'EDR_843b',2454:'GDB_851a',2455:'GDB_851b',
+   2456:'EDR_463a',2457:'EDR_463b',2458:'EDR_490a',2459:'EDR_490b',
+   2500:'EDR_257a',2501:'EDR_257b',2502:'FIR_951t2',2503:'FIR_951t3',2504:'FIR_951t4',
+   2510:'EDR_525A',2511:'EDR_525B',2513:'TIME_036t',2559:'EDR_820a',2560:'EDR_820b',
+   2593:'EDR_813a',2594:'EDR_813b',2595:'EDR_570A',2596:'EDR_570B',
+   2707:'GDB_100a',2708:'GDB_100b',2709:'GDB_100c',
+   2769:'MIS_916a',2770:'MIS_916b',2771:'MIS_916c'
+ };
+ for(const [i,n] of [8,5,1,4,3,2,6,7,9,10,11].entries())decisions[2060+i]='HERO_'+String(n).padStart(2,'0')+'bp';
+ for(const [id,code] of Object.entries(decisions)){
+   const item=catalog[id],print=byCode(code);
+   if(!item||!print)continue;
+   item.faceCode=code;
+   if(item.skillJob)item.type='power';
+   item.name=print.name;
+ }
+ // Other generated objects can become choices, too. Only show a full
+ // print if its type, fee and stats match. Variants with changed stats can
+ // still use their supplied illustration under the game's dynamic frame.
+ const tokens={
+   2007:'GDB_331t1',2017:'EDR_260',2045:'TID_711t',2055:'TOY_340t1',
+   2072:'TOY_312t',2074:'TOY_601t',2079:'TOY_341t',2080:'TLC_829t',2081:'VAC_935t',
+   2105:'TLC_237t',2106:'ULD_134t',2116:'EX1_554t',2118:'UNG_920t2',2119:'EDR_850pe',2121:'EX1_538t',
+   2156:'EDR_209t5',2157:'EX1_tk11',2158:'EDR_233t2',2161:'SC_756t',2164:'TOY_380t',
+   2221:'VAC_533t',2224:'VAC_339t',2242:'TLC_513t2',2243:'DMF_514t2',2244:'DMF_514t',2247:'TOY_813t',
+   2249:'TOY_521t1',2250:'DMF_238t',2252:'TOY_604t',2301:'TOY_915t',2304:'EDR_416t',
+   2311:'TLC_433t',2312:'TLC_433t2',2313:'TLC_631t',2314:'TLC_513t',2315:'TLC_239t',
+   2316:'TLC_830t',2321:'TLC_229t14',2322:'TLC_602t',2323:'UNG_028t',2324:'UNG_067t1',
+   2325:'UNG_116t',2326:'UNG_829t1',2327:'UNG_920t1',2328:'UNG_942t',2329:'UNG_954t1',
+   2330:'UNG_940t8',2331:'UNG_829t2',2332:'UNG_829t3',2333:'UNG_934t1',2373:'EX1_554t',
+   2400:'TLC_234t',2401:'TSC_945t',2404:'TOY_801t',2410:'GDB_124t2',2411:'MIS_300t',
+   2443:'TLC_813',2444:'TLC_446t2',2445:'TLC_446t3',2446:'TLC_446t4',2447:'TOY_879t',
+   2449:'GDB_136t',2460:'EDR_490t',2506:'TOY_828t',2514:'TLC_519t',2526:'EDR_454t',
+   2553:'EDR_818t',2554:'GDB_118t',2555:'GDB_118t2',2570:'SC_671t1',2585:'TLC_841t',
+   2587:'MIS_918t',2597:'SC_019t',2700:'EDR_847pt2',2701:'EDR_851t',2702:'SC_751t',2705:'TOY_829t',2715:'BOT_312t',
+   2773:'DAL_613',2774:'DAL_614',2775:'DAL_615',2776:'DAL_739',2777:'DAL_741',
+   2778:'DRG_052',2779:'ULD_616',2970:'TLC_241t',2972:'GDB_234t'
+ };
+ for(let n=1;n<=8;n++)tokens[2529+n]='GDB_471t'+(n===1?'':n);
+ for(let n=1;n<=5;n++)tokens[2709+n]='EDR_846t'+n;
+ for(const [id,code] of Object.entries(tokens)){
+   const c=catalog[id],print=byCode(code);
+   if(!c||!print||c.code||c.extraFace||c.faceCode||c.type!==print.type)continue;
+   if(c.atk===print.atk&&c.hp===print.hp&&c.cost===print.cost)c.faceCode=code;
+   else c.artCode=code;
+ }
+}

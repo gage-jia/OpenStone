@@ -2,6 +2,14 @@
 
 [首页](README.md) · [English](#english)
 
+## 2.1 · 构建 21
+
+- 传统对战开放「我的收藏」。可筛选、搜索、组牌、改名、删除、导入或复制套牌代码。酋长的乐队、奇利亚斯模块和奇闻附带牌分别保存。
+- 玩家使用自建套牌。标准与狂野各保留 33 套人机牌组，加入按牌组选择起手和优先打任务的策略。点选套牌后，从英雄面板开始匹配。
+- 扩展法术、橙卡、紫卡和战吼随从特效。非伤害法术以作用位置为主，缩小术士英雄技能动画。更新部分衍生选项和英雄技能图标，长按任务可查看进度。
+- 修复神秘访客对后续复制牌的减费与展开手牌时的拖动误选。更新主界面、战绩和选项，减少空闲动画。对局菜单保留「认输」和「选项」。
+- 卡库覆盖与规则覆盖分开。复杂连锁仍在补充，收藏中的「部分效果」表示只实现部分条款，「仅基础效果」表示特殊文本尚未实现。
+
 ## 2.0 · 构建 20
 
 - 传统对战新增标准和狂野，各 33 套预组。右上角徽章切换模式，套牌区支持纵向滑动，点卡名可查看卡面与衍生牌。
@@ -33,6 +41,14 @@
 ## English
 
 [Home](README.en.md) · [简体中文](CHANGELOG.md)
+
+### 2.1 · Build 21
+
+- Build, filter, search, rename, remove and share decks in My Collection. E.T.C., Zilliax and Fabled companions have separate deck-building rules.
+- Match your own deck against one of 33 opponents per format, with deck-specific mulligans, quest openings and play priorities.
+- Added spell, Legendary, Epic and Battlecry effects. Adjusted non-damage spells and Life Tap. Added quest progress on hold and updated choice art and Hero Powers.
+- Fixed Mysterious Visitor discounts for later copies and improved drag selection. Updated the lobby, records and menus and reduced idle animation.
+- Complex interactions remain incomplete. 部分效果 marks partially implemented text and 仅基础效果 marks cards with base behavior only.
 
 ### 2.0 · Build 20
 

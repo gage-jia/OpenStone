@@ -56,8 +56,8 @@ with sync_playwright() as api,api.chromium.launch(channel='chrome') as browser:
     print(result,flush=True)
     assert result['units'] and result['areas'] and not result['narrow'] and not result['missing']
     assert not result['dark'] and not errors,errors
-    # The compositor should not turn a quiet spell, generic dust or a
-    # face-down secret into a full stage.
+    # Ordinary dust stays local. Hellfire uses only authored fire fronts,
+    # including old prints, without the excluded source particle sheet.
     assert page.evaluate("""()=>{
       data.opt.motion=true;options();
       const s={},pt={x:255,y:171},k={s,n:0,width:852,height:393};
@@ -70,8 +70,13 @@ with sync_playwright() as api,api.chromium.launch(channel='chrome') as browser:
         CardStage.react(k,c.id,pt);
         CardStage.react({...k,hidden:true},c.id,pt);
         CardStage.react({...k,preview:true},c.id,pt);
+        for(const code of ['CS2_062','CORE_CS2_062','VAN_CS2_062']){
+          if(!StageFields.get(code))continue;
+          const p=CardStage.get(k,code);
+          if(!p?.authored||StagePanorama.role(code,p,false)!=='field')return false;
+        }
         CardStage.event(k,'CS2_062','main',pt);
-        return JSON.stringify(frames)==='[true,false,false]'
+        return JSON.stringify(frames)==='[true,false,false,false]'
       }finally{ExpMotion.layer=old}
     }""")
     assert not errors,errors

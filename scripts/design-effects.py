@@ -64,7 +64,7 @@ unique={
  'BE_013':('void','special','紫雾与金瞳'),'CS2_028':('frost','blizzard','整排冰柱'),
  'EX1_259':('storm','thunder','多路落雷'),'RLK_035':('blood','detonate','血色冲击波'),
  'EX1_129':('steel','fan','刀刃扇射'),'CS1_112':('holy','nova','圣光新星'),
- 'CS2_029':('fire','meteor','火球爆燃'),'EX1_169':('leaf','mana','自然法力涌流'),
+ 'CS2_062':('fire','hellfire','狱火双向喷涌'),'CS2_029':('fire','meteor','火球爆燃'),'EX1_169':('leaf','mana','自然法力涌流'),
  'GAME_005':('bronze','mana','金币回旋'),'EX1_145':('void','mana','潜行减费'),
  'EX1_160':('leaf','split','自然双轨'),'CS2_032':('fire','inferno','烈焰扫场')}
 # A "wave" in the recording describes motion, not the affected characters.
@@ -84,6 +84,20 @@ def utility(base,c,desc,action):
     if base=='GAME_005' or '幸运币' in c['name'] and '造成' not in desc:return 'coin'
     if action=='vow' or desc.startswith(('在你的回合结束时','在你的下回合开始时')):return 'vow'
     if 'SECRET' in c.get('mechanics',[]):return 'ward' if '造成' not in desc else None
+    # Text on a granted deathrattle or a future hero power is not an
+    # immediate hit. Likewise, spending health to draw is a draw animation.
+    direct=re.sub('“[^”]*”|造成的伤害|对你的英雄造成[^。；，]*伤害|可能会[^。；，]*伤害','',desc)
+    if '造成' not in direct:
+        if '英雄技能' in desc and re.search('变为|替换为|造成的伤害增加',desc):return 'power'
+        if '抽到时施放' not in desc and '造成' in desc:
+            if '移回' in desc:return 'return'
+            if '消灭' in desc:return 'break'
+            if '冻结' in desc:return 'freeze'
+            if '抽' in desc:return 'draw'
+            if '恢复' in desc:return 'heal'
+            if '获取' in desc:return 'gain'
+            if '获得' in desc:return 'buff'
+    if re.search('标记.*每当.*造成',desc):return 'weaken'
     if '造成' in desc and base not in ('TOY_826','BE_017t6','VAC_944','SCH_514','LEG_RLK_125','DEEP_032'):return None
     if base in ('TTN_450t','TTN_450t2','TTN_450t3','RLK_035'):return None
     if base in ('TOY_826','BE_017t6','VAC_944','TTN_954','TIME_026','RLK_707'):return 'buff'
@@ -103,20 +117,40 @@ def utility(base,c,desc,action):
     return action
 
 localNames={'drain':'双晶封锁','feast':'游魂归页','wisdom':'奥术翻书','eclipse':'日蚀合相','discount':'减费刻印',
- 'coin':'金币翻转','hand':'手牌淬光','grow':'新芽凝晶','charm':'符印点亮'}
+ 'power':'技能换印','weaken':'束缚刻印','coin':'金币翻转','hand':'手牌淬光','grow':'新芽凝晶','charm':'符印点亮'}
+def featured(c):
+    return c['type']=='MINION' and (c['rarity'] in ('LEGENDARY','EPIC') or
+        'BATTLECRY' in c['mechanics'] or '战吼' in c['traits'] or '战吼：' in c['desc'])
+
+# New entrances inherit the printed race, school and class. Give an otherwise
+# neutral minion a palette that reflects what its battlecry actually does.
+def arrival_tone(c,t):
+    if t!='sun':return t
+    for hue,pattern in [('frost','冻结'),('holy','恢复|圣盾|治疗'),('soul','复活|亡语|亡灵'),
+      ('bronze','费用|法力值消耗|硬币|宝藏'),('arc','法术|复制|抽|发现|置入|沉默|变形'),
+      ('steel','攻击力|护甲|突袭|武器|嘲讽'),('fire','造成|消灭'),('leaf','召唤|获得[+＋]')]:
+        if re.search(pattern,c['desc']):return hue
+    return t
+
 def design(code,c):
     base=code.removeprefix('CORE_')
-    if base=='CS2_062' or c['name']=='地狱烈焰':return None,'排除','仅伤害反馈'
+    if base=='VAN_CS2_062':base='CS2_062'
+    clean_fire=base=='CS2_062'
     spell=c['type']=='SPELL';unit=c['type']=='MINION'
     legend=unit and c['rarity']=='LEGENDARY'
     main=next((library['scenes'][m[code]['main']] for m in library['cards'].values() if 'main' in m.get(code,{})),None)
     raw=records.get(code,{})
     refs=[q for q in [raw]+raw.get('variants',[]) if q and q['mask']&(1|8 if unit else 4 if spell else 65535)]
     ref=max(refs,key=lambda x:x['confidence']+.27*x['light'],default={})
+    # Hellfire uses only generated paths and gradients. Never revive the
+    # rejected recording or its lighting data during a later local rebuild.
+    if clean_fire:main=ref=None
     t=tone(c,main)
+    featured_unit=featured(c)
+    if featured_unit and not main and not ref:t=arrival_tone(c,t)
     desc=c.get('desc','') or ''
     action=next((m for m,pat in actions if re.search(pat,desc)),'surge') if spell else 'crest'
-    if spell and ('光环' in c['name'] or re.search('^光环|在接下来的.*回合内',desc)):action='vow'
+    if spell and (('光环' in c['name'] and '造成' not in desc) or re.search('^光环|在接下来的.*回合内',desc)):action='vow'
     if spell and action=='draw' and '抽' not in desc:action='gain'
     if base in ('EX1_169','GAME_005'):action='mana'
     if base=='EX1_145':action='gain'
@@ -156,6 +190,7 @@ def design(code,c):
     data={'tone':t,'route':action,'motif':motif,'seed':seed}
     if local:data['local']=local
     if legend:data['legend']=True
+    elif featured_unit:data['featured']=True
     if area:data['area']=True
     if ref:
         conf=ref['confidence'];blend=min(.8,conf**2)
@@ -165,7 +200,7 @@ def design(code,c):
         data['ref']=[round(conf,3),round(ref['dark'],3),ref['env'],ref['radii']]
     if local:radius=86 if local in ('discover','split','portal','deck','draw') else 76
     data.update(radius=round(radius),weight=round(w,3))
-    if not main and (spell or legend or unit and ref):
+    if not main and (spell or featured_unit or unit and ref):
         # Timing from the recording is trusted when the interval is clear.
         d=2600+seed%690 if legend else 1650 if unit else 1770+seed%376 if wide_beat else 1180+seed%382
         hit=1020 if legend else 665 if unit else 440 if wide_beat else 334 if action in ('draw','gain','deck','mana','vow','ward') else 392
@@ -174,7 +209,7 @@ def design(code,c):
             hit=round(min(d*.85,max(190,(ref['peak']-ref['start'])*1000)))
         kind='ring' if unit else 'wave' if area else 'ray' if action in ('strike','barrage','freeze','break') else 'petal' if action in ('heal','buff','armor') else 'spark'
         data['extra']={'d':d,'hit':hit,'s':seed,'tone':t,'kind':kind,'authored':True}
-    if unit and not legend and not main and not ref:return None,'基础落地','保留通用落地'
+    if unit and not featured_unit and not main and not ref:return None,'基础落地','保留通用落地'
     src='动作时间轴' if main else '录屏节奏再设计' if ref else '原创补充' if data.get('extra') else '事件反馈'
     return data,src,label
 
@@ -182,11 +217,18 @@ out={};summary=[];count=Counter()
 for code,c in catalog.items():
     designRow,origin,label=design(code,c)
     if designRow:out[code]=designRow
+    radius=(designRow or {}).get('radius','')
+    if code in ('HERO_07bp','HERO_07bp2'):
+        # The skill button and portrait use Sorcery's local transfer, not
+        # the larger clip that may still be present in the raw source index.
+        origin,label,radius='技能局部效果','暗影分流',33
     count[c['type'],origin]+=1
     r=records.get(code,{})
     summary.append([code,c['name'],c['type'],c.get('rarity',''),origin,label,
-        'M%03d'%r['ref'] if r else '',r.get('peak',''),(designRow or {}).get('radius','')])
-assert all(code in out or c['name']=='地狱烈焰' for code,c in catalog.items() if c['type']=='SPELL' or (c['type']=='MINION' and c['rarity']=='LEGENDARY'))
+        'M%03d'%r['ref'] if r else '',r.get('peak',''),radius])
+assert all(code in out for code,c in catalog.items() if c['type']=='SPELL' or featured(c))
+assert all(not item.get('area') or not item.get('local') for item in out.values())
+assert all(item.get('extra') and item['area'] for item in out.values() if item['motif']=='hellfire')
 with tempfile.NamedTemporaryFile('w',dir=SRC,prefix='openstone.local.',delete=False) as f:
     json.dump(out,f,separators=(',',':'))
 os.replace(f.name,SRC/'stage-design.json')

@@ -150,7 +150,7 @@
  play('TTN_718',(s,p)=>give(s,p,pickOne(s,p.opening||[])));
  play('TTN_723',(s,p)=>{drawWhere(s,p,mech);p.xMech=(p.xMech||0)+2});
  play('TTN_832',(s,p)=>damage(s,p,4));
- death('TTN_859',(s,p,q)=>give(s,p,q.lastCard));
+ death('TTN_859',(s,p,q)=>give(s,p,opponentCopy(q.lastCard)));
  play('TTN_860',(s,p)=>give(s,p,linked(s,'TTN_860')));
  play('WW_001 WW_002',(s,p)=>expDig(s,p));
  death('WW_044',(s,p)=>gain(s,p,'WW_044t'));
@@ -479,7 +479,7 @@
  body('CORE_BAR_313',(s,p,q,u)=>{if(p.xCure===s.turn)buff(s,u,3,3)});
  const reviveHighest=(s,p)=>{const highest=Math.max(...p.deaths.map(i=>card(i).cost));return summon(s,p,pickOne(s,p.deaths.filter(i=>card(i).cost===highest)))};
  play('CORE_CATA_002',reviveHighest);
- play('CORE_EX1_193',(s,p,q)=>give(s,p,pickOne(s,q.deck)));
+ play('CORE_EX1_193',(s,p,q)=>give(s,p,opponentCopy(pickOne(s,q.deck))));
  death('CORE_ICC_214 DAL_039',killEnemy);
  function killEnemy(s,p,q){kill(s,q)}
  body('CORE_RLK_814',(s,p,q,u)=>{if(holds(p,dark))buff(s,u,1,1)});

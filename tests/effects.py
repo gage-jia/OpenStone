@@ -1,11 +1,13 @@
-"""Offline coverage and frame tests for every spell and legendary unit, including products."""
+"""Offline coverage and frame tests for spells, legendary, epic and battlecry minions, including products."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json
 root=Path(__file__).resolve().parents[1]
 catalog=json.loads((root/'源码/catalog.json').read_text())
 targets=[[code,c['type']=='MINION'] for code,c in catalog.items()
-    if c['type']=='SPELL' or c['type']=='MINION' and c['rarity']=='LEGENDARY']
+    if c['type']=='SPELL' or c['type']=='MINION' and (
+        c['rarity'] in ('LEGENDARY','EPIC') or 'BATTLECRY' in c['mechanics'] or
+        '战吼' in c['traits'] or '战吼：' in c['desc'])]
 with sync_playwright() as pw,pw.chromium.launch(channel='chrome') as browser:
     page=browser.new_page(viewport=dict(width=852,height=393),is_mobile=True,offline=True,has_touch=True)
     errors=[]
@@ -50,7 +52,7 @@ with sync_playwright() as pw,pw.chromium.launch(channel='chrome') as browser:
       return {...stats,routes:stats.routes.size}
     }""",targets)
     print(results,flush=True)
-    assert set(results['skipped'])=={'CS2_062','CORE_CS2_062'}
+    assert not results['skipped']
     assert not results['empty'] and not results['dark'] and not results['narrow'],results
-    assert results['units']+results['spells']==len(targets)-2
+    assert results['units']+results['spells']==len(targets)
     assert not errors,errors

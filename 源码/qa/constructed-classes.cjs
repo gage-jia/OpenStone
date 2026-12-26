@@ -19,8 +19,18 @@ function test(mode,idx){
 }
 {
  const {s,p,q,act}=test('标准',0);act('CATA_155');assert.equal(p.board.length,3);
- assert.equal(keys(p).length,2);assert.equal(E.payment(s,p,0),'hp');const hp=p.hp,max=p.maxHp;
- E.act(s,E.actions(s).find(x=>x.type==='play'&&x.index===0));assert.equal(p.hp,hp);assert.equal(p.maxHp,max+2);
+ // Seed 17 in the expanded pool gives one healer and one passive body.
+ // Check the two payments independently of card order, including the
+ // subsequent healing into the two newly created health slots.
+ assert.equal(keys(p).length,2);const hp=p.hp,max=p.maxHp;
+ const healer=keys(p).indexOf('TIME_015');assert.ok(healer>=0);
+ for(const index of [1-healer,healer]){
+   const copy=structuredClone(s),owner=copy.p[0];
+   assert.equal(E.payment(copy,owner,index),'hp');
+   assert.ok(E.act(copy,E.actions(copy).find(x=>x.type==='play'&&x.index===index)));
+   assert.equal(owner.hp,index===healer?hp+2:hp);assert.equal(owner.maxHp,max+2);
+   if(index===healer)assert.ok(owner.shield);
+ }
  console.log('OK Onyxia health payment')
 }
 {

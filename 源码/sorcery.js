@@ -1045,9 +1045,8 @@ const Sorcery=(()=>{
        charge(from,0,236);counterSpark(mix(from,center,.62));return;
      }
      const {c,to}=ctx,text=c?.text||'',slot=point('.h'+n+' .conditions',offset(hero,0,-7.1*scale));
-     const quiet=cast&&CardStage.quiet(c);
      const profile=cast&&!ctx.hidden&&!ctx.preview&&CardStage.get(ctx,c);
-     if(cast&&!n&&!quiet&&!profile){
+     if(cast&&!n&&!profile){
        // A few pieces of blue foil drift away at the actual release point.
        add(103,397,t=>{
          const a=pulse(t),u=ease(t);
@@ -1067,11 +1066,6 @@ const Sorcery=(()=>{
        e.target!=null&&valid(at(e.target)));
      // Keep health restoration tied to the hit that caused it. Never route
      // a reflected ray to a hero just because they have lifesteal.
-     if(quiet){
-       // Intentionally no scene-wide burst. Damage, shield breaks and deaths
-       // still go through the same event queue as every other spell.
-       sourceTimed=true;cue(214,validHits);return
-     }
      const returns=new Map();
      let source;
      const hits=validHits.filter(e=>{
@@ -1307,6 +1301,25 @@ const Sorcery=(()=>{
        }
        flare(from,r*1.36,clamp((t-.28)*2.5));
      });
+     // Life Tap is a quick transfer from the hero, not a board-wide cast.
+     // Leave the actual card flight to Motion.draws to avoid a second trail.
+     if(!blood&&(code==='HERO_07bp'||code==='HERO_07bp2'||
+         job==='术士'&&(skill.name==='生命分流'||skill.name==='灵魂分流'))){
+       shot(from,hero,43,126,'orb',.53,.28);
+       cue(169,events);
+       add(95,276,t=>{
+         const a=pulse(t),u=ease(t),r=33-20*u;
+         glow(hero,31,deep,.53*a);
+         for(let j=0;j<6;j++){
+           const angle=TAU*j/6+side*u*1.3;
+           const p=polar(hero,scale*r,angle);
+           lens(p,angle+side*.89,10,3.3,mid,.72*a);
+           star(p,2.8,a,t*2)
+         }
+         glow(hero,14,light,a*u*.62)
+       });
+       return
+     }
      const profile=code&&CardStage.get(ctx,code);
      if(profile){
        const hits=events.filter(e=>hurts(e)&&e.target!=null&&valid(at(e.target)));
@@ -1380,11 +1393,6 @@ const Sorcery=(()=>{
          });
          shot(from,p,82,191,'arrow',1.04,.04);
          impact(p,273,175,1.03);residue(p,273,.8,true);break;
-       }
-       case '术士':{
-         shot(from,hero,47,118,'orb',.7);gather(hero,41,249);
-         for(const sign of [1,-1])shot(hero,pile,116,205,'SHADOW',.74,sign*1.5);
-         impact(pile,291,137,.72,true);break;
        }
        case '战士':{
          shot(from,armor,55,124,'orb',.66);

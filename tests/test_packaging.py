@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-FRAMES = ("Wild.png", "Standard.png", "Options.png", "DeckFrame.png", "GameMenu.png")
+FRAMES = ("Wild.png", "Standard.png", "Options.png", "DeckFrame.png", "GameMenu.png", "HomeGold.png")
 PAGE = '<script id="arenaRules"></script><script>globalThis.CONSTRUCTED={};</script>'
 
 

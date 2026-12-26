@@ -210,7 +210,7 @@
  play('GDB_464',(s,p,q)=>allUnits(p,q).forEach(v=>{const n=Math.min(v.hp,v.atk);statsTo(s,v,n,n)}));
  play('BT_252',(s,p,q,t)=>{heal(s,t,3);discover(s,p,pool(p,x=>x.type==='spell'&&x.code!=='BT_252'))},'any');
  death('GDB_454',(s,p,q)=>heal(s,q,6),{burst:(s,p,q,u)=>silence(s,u)});
- death('UNG_032',(s,p,q)=>give(s,p,pickOne(s,q.deck)));
+ death('UNG_032',(s,p,q)=>give(s,p,opponentCopy(pickOne(s,q.deck))));
  play('VAC_419',(s,p,q)=>blast(s,[p,q],sd(p,4)));
  reg('VAC_512',{hurt:(s,p,q,u,n)=>damage(s,p,n,u)});
  play('FIR_777',(s,p,q,t,c,u)=>{if(p.used||p.skillUsedTurn===s.turn)buff(s,u,3,3)});
@@ -233,7 +233,7 @@
  play('EDR_472',(s,p,q,t,c,u)=>damage(s,t,3,u),(s,p,q,i)=>p.hand.some((id,j)=>j!==i&&card(id).type==='spell'&&cost(s,p,j)>=5)?characters(p,q):[]);
  reg('GDB_442',{burst:(s,p,q,u,c)=>{summon(s,p,randomUnit(s,3));if(c.spellSchool==='HOLY')u.burst=false}});
  play('MIS_714',(s,p,q,t)=>strike(s,copyOf(s,p,t),t),'enemy',{can:hasSpace});
- play('TIME_432',(s,p,q)=>{discover(s,p,p.deck);discover(s,p,q.deck)});
+ play('TIME_432',(s,p,q)=>{discover(s,p,p.deck);discover(s,p,q.deck,{z:'stealCopy'})});
  death('TLC_814',(s,p)=>['HOLY','SHADOW'].forEach(k=>collect(s,p,x=>x.spellSchool===k)));
  death('TOY_382',(s,p)=>repeat(2,()=>give(s,p,bandage)));
  play('TOY_714',(s,p,q)=>repeat(1+p.hand.filter(id=>hasType(card(id),'龙')).length,()=>blast(s,crew(q),sd(p,1))));
@@ -242,7 +242,7 @@
  play('WORK_032',(s,p,q,t,c,u)=>{if(p.hurt)copyOf(s,p,u)});
  reg('EDR_462',{end:(s,p)=>collect(s,p,x=>hasType(x,'龙')&&x.code!=='EDR_462')});
  play('GDB_440',(s,p,q)=>{if(p.hp+q.hp===42)lifeTo(s,p,42)});
- death('MAW_022',(s,p,q)=>sample(s,q.hand,2).forEach(id=>give(s,p,id)));
+ death('MAW_022',(s,p,q)=>sample(s,q.hand,2).forEach(id=>give(s,p,opponentCopy(id))));
  play('TIME_427',(s,p,q,t,c,u)=>damage(s,t,u.hp,u),'enemy');
  death('AV_325',(s,p,q,u)=>blast(s,crew(q),u.atk,u));
  play('EDR_476',(s,p,q)=>{blast(s,enemies(q),sd(p,4));[p,...crew(p)].forEach(u=>heal(s,u,4))});
@@ -889,7 +889,7 @@
  play('TOY_850',(s,p)=>{p.tempPower=(p.tempPower||0)+1});
  hooks.end.push((s,p)=>{p.tempPower=0});
  play('TLC_449',(s,p)=>findChanged(s,p,pool(p,x=>x.hp&&x.cost===1),{temporary:true}));
- play('MIS_919',(s,p,q,t)=>give(s,p,modifyCard(t.id,{setAtk:1,setHp:1,setCost:1})),'enemy');
+ play('MIS_919',(s,p,q,t)=>give(s,p,opponentCopy(t.id,{setAtk:1,setHp:1,setCost:1})),'enemy');
  play('EDR_520',(s,p)=>{
    const n=p.mana;p.mana=0;
    playFree(s,p,pickOne(s,cards.filter(x=>spell(x)&&x.cost===n&&!x.generatedOnly)));

@@ -16,20 +16,21 @@ const CardStage=(()=>{
    const c=typeof id==='object'?id:C(id);
    return c?.code||(c?.originalId!=null?C(c.originalId)?.code:undefined);
  }
- const quiet=id=>codeOf(id)?.replace(/^CORE_/,'')==='CS2_062';
  function get(k,id,channel='main'){
    const code=codeOf(id);
-   if(!code||k.preview||quiet(code))return;
+   if(!code||k.preview)return;
    const mode=k.s?.constructed||'竞技场';
    // A token from another pool can share the exact same ID. Never guess by name.
-   const map=cards[mode]?.[code]??cards.竞技场?.[code]??cards.标准?.[code]??cards.狂野?.[code];
    const spec=StageFields.get(code);
-   const scene=scenes[map?.[channel]];
+   if(spec?.motif==='hellfire')return channel==='main'?spec.extra:undefined;
+   const track=part=>scenes[cards[mode]?.[code]?.[part]??cards.竞技场?.[code]?.[part]??
+     cards.标准?.[code]?.[part]??cards.狂野?.[code]?.[part]];
+   const scene=track(channel);
    if(scene)return scene;
    if(channel==='main')return spec?.extra;
-   // Some legendaries supply only a play track. A copy summoned by another
-   // card should still receive its own (scaled) arrival, not generic dust.
-   if(channel==='enter'&&spec?.legend)return scenes[map?.main]??spec.extra;
+   // A featured minion may have only a play track. Use the same artwork
+   // on a scaled arrival without firing its actual battlecry on summons.
+   if(channel==='enter'&&(spec?.legend||spec?.featured))return track('main')??spec.extra;
  }
  function contact(p,unit=false){
    if(unit&&p.actor&&(!p.hit||p.hit<=p.actor))return Math.min(p.d,p.actor+665);
@@ -98,7 +99,7 @@ const CardStage=(()=>{
    const view={x:point.x*852/w-426,y:point.y*393/h-196.5,ratio,scale,dose:1};
    const expansion=kind==='field'?Math.max(.81,Math.min(1.24,ratio)):1;
    const exposure=!local&&StageFields.veil(code,p,side,unit,secondary,hit);
-   const accent=!local&&!custom&&!secondary&&p.kind!=='dust'&&p===get(k,id)&&ExpMotion.accent(code,unit);
+   const accent=!local&&!custom&&!secondary&&style?.motif!=='hellfire'&&p.kind!=='dust'&&p===get(k,id)&&ExpMotion.accent(code,unit);
    // Long source tails beyond the last visible glint need no surface.
    const duration=local?Math.min(p.d,hit+718):p.d;
    ExpMotion.layer(k,p,duration,delay,(g,h,t,detail,dose=1)=>{
@@ -128,7 +129,7 @@ const CardStage=(()=>{
    return true
  }
  function arrive(k,id,point,played,side,delay){
-   if(k.preview||k.hidden||!library.scenes)return;
+   if(k.preview||k.hidden)return;
    const c=C(id);
    const p=(played?get(k,id):get(k,id,'spawn')||get(k,id,'enter'))||
      (c?.type==='unit'?generic[+!!played]:null);
@@ -150,7 +151,7 @@ const CardStage=(()=>{
  // An existing entrance theme can answer a public board effect without
  // replaying its entire entrance, delaying a turn or leaking a hidden card.
  function react(k,id,point,opts={}){
-   if(!point||!id||k.hidden||k.preview||quiet(id))return;
+   if(!point||!id||k.hidden||k.preview)return;
    const recorded=get(k,id,'trigger');
    const main=get(k,id);
    if(!recorded&&!main)return;
@@ -166,5 +167,5 @@ const CardStage=(()=>{
    const p=get(k,id,channel);
    return !!p&&start(k,id,point,p,{...opts,secondary:channel!=='main'})
  }
- return {arrive,contact,get,event,start,quiet,paint,react};
+ return {arrive,contact,get,event,start,paint,react};
 })();

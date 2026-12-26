@@ -20,3 +20,15 @@
  #shell:not(.still) .powerRead{animation:prAppear .115s cubic-bezier(.14,.78,.25,1) backwards}
 }
 @keyframes prAppear{from{transform:scale(.9);opacity:.36}}
+/* Keep the target, live progress and the current card readable together
+   without intercepting a drag or shifting the board beneath the finger. */
+.questRead{position:absolute;z-index:142;pointer-events:none;display:flex;align-items:center;left:50%;top:48%;transform:translate(-50%,-50%);width:min(96cqw,98cqh);font-family:"Kaiti SC","STKaiti","PingFang SC",serif;filter:drop-shadow(0 .8cqh 1.1cqh #190d0ac9)}
+.qrDisplay{width:54%;position:relative;flex:none}
+.questRead .qrDisplay .face{display:block;position:relative;inset:auto;width:100%;height:auto;aspect-ratio:512/776;object-fit:contain}
+.qrCount,.qrNotes>div{background:linear-gradient(#514d49,#2c2929);border:.52cqh solid #968776;box-shadow:inset 0 0 0 .32cqh #302521,inset 0 .5cqh 1cqh #e5d8c038,0 0 0 .23cqh #1d100b;border-radius:1.4cqh}
+.qrCount{width:67%;margin:-15% auto 0;position:relative;overflow:hidden;color:#fff;font-size:3.55cqh;line-height:6.4cqh;text-align:center;text-shadow:0 .25cqh .25cqh #110901}
+.qrCount i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#bf913b,#886325 50%,#724318 55%,#9a6726);box-shadow:inset 0 0 1cqh #211009}
+.qrCount b{position:relative}
+.qrNotes{width:43%;margin-left:-1.2%;font-size:3.1cqh;color:#fff8e1;text-align:left;line-height:1.25;overflow-wrap:anywhere;text-shadow:0 .2cqh .2cqh #15100e}
+.qrNotes>div{padding:1.9cqh 2.4cqh;margin:1.4cqh 0}
+.qrNotes b{color:#ffe4ab;display:block;font-size:3.55cqh;margin-bottom:.65cqh}

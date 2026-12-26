@@ -1,6 +1,30 @@
 /* The carved plates are part of the painted background. Match their centres
    in normalised coordinates so labels and hit areas move as a single unit. */
-main.home{padding:0;background:var(--lobby) center / 100% 100% no-repeat;display:block}
+main.home{padding:0;background:#1f110b;display:block;isolation:isolate}
+main.home::before,main.home::after,main.home .homeWood{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none
+}
+main.home::before,main.home.sunlit::after{
+  content:"";z-index:-1;background:var(--lobby) center /100% 100% no-repeat;
+  filter:grayscale(1) sepia(1) saturate(2.35) hue-rotate(-13deg) brightness(1.03) contrast(1.1)
+}
+main.home.sunlit::after{
+  /* Mirror the clean lower rail beneath the removed dock. */
+  width:50%;height:25%;left:50%;top:75%;transform:scaleX(-1);
+  background-position:left bottom;background-size:200% 400%
+}
+main.home .homeWood{
+  --woodMask:radial-gradient(ellipse 14% 11% at 0 0,transparent 113%,#000 140%),
+    radial-gradient(ellipse 31% 13% at 100% 0,transparent 110%,#000 135%),
+    linear-gradient(#000 76%,transparent 78.9%),
+    radial-gradient(ellipse 10% 6% at 0 100%,transparent 112%,#000 135%);
+  -webkit-mask-image:var(--woodMask);mask-image:var(--woodMask);
+  -webkit-mask-composite:source-in;mask-composite:intersect;
+  visibility:hidden
+}
+.home.sunlit .homeWood{visibility:visible}
+.home.sunlit .lobbyTab span{opacity:0}
+.home.sunlit .lobbyTab:enabled:is(:active,:focus-visible){box-shadow:inset 0 0 2.7cqh #ffce5ab3}
 .lobbyTab,.lobbyGear{position:absolute}
 .lobbyTab{font:600 5.12cqh/1 var(--kai);letter-spacing:.12em;color:#482d29;text-shadow:0 .18cqh .14cqh #fff2eb;left:34.1%;width:31.8%;height:12.9%;border-radius:3cqh;isolation:isolate}
 .lobbyTab span{padding-left:.12em;pointer-events:none}
@@ -93,6 +117,12 @@ main.home{padding:0;background:var(--lobby) center / 100% 100% no-repeat;display
 @media(pointer:fine){.lobbyGear:hover svg{fill:#f3d899}}
 @media(prefers-reduced-motion:no-preference){
  #shell:not(.still) .lobbyGear svg{transition:transform .2s,fill .15s}
- #shell:not(.still) .tab3:before{animation:ember 4.8s ease-in-out infinite}
 }
-@keyframes ember{0%,100%{opacity:.18}50%{opacity:.5}}
+
+
+/* Idle decoration only. Keep moves, timers and gameplay animations intact. */
+#shell:is(.offstage,:has(>#layer>.shade)) main :is(.furnace,.candle,.brass,.restMote i,.tideHaze i,.end.glow,.elusiveVeil i,.bgStart,.bgChooseTitle,.workVortex,.target),
+#shell:is(.offstage,:has(>#layer>.shade)) main :is(.arGo,.smoke,.gust i,.endSun)::before,
+#shell:is(.offstage,:has(>#layer>.shade)) main :is(.arGo,.smoke,.piece.shield,.conditionMet .handStock,.workVortex)::after{
+  animation-play-state:paused!important
+}

@@ -10,7 +10,8 @@ const StagePanorama=(()=>{
    if(p.kind==='dust')return 'basic';
    const s=StageFields.get(code);
    if(unit)return s?.motif==='special'?'special':'unit';
-   if(batch?.local||s?.local)return 'local';
+   // A later buff from a battlecry must not replay its entrance over a draw.
+   if(batch?.local||s?.local||secondary&&s?.featured)return 'local';
    if(batch?.area||s?.area||p.spread||p.kind==='wave'&&!batch?.direct)return 'field';
    if(secondary||s?.route==='crest')return 'trigger';
    if(batch?.direct||directRoutes.has(s?.route))return 'impact';
@@ -204,6 +205,46 @@ const StagePanorama=(()=>{
        shard(X,Y,PI+.45,22+z*87,3+q*9,a)
      }
    }
+   // Two opposing flame fronts cross the floor from the central seam.
+   // Every tongue has a transparent tip and a continuous curved outline.
+   function hellfire(){
+     const front=out((age+302)/590),lift=out((age+80)/432);
+     const a=smooth((age+390)/294)*(1-smooth((age-184)/774));
+     if(a<.005)return;
+     for(const direction of signs){
+       const Y=direction*(16+79*front);
+       add();
+       arc(0,Y,138+307*front,12+53*front,0,0,tau);
+       line(ink,20,a*.19);line(mid,3,a*.73);line(hot,1,a*.72);
+       for(let i=0;i<17;i++){
+         const q=dice(i+(direction<0?84:0)),jitter=dice(i+96);
+         const X=(i-8)*49+(q-.5)*27;
+         const v=sat((age+358-abs(X)*.38-q*79)/958);
+         if(v<=0||v>=1)continue;
+         const opacity=a*sin(PI*v)**.81;
+         const rootY=Y+direction*(17*jitter+12*sin(i*1.69));
+         const topY=rootY-direction*(57+114*q)*(.47+.53*lift);
+         const tip=X+32*sin(t*7+i*12.2)+X*.13;
+         const r=17+26*jitter;
+         const m=blend(rootY,topY,.48),base=blend(rootY,topY,.21);
+         over();
+         blur(X,m,85,93,'#ab2d27',.60*opacity);
+         const plume=ramp(X,rootY,X,topY,ink+'00',ink+'d4',mid+'c4',hot+'00');
+         g.beginPath();g.moveTo(X-r,rootY);
+         g.bezierCurveTo(X-r*1.4,base,tip+r*.2,m,tip,topY);
+         g.bezierCurveTo(tip+r*.78,m,X+r*1.4,base,X+r,rootY);
+         fill(plume,opacity);
+         add();
+         blur(X,base,1.45*r,51,ink,.78*opacity);
+         blur(X,m,r*.58,47,mid,.64*opacity);
+         if(i%2||detail>.4){
+           const spark=blend(base,topY,v);
+           gleam(blend(X,tip,v),spark,3+5*q,hot,.93*opacity,v*2)
+         }
+       }
+     }
+     blur(0,0,426,29,mid,.74*peak)
+   }
    function wildfire(){
      const green=tone==='fel'||tone==='soul',base=green?deep:'#af181c';
      for(let j=0;j<21;j++){
@@ -386,7 +427,8 @@ const StagePanorama=(()=>{
      if(special){wake()}
      else{
        if(!area||route==='sweep'&&tone==='arc')currents();
-       if(tone==='storm')tempest();
+       if(s.motif==='hellfire')hellfire();
+       else if(tone==='storm')tempest();
        else if(tone==='frost')frost();
        else if(tone==='fire'||tone==='fel'||tone==='soul')wildfire();
        else if(tone==='steel')knives();

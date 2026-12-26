@@ -41,10 +41,13 @@ To regenerate the data, back up your current inputs and prepare the following fi
 ```sh
 python3 scripts/rebuild-catalog.py --arena "$BASE_DATA" --cards "$ZH_CN_JSON" --desktop "$SETS"
 python3 scripts/prepare-constructed.py "$SETS"
+python3 scripts/collection-data.py --cards "$ZH_CN_JSON" --collection "$SETS/炉石ALL"
 python3 scripts/prepare.py personal
 ```
 
 Set `BASE_DATA` to the original base directory, `ZH_CN_JSON` to the card JSON file and `SETS` to the parent folder of both galleries. The second command validates deck sizes and E.T.C. band membership.
+
+The collection import uses the framed prints, card CSV and trait files in `炉石ALL/`. Keep the generated catalog when updating. It preserves the numeric identifiers in existing saves. Regenerate effect designs after importing new cards.
 
 ## Optional battle effects and voices
 
@@ -75,6 +78,11 @@ python3 源码/qa/live-stats.py
 After building locally, use Node.js 24 for the rule checks. The browser test also requires Python Playwright and an installed copy of Google Chrome.
 
 ```sh
+node 源码/qa/deckbook.cjs
+node 源码/qa/collection-powers.cjs
+node 源码/qa/standard-spells.cjs
+node 源码/qa/rival-plan.cjs
+node 源码/qa/collection-effects.cjs --all
 node 源码/qa/constructed.cjs
 node 源码/qa/constructed-classes.cjs
 node 源码/qa/constructed-synergies.cjs
@@ -82,10 +90,11 @@ node 源码/qa/constructed-effects.cjs
 node 源码/qa/constructed.cjs --ai
 node 源码/bg/test-core.cjs
 node 源码/bg/sim.cjs 10
+python3 tests/hand.py
 python3 tests/constructed.py
 ```
 
-- Verify 33 decks in each format and three per class. Check that both players see the correct three band members, including after copying or restoring. Keep Zilliax modules separate.
+- Verify 33 opponent decks in each format and three per class. Check that both players see the correct three band members, including after copying or restoring. Keep Zilliax modules separate.
 - On a landscape phone, check scrolling, switching formats, inspecting cards, cancelling drags, conceding, saving and resuming. Add migration tests before changing storage keys.
 - For Battlegrounds, check purchases, positioning, combat and final placement. Verify device performance and signed installation separately.
 

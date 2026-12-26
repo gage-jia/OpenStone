@@ -13,8 +13,8 @@ function constructedMatch(mode,own,rival,options={}){
    const main=d.main.flatMap(([k,n])=>Array(n).fill(resolve(k)));
    if(main.length!==d.total)throw Error('主牌数量不符 '+d.name);
    if(main.includes(resolve('ETC_080'))&&(side.ETC_080?.length!==3||new Set(side.ETC_080).size!==3))throw Error('酋长必须带三张不同的牌');
-   if(side.TOY_330){
-     const kit=side.TOY_330.map(i=>card(i).code);
+   if(side.TOY_330||main.includes(resolve('TOY_330'))){
+     const kit=(side.TOY_330||[]).map(i=>card(i).code);
      const i=main.indexOf(resolve('TOY_330')),assembled=constructedMech(kit);
      if(i===-1||!assembled)throw Error('未知的奇利亚斯模块组合 '+kit);
      main[i]=assembled.id;
@@ -25,7 +25,7 @@ function constructedMatch(mode,own,rival,options={}){
  const random={seed:options.seed==null?(Math.random()*4294967296)>>>0:options.seed>>>0};
  const piles=lists.map((spec,i)=>{
    const ids=spec.main.slice();
-   if(hasAt(i,'JAIL_430'))ids.push(...shuffle(lists[1-i].main.slice(),random).slice(0,20));
+   if(hasAt(i,'JAIL_430'))ids.push(...shuffle(lists[1-i].main.slice(),random).slice(0,20).map(id=>opponentCopy(id)));
    if(spec.side.JAIL_397?.length)ids.push(...Array(10).fill(spec.side.JAIL_397[0]));
    if(hasAt(i,'JAIL_384'))ids.push(...ids.filter(j=>card(j).rarity===3&&card(j).code!=='JAIL_384'));
    return ids.flatMap(j=>card(j).code==='DMF_254'?[3,4,5,7].map(n=>resolve('DMF_254t'+n)):[j]);
@@ -38,13 +38,13 @@ function constructedMatch(mode,own,rival,options={}){
    if(hasAt(i,'REV_018')||hasAt(i,'JAIL_430'))p.hp=p.maxHp=40;
    if(hasAt(i,'JAIL_430')&&lists[1-i].side.ETC_080&&!p.constructed.side.ETC_080)p.constructed.side.ETC_080=lists[1-i].side.ETC_080.slice();
  });
+ s.style=rivalPlan.get(s.p[1])?.style??s.style;
  return s;
 }
-// Three module pairs are present in the preset lists. Each one has its own
-// immutable token, so a mirror match never shares mutable stats or effects.
+// One immutable print per pair. The original three ids remain valid in saves.
 const traditionalMechs={};
 function constructedMech(kit){
- const pair=kit.filter(k=>/^TOY_330t9[0-9]$/.test(k)).sort().join('+');
+ const pair=kit.filter(k=>/^TOY_330t9[2-9]$/.test(k)).sort().join('+');
  return card(traditionalMechs[pair]);
 }
 function traditionalCounter(s,p,q,c){
@@ -141,25 +141,35 @@ function traditionalOrb(s,p){
        if(c.id===2035){discover(s,p,pool(p,x=>x.hp&&x.cost===3));p.mana=Math.min(p.maxMana,p.mana+3)}
        if(c.id===2036){const v=drawWhere(s,p,x=>x.hp);if(v){give(s,p,v);give(s,p,v)}}
        break;
-     case 'bobCopy':give(s,p,c);for(let i=0;i<3;i++)give(s,q,2016);break;
+     case 'bobCopy':give(s,p,opponentCopy(c));for(let i=0;i<3;i++)give(s,q,2016);break;
      default:return false;
    }
    return true;
  });
- for(const [a,b] of [[97,99],[95,98],[93,99]]){
+ const legacyKits={'97,99':2037,'95,98':2038,'93,99':2039};
+ let mechId=7000;
+ for(let a=92;a<99;a++)for(let b=a+1;b<=99;b++){
    const mods=[a,b].map(n=>C('TOY_330t'+n)),z=C('TOY_330');
    if(!z||mods.some(x=>!x))continue;
    const key=mods.map(x=>x.code).join('+');
    const sum=k=>mods[0][k]+mods[1][k];
-   const ef={};
-   if(a===97)ef.play=(s,p,q,t,combo,u)=>{if(u)summon(s,p,u.id)};
-   if(a===93)ef.end=(s,p)=>damage(s,p,3);
-   if(b===98)ef.cost=(s,p)=>sum('cost')-crew(p).length;
-   const c=token(({97:2037,95:2038,93:2039})[a],z.name,sum('atk'),sum('hp'),['机械'],{},sum('cost'),ef);
+   const old=legacyKits[[a,b]],slot=old||8192*mechId++,modules=[a,b],ef={};
+   if(modules.includes(92))ef.death=(s,p,q,u)=>shuffleIn(s,p,u.id);
+   if(modules.includes(93))ef.end=(s,p)=>damage(s,p,3);
+   if(modules.includes(94))ef.start=(s,p,q,u)=>buff(s,u,u.atk);
+   if(modules.includes(97))ef.play=(s,p,q,t,combo,u)=>{
+     if(!alive(u))return;
+     const copy={...card(u.id),atk:Math.max(0,u.atk-(u.tAura?.a||0)),hp:u.maxHp};
+     for(const key in keywords)copy[key]=!!u[key];
+     summon(s,p,copy);
+   };
+   if(modules.includes(98))ef.cost=(s,p)=>sum('cost')-crew(p).length;
+   const c=token(slot,z.name,sum('atk'),sum('hp'),['机械'],{},sum('cost'),ef);
    traditionalMechs[key]=c.id;
    Object.assign(c,{sourceId:z.id,faceCode:z.code,name:z.name,code:z.code,atk:sum('atk'),hp:sum('hp'),cost:sum('cost'),
       rarity:3,tribes:['机械'],type:'unit',text:mods.map(m=>m.text).join(' '),mechanics:mods.flatMap(m=>m.mechanics||[]),
-      tMech:a,guard:b===99,shield:b===99,rush:b===99,lifesteal:b===99,playable:true});
+      tMech:old?a:slot/8192,tModules:modules,elusive:modules.includes(96),poison:modules.includes(96),
+      guard:b===99,shield:b===99,rush:b===99,lifesteal:b===99,playable:true});
    effects[c.id]=ef;
  }
  death('JAIL_460',(s,p)=>give(s,p,rand(s,p,c=>c.type==='weapon')));
@@ -327,12 +337,12 @@ function traditionalOrb(s,p){
    if(!s.constructed)return;
    for(const p of s.p){
      const board=crew(p);
-     if(!board.some(u=>u.tAura||is(u,'CORE_NEW1_027')||is(u,'CS2_122')||card(u.id).tMech===95))continue;
+     if(!board.some(u=>u.tAura||is(u,'CORE_NEW1_027')||is(u,'CS2_122')||card(u.id).tModules?.includes(95)))continue;
      for(const v of board){
        let a=0,h=0;
        for(const u of board)if(u!==v&&!u.silenced){
          if(belongs(v,'海盗')&&is(u,'CORE_NEW1_027')){a++;h++}
-         if(is(u,'CS2_122')||card(u.id).tMech===95)a++;
+         if(is(u,'CS2_122')||card(u.id).tModules?.includes(95))a++;
        }
        const dh=h-(v.tAura?.h||0);
        v.atk=Math.max(0,v.atk+a-(v.tAura?.a||0));v.hp+=Math.min(0,v.maxHp+dh-v.hp)+Math.max(0,dh);v.maxHp+=dh;

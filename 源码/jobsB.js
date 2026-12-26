@@ -331,14 +331,14 @@
  };
  const coin=card(2016);
  const knives=(s,p,q)=>{const n=sd(p,1);crew(q).forEach(v=>damage(s,v,n));draw(s,p)};
- const copyDraw=(s,p,q,n)=>{const i=p.hand.length;draw(s,p,n);for(const id of p.hand.slice(i))give(s,q,id)};
+ const copyDraw=(s,p,q,n)=>{const i=p.hand.length;draw(s,p,n);for(const id of p.hand.slice(i))give(s,q,p===q?id:opponentCopy(id))};
  play('EDR_522',(s,p,q)=>copyDraw(s,q,p,2));
  play('ETC_076',(s,p,q,t)=>{bounce(s,p,t);setStats(summon(s,p,dancer),t.atk,t.hp)},'ally');
- play('TIME_039',(s,p,q)=>discover(s,p,q.hand));
+ play('TIME_039',(s,p,q)=>discover(s,p,q.hand,{z:'stealCopy'}));
  play('TOY_510',(s,p)=>{const c=drawWhere(s,p,c=>c.hp);if(hasType(c,'海盗'))give(s,p,coin)});
  play('TTN_922',(s,p)=>{if(p.hand.length){repeat(Math.min(2,p.hand.length),()=>p.deck.push(takeFromHand(p,0)));shuffle(p.deck,s);bShuffled(s,p)}draw(s,p,3)});
  play('VAC_335',(s,p)=>{const a=cards.filter(c=>foreign(p,c)&&c.type==='spell'&&c.cost===1);repeat(2,()=>give(s,p,pickOne(s,a)))});
- play('CS3_005',(s,p,q,t,c)=>{if(q.lastCard)repeat(bCombos(p,c),()=>give(s,p,q.lastCard))});
+ play('CS3_005',(s,p,q,t,c)=>{if(q.lastCard)repeat(bCombos(p,c),()=>give(s,p,opponentCopy(q.lastCard)))});
  play('EDR_523',(s,p,q,t)=>{bounce(s,p,t);summon(s,p,spider)},'ally');
  play('EX1_129',knives);
  reg('GDB_870',{play:(s,p,q,t,c,u)=>{repeat(bCombos(p,c),()=>mod2(s,u))},burst:(s,p,q,u)=>mod2(s,u)});
@@ -352,7 +352,7 @@
  death('DMF_514',(s,p)=>shuffleIn(s,p,raffle.id,3));
  play('EDR_521',(s,p,q)=>{
    const prices=q.hand.map((id,i)=>cost(s,q,i)),m=Math.min(...prices);
-   give(s,p,pickOne(s,q.hand.filter((id,i)=>prices[i]===m)));
+   give(s,p,opponentCopy(pickOne(s,q.hand.filter((id,i)=>prices[i]===m))));
  });
  for(const id of ['TOY_516','TIME_710'])play(id,(s,p,q,t,c,u)=>{repeat(bCombos(p,c),()=>dupe(s,p,u))});
  reg('TSC_085');
@@ -808,7 +808,7 @@
  reg('EDR_525',{play:(s,p)=>bDecision(s,p,[bVenom.id,bSpikes.id],'bThorn','选择武器效果'),
    death:(s,p,q,w)=>{if(w.bSpikes)enemies(q).forEach(v=>damage(s,v,2))}});
  hooks.end.push((s,p)=>{if(p.weapon?.bVenom){delete p.weapon.bVenom;delete p.weapon.poison}});
- play('EDR_527',(s,p,q)=>selected(s,q.deck,10-p.hand.length).forEach(id=>give(s,p,modifyCard(id,{cost:-3}))));
+ play('EDR_527',(s,p,q)=>selected(s,q.deck,10-p.hand.length).forEach(id=>give(s,p,opponentCopy(id,{cost:-3}))));
  play('GDB_467',(s,p)=>{
    p.deck=shuffle(p.deck.concat(p.hand).map(id=>modifyCard(id,{cost:-3})),s);if(p.hand.length)bShuffled(s,p);p.hand=[];p.follow=[];
  });
@@ -836,7 +836,7 @@
    }
    if(ch.mode==='bInfo'){
      const q=s.p[1-p.side];
-     if(c.id===bCopy.id)give(s,p,ch.seen);else modifyHand(s,q,q.hand.length-1,{cost:2});
+     if(c.id===bCopy.id)give(s,p,opponentCopy(ch.seen));else modifyHand(s,q,q.hand.length-1,{cost:2});
      return true;
    }
    if(ch.mode==='bFast'){
@@ -1114,7 +1114,7 @@
  play('FIR_922',(s,p)=>{if(p.weapon&&bDark(p))modifyWeapon(s,p,p.weapon.atk+3,p.weapon.durability)});
  hooks.choose.push((s,p,ch,c)=>{
    if(ch.mode==='bDarkUndead'){give(s,p,spend(p,2)?darkGift(s,c):c);return true}
-   if(ch.mode==='bDarkCopy'){give(s,p,ch.combo?darkGift(s,c):c);return true}
+   if(ch.mode==='bDarkCopy'){give(s,p,opponentCopy(ch.combo?darkGift(s,c):c));return true}
    if(ch.mode==='bCremate'){give(s,p,modifyCard(c,{cost:-2}));return true}
    if(ch.mode==='bDarkDemon'){
      const rest=ch.ids.filter(id=>id!==c.id);

@@ -14,7 +14,7 @@ const teamHeads=new Set(draftData.heads),companions=new Set(draftData.extras);
 const cards=[],library=[],catalog=Object.create(null),codes=Object.create(null);
 let tourModest=[],tourHectic=[];
 const effects=Object.create(new Proxy(Object.create(null),{get(_,id){
- if(typeof id==='string'&&+id<0)return assembledEffects(card(+id));
+ if(typeof id==='string'&&+id<0)return isCollectionCopy(+id)?effects[originalId(+id)]:assembledEffects(card(+id));
  if(typeof id==='string'&&+id>=8192){
    const key=originalId(+id);
    if(key!==+id)return effects[key];
@@ -117,7 +117,12 @@ function imbue(s,p){
  log(s,'imbue',p.side,label(p)+'灌注了「'+skill.name+'」共'+p.imbues+'次',{target:p.uid,value:p.imbues});
 }
 function skillFor(p){
- const base=p?.powerOverride?{job:p.job,cost:2,target:null,hero:'custom',...card(p.powerOverride)?.heroSkill}:p?.imbued?imbuedPower(p.job,p.imbues):p?.heroCard&&!p.skillJob?heroPower(p):skills[typeof p==='string'?p:p?.skillJob||p?.job]||skills.法师;
+ let base=p?.powerOverride?{job:p.job,cost:2,target:null,hero:'custom',...card(p.powerOverride)?.heroSkill}:p?.imbued?imbuedPower(p.job,p.imbues):p?.heroCard&&!p.skillJob?heroPower(p):skills[typeof p==='string'?p:p?.skillJob||p?.job]||skills.法师;
+ if(p?.cpLoan&&p.cpLoan.cost!=null&&p.cpLoan.key===card(p.powerOverride)?.code)base={...base,cost:p.cpLoan.cost};
+ else if(p?.cpCheapBase&&(!base.hero&&!base.imbued||/^HERO_\d+bp2$/.test(base.powerCode)))base={...base,cost:1};
+ if(p?.cpImbue&&['END_000p','END_003p'].includes(base.powerCode)){
+   base={...base,text:base.text.replace('（1）','（'+p.cpImbue+'）').replace('+1攻击力','+'+p.cpImbue+'攻击力')};
+ }
  if(base.passive&&p.xPassive)return {...base,text:'被动。'+card(p.xPassive).text.replaceAll('本随从','你的英雄')};
  if(base.name==='坍缩之星')base.text=base.text.replace('2点',(p.starDamage||2)+'点');
  if(typeof p==='object'&&p&&(p.nextSkillFree||p.board&&(has(p,'TOY_381')||p.hand?.length<=3&&has(p,'TIME_606'))))return {...base,cost:0};
@@ -140,13 +145,32 @@ const activationBit=c=>c.code==='BE_012'||c.code==='BE_EVENT_104'||c.code==='TOY
 // Empty slots hold distinct constructed prints. Retain the old golden offset
 // below 3000 and use the existing gift foil bit for these extended prints.
 const extendedFoil=2**39;
-const foilId=id=>id>3000&&id<5000?id+extendedFoil:id+5000;
+// Old saved assemblies only use body indices 0..607. Tag the unused high
+// quarter for modified copies of new prints. All fields fit in 53 bits and
+// survive JSON round trips, background workers and restoring an older game.
+const isCollectionCopy=id=>id<0&&(-id)%1024>=768;
+const extendedPrint=id=>id>=8192&&id%8192===0;
+function collectionCopy(base,fee,atk,hp,gift,flags,fromRival=false){
+ // New prints and stolen cards share a portable encoding. A provenance
+ // bit follows just this copy into a shuffled deck or a future draw.
+ const slot=extendedPrint(base)?base/8192:16384+printId(base)+(catalog[base]?.golden?5000:0);
+ const cost=fee>=256?32+Math.min(31,fee-256):fee>=128?32+Math.max(-16,fee-256):Math.min(15,fee);
+ const body=slot+(fromRival?32768:0)+65536*(cost+64*(Math.min(63,atk)+64*(Math.min(63,hp)+64*(gift+16*flags))));
+ return -(768+body%256+1024*Math.floor(body/256));
+}
+const copyFields=id=>((-id)%256)+256*Math.floor(-id/1024);
+const foilId=id=>extendedPrint(id)?id+8192*8192:id>3000&&id<5000?id+extendedFoil:id+5000;
 const printId=id=>catalog[id]?.baseId??id;
 // 8000..8191 are outside the original arena, including all golden tokens.
 // A compact index there stores tagged cards beyond the original gift table.
 const giftPrints=[],giftIndices=new Map();
 const originalId=value=>{
  const id=typeof value==='object'?value?.id:value,low=id%8192;
+ if(extendedPrint(id))return id;
+ if(isCollectionCopy(id)){
+   const slot=copyFields(id)%32768;
+   return slot<16384?slot*8192:slot>=21384?foilId(slot-21384):slot-16384;
+ }
  if(id<0)return assemblyBodies[(-id)%1024]?.id;
  if(low>=8000){
    const base=giftPrints[low-8000+192*(Math.floor(id/2**32)%8)];
@@ -169,18 +193,24 @@ const sirenNames=['抽两张牌','对敌方英雄造成6点伤害','获得+2/+2�
 const music=c=>sirenSchools.map((school,i)=>c.payload&(1<<i)?i:-1).filter(i=>i>=0);
 const facePayload=c=>c.payloadKind==='dial'||c.payloadKind==='music';
 function card(id){
- if(id<0)return unpackAssembly(+id);
- if(!(id>=8192)||catalog[id])return catalog[id];
+ const extended=isCollectionCopy(id);
+ if(id<0&&!extended)return unpackAssembly(+id);
+ if(!extended&&!(id>=8192)||catalog[id])return catalog[id];
  id=Number(id);
  if(!Number.isSafeInteger(id))return;
  if(variantCache.has(id))return variantCache.get(id);
  const base=catalog[originalId(id)];if(!base)return;
  let bits=Math.floor(id/8192);
- const fee=bits%512;bits=Math.floor(bits/512);
+ let fee=bits%512;bits=Math.floor(bits/512);
  let atk=bits%512;bits=Math.floor(bits/512);
  let hp=bits%512;bits=Math.floor(bits/512);
  let gift=0;
- if(id%8192>=8000){
+ if(extended){
+   let m=Math.floor(copyFields(id)/65536),f=m%64;
+   fee=f>=16?f+224:f;
+   m=Math.floor(m/64);atk=m%64;m=Math.floor(m/64);hp=m%64;
+   m=Math.floor(m/64);gift=m%16;bits=Math.floor(m/16);
+ }else if(id%8192>=8000){
    const slot=atk+512*hp;
    gift=Math.floor(slot/8192)%16;
    if(base.payloadKind){atk=slot%512;hp=Math.floor(slot/512)%2}
@@ -194,6 +224,7 @@ function card(id){
  const costSet=fee>=256,costDelta=costSet?0:fee>=128?fee-256:fee;
  const c={...base,id,modified:true,originalId:base.id,costDelta,costSet,
    cost:costSet?fee-256:Math.max(0,base.cost+costDelta)};
+ if(extended&&Math.floor(copyFields(id)/32768)%2)c.opponentCopy=true;
  if(base.payloadKind){
    c.payload=atk+hp*512;
    if(facePayload(base)){
@@ -275,6 +306,11 @@ function modifyCard(value,patch={}){
  const gift=(patch.payHpTurn??c.payHpTurn)?11:(patch.payHp??c.payHp)?12:(patch.darkGift??c.darkGift)||(fire?13+Math.min(2,fire):(patch.generated??c.generated)?13:0);
  const donor=patch.xDonor||c.xDonor;
  if(donor)return packAssembly(originalId(c),donor,fee,atk,hp,flags,c.xHalf);
+ const fromRival=patch.opponentCopy??c.opponentCopy;
+ if(extendedPrint(base.id)||fromRival||gift&&printId(base.id)>1185&&!giftIndices.has(printId(base.id))&&!base.payloadKind){
+   const print=patch.foil&&!base.golden?foilId(base.id):base.id;
+   return fromRival||fee||atk||hp||gift||flags?collectionCopy(print,fee,atk,hp,gift,flags,fromRival):print;
+ }
  const plain=printId(base.id);
  if(gift&&plain<=1185){
    const slot=Math.min(atk,63)+64*Math.min(hp,127)+8192*(gift+(base.golden?16:0));
@@ -455,7 +491,7 @@ const attackCount=u=>u.xFinalAttack?2:is(u,'WW_382')?4:u.windfury||u.weapon?.win
 const battlecry=c=>!!(c.mechanics?.includes('BATTLECRY')||c.text?.includes('战吼：'));
 const noEffects={};
 const passive=u=>u.silenced?noEffects:u.ship?shipEffects(u):effects[u.id]||noEffects;
-const hasRattle=u=>!!(passive(u).death||u.xSame||u.xNinth||u.xSerpent||u.dinos||u.chameleons?.length||u.saddle||u.magnets?.length||u.drawDeath||u.plants||u.vines||u.bThread||u.bPlesio||u.aSpirit||u.bSpread?.length||u.jarCount||u.aDormantCopies||u.aMask||u.hat||u.wisdom||u.aInheritance||u.aOuroboros);
+const hasRattle=u=>!!(passive(u).death||u.bookRattles?.length||u.xSame||u.xNinth||u.xSerpent||u.dinos||u.chameleons?.length||u.saddle||u.magnets?.length||u.drawDeath||u.plants||u.vines||u.bThread||u.bPlesio||u.aSpirit||u.bSpread?.length||u.jarCount||u.aDormantCopies||u.aMask||u.hat||u.wisdom||u.aInheritance||u.aOuroboros);
 const holds=(p,pred)=>p.hand.some(id=>pred(card(id)));
 const enemies=q=>[q,...crew(q)].filter(alive);
 const has=(p,code)=>p.board.some(u=>alive(u)&&is(u,code));
@@ -626,6 +662,9 @@ function afterSummon(s,u){
 function summon(s,p,c,dormantTurns=null,played=false,rebornFrom=null){
  if(typeof c==='number')c=card(c);
  if(!c||!c.hp||!openSlots(p))return null;
+ if(p.roaming&&!played&&([2979,2980,2981].includes(c.id)||/^NEW1_03[234]$/.test(c.code))){
+   c=pickOne(s,constructedPool(p.constructed?.mode||'狂野').filter(x=>x.hp&&x.cost===3+p.roaming&&hasType(x,'野兽')))||c;
+ }
  const u={uid:s.next++,side:p.side,id:originalId(c),atk:c.atk,hp:c.hp,maxHp:c.hp,ready:!!(c.haste||c.rush),fresh:true,attacks:0};
  if(c.xDonor){u.xDonor=c.xDonor;u.xHalf=c.xHalf;u.id=c.xNatural||packAssembly(originalId(c),c.xDonor)}
  if(c.spellGift)u.spellGift=true;
@@ -726,6 +765,7 @@ function damage(s,u,n,source=null){
    if(s.tarSplash)n*=2**s.tarSplash;
    if(u.hp===u.maxHp)for(const v of s.p[1-u.side].board)if(alive(v)&&is(v,'GDB_472'))n*=2;
  }
+ if(u.uid<2&&is(u.weapon,'AV_146'))n=Math.ceil(n/2);
  if(is(u,'YOP_035')||is(u,'VAC_527'))n=1;
  if(is(u,'TIME_060'))n*=2;
  if(u.hallucination)n*=2;
@@ -775,6 +815,7 @@ function heal(s,u,n,source=s.source){
  if(n>value&&is(u,'WW_381'))for(const v of crew(s.p[1-u.side]))damage(s,v,2,u);
  if(value>0){
    u.hp+=value;
+   if(healer?.quest?.code==='ULD_724')collectionHealQuest(s,healer,value);
    if(u.uid<2)u.hpChangeTurn=s.turn;
    if(u.enraged&&u.hp===u.maxHp){u.enraged=false;u.atk=Math.max(0,u.atk-3)}
    log(s,'heal',u.side,nameOf(u)+'恢复'+value+'点生命值',{value,target:u.uid,lifeAfter:u.hp,armorAfter:u.armor||0,maxLife:u.maxHp,...(source?.uid>=2?{effectUid:source.uid}:{})});
@@ -991,7 +1032,7 @@ function discover(s,p,options,extra={}){
    s.pending.push({deferred:'fromDeck',side:p.side,options:{...extra}});return;
  }
  const items=[...new Set(options.filter(Boolean).map(c=>typeof c==='number'?c:c.id))];
- if(extra.mode==='buff'&&extra.aBoth&&items.length&&(p.aChooseBoth>0||p.aFortress===s.turn||extra.forceBoth)){
+ if(extra.mode==='buff'&&extra.aBoth&&items.length&&(p.aChooseBoth>0||s.source?.followed?.some(x=>x.kind?.twoPaths)||p.aFortress===s.turn||card(p.powerOverride)?.code==='ULD_131p'||extra.forceBoth)){
    if(p.aFortress===s.turn)delete p.aFortress;else if(p.aChooseBoth>0)p.aChooseBoth--;
    for(let i=0;i<items.length;i++)choose(s,{side:p.side,ids:items,...extra},i);
    return;
@@ -2170,8 +2211,8 @@ hooks.start.push((s,p)=>{
  play('LOOT_516',(s,p,q,t)=>{
    if(!t)return;
    const c=card(t.id),base=originalId(t.id);
-   if(c.golden||t.id<0){give(s,p,c);return}
-   const copy=card(t.id%8192>=8000?t.id+extendedFoil:t.id-base+foilId(base));
+   if(c.golden||t.id<0&&!isCollectionCopy(t.id)){give(s,p,c);return}
+   const copy=card(isCollectionCopy(t.id)?modifyCard(c,{foil:true}):t.id%8192>=8000?t.id+extendedFoil:t.id-base+foilId(base));
    give(s,p,copy||c);
  },'ally');
  // The five breaks are separate minions. A fresh copy of a cracked shell
@@ -2204,7 +2245,7 @@ hooks.start.push((s,p)=>{
    if(ch.mode!=='clue')return false;
    if(c.id!==ch.yes){log(s,'clue',p.side,'推理错误，调查结束');return true}
    const a=[...ch.answers,c.id];
-   if(a.length===3)for(const id of a)give(s,p,id);
+   if(a.length===3)for(const id of a)give(s,p,opponentCopy(id));
    else clue(s,p,s.p[1-p.side],a);
    return true;
  });
@@ -2507,12 +2548,15 @@ if(!card(2200))token(2200,'白银之手新兵',1,1);
    }
  }
 }
+installCollectionPowers();
+installCollectionEffects();
+installStandardSpells();
 /*TOKEN_FACES*/
 // Complete the new catalogue after all registries have loaded. Resolve reprints
 // to their original implementation, keeping the supplied cost and printed identity.
 for(const c of library){
  const base=c.code.startsWith('CORE_')&&byCode(c.code.slice(5));
- if(!c.playable&&base?.playable){
+ if(!c.playable&&base?.playable&&base.name===c.name&&base.type===c.type){
    c.sourceId=base.id;reg(c.code,effects[base.id])
  }
  if(!c.playable)reg(c.code,{});
@@ -2526,7 +2570,7 @@ for(const c of library){
 }
 cards.splice(0,cards.length,...library.filter(c=>c.group==='选牌'));
 // Stable cosmetic variants are separate from both draft and discovery pools.
-for(const base of Object.values(catalog))if(base.playable&&base.id<5000){
+for(const base of Object.values(catalog))if(base.playable&&(base.id<5000||extendedPrint(base.id))){
  const id=foilId(base.id);
  catalog[id]={...base,id,baseId:base.id,golden:true};
  effects[id]=effects[base.id];
@@ -2944,6 +2988,7 @@ function replace(s,p,indices){
  if(kept.length){p.deck.push(...kept);shuffle(p.deck,s)}
 }
 function opening(p){
+ if(p.constructed)return rivalPlan.opening(p);
  return draftStrategy.mulligan(p.hand,p.job);
 }
 function start(s){
@@ -3019,7 +3064,8 @@ function skillBlocked(p){
  if(skill.passive)return '被动技能';
  if(skill.target==='space'&&!openSlots(p))return '随从已满';
  if(skill.target==='ally'&&!crew(p).some(u=>!u.elusive))return '没有合适的友方随从';
- if(skill.job==='萨满祭司'&&skill.target==='space'&&!remainingTotems(p).length)return '已有全部基础图腾';
+ if(skill.powerCode==='UNG_917t1'&&!crew(p).some(u=>!u.elusive&&belongs(u,'野兽')))return '没有可选的野兽';
+ if((!skill.hero&&skill.job==='萨满祭司'||skill.powerCode==='HERO_02bp')&&skill.target==='space'&&!remainingTotems(p).length)return '已有全部基础图腾';
  return '';
 }
 function destroyWeapon(s,p){
@@ -3200,9 +3246,9 @@ function actions(s){
    addAttacks(list,u,defenders);
  }
  if(!skillBlocked(p)){
-   const target=skillFor(p).target;
+   const {target,powerCode}=skillFor(p);
    if(target!=='any'&&target!=='ally')list.push({type:'skill',target:null});
-   else for(const u of target==='ally'?p.board:[q,...q.board,p,...p.board])if(validTarget(p,u,true))list.push({type:'skill',target:u.uid});
+   else for(const u of target==='ally'?p.board:[q,...q.board,p,...p.board])if(validTarget(p,u,true)&&(powerCode!=='UNG_917t1'||belongs(u,'野兽')))list.push({type:'skill',target:u.uid});
  }
  if(s.constructed&&p.zBlood&&p.zBloodUsed!==s.turn&&p.corpses>=3){
    for(const u of [...p.board,...q.board])if(validTarget(p,u,true))list.push({type:'blood',target:u.uid});
@@ -3223,7 +3269,7 @@ function strike(s,u,t,overflow=false){
  const counter=t.uid>=2?t.atk:0,life=t.hp;
  const counterSource=counter?sourceOf(t):null;
  const actor=u===p&&p.weapon?{uid:p.uid,side:p.side,...p.weapon}:u;
- const dealt=damage(s,t,u.atk,actor);
+ const dealt=damage(s,t,u.atk,u===p&&p.felSiphon===s.turn?{...actor,lifesteal:true}:actor);
  if(counter&&!u.attackImmune&&!u.weapon?.xShield&&!(!u.silenced&&card(u.id)?.alwaysImmuneAttacking))damage(s,u,counter,counterSource);
  if(overflow&&dealt>life)damage(s,q,dealt-life,u);
  if(u.uid>=2)passive(u).afterAttack?.(s,p,q,u,t);
@@ -3288,7 +3334,7 @@ function rewindResults(s){
 function rewindChoice(s,a,left){
  const preview=JSON.parse(JSON.stringify(s));
  run(preview,a,true);
- const seen=[],face=card(s.p[s.active].hand[a.index]);
+ const seen=[],actor=s.p[s.active],face=card(a.type==='skill'?actor.powerOverride:actor.hand[a.index]);
  if(['CORE_EDR_004','CORE_EDR_004_2026','TIME_EVENT_999'].includes(face.code)&&preview.choice)seen.push(...preview.choice.ids.map(id=>card(id).name));
  for(const e of preview.events){
    if(['gain','draw'].includes(e.type)&&e.id)seen.push(card(e.id).name);
@@ -3332,7 +3378,7 @@ function run(s,a,noRewind=false){
        if(ch.left>1){rewindChoice(s,ch.action,ch.left-1);s.choice.tried=true;return}
      }
      s.rewound=a.index===1||ch.tried;
-     const twin=has(p,'END_036'),face=card(p.hand[ch.action.index]);
+     const twin=ch.action.type==='play'&&has(p,'END_036'),face=card(p.hand[ch.action.index]);
      run(s,ch.action,true);
      if(twin&&s.phase==='battle'){
        const prior=s.source;s.source={side:p.side,uid:p.uid,id:face.id};
@@ -3441,12 +3487,12 @@ function run(s,a,noRewind=false){
    if(s.constructed&&((typeof constructedCounter==='function'&&constructedCounter(s,p,q,c))||traditionalCounter(s,p,q,c))){
      p.history.push(originalId(c));p.lastCard=originalId(c);settle(s);return;
    }
-   const counter=spell&&q.secrets?.find(n=>['EX1_287','CORE_EX1_287','AV_226'].includes(card(n).code));
+   const counter=spell&&q.secrets?.find(n=>['EX1_287','CORE_EX1_287','AV_226','AV_113t9'].includes(card(n).code));
    if(counter&&matchesCode(card(counter),'EX1_287')&&reveal(s,q,'EX1_287')){
      p.history.push(originalId(c));p.lastCard=originalId(c);settle(s);return;
    }
-   if(spell&&reveal(s,q,'AV_226')){
-     give(s,p,modifyCard(c,{cost:1}));p.history.push(originalId(c));p.lastCard=originalId(c);
+   if(counter&&reveal(s,q,card(counter).code)){
+     give(s,p,modifyCard(c,{cost:card(counter).code==='AV_113t9'?2:1}));p.history.push(originalId(c));p.lastCard=originalId(c);
      settle(s);return;
    }
    for(let i=0;i<p.hand.length;i++){
@@ -3593,6 +3639,7 @@ function run(s,a,noRewind=false){
  }else if(a.type==='launch'){
    p.mana-=launchCost(p);launch(s,p);
  }else if(a.type==='skill'){
+   if(!noRewind&&!s.sim&&card(p.powerOverride)?.code==='END_000p')return rewindChoice(s,a,1);
    useSkill(s,p,q,t);
  }else if(a.type==='blood'){
    // Sa'ana's second power does not use mana, exhaust the primary power,
@@ -4044,6 +4091,7 @@ const ai=(()=>{
    }
    const kill=finish(root,side)||(!root.choice&&guardFinish(root,side));
    if(kill)return kill;
+   if(root.constructed){const force=rivalPlan.priority(root,side,live);if(force)return force;}
    let beam=[{x:root,first:null,adjust:0}],count=0;
    const choose=!!s.choice,pass={type:'end'},candidates=[],visited=new Set();
    if(!choose)candidates.push({x:root,first:pass,v:value(root,side),adjust:0});
@@ -4064,6 +4112,7 @@ const ai=(()=>{
          const y=copy(x);
          run(y,a);
          let adjust=node.adjust-.008+progress(x,y,a,side);
+         if(root.constructed)adjust+=rivalPlan.adjust(x,y,a,side,depth);
          if(a.type==='play'&&card(x.p[side].hand[a.index])?.hp&&
             y.p[side].board.length>x.p[side].board.length)adjust+=.57;
          if(!depth&&choose){

@@ -68,7 +68,7 @@ def exercise(browser, url, width, height, side, bottom):
         assert ev('main.innerText').split() == TABS
         assert ev('document.querySelectorAll("button, a, [role=button]").length') == 5, ev("""[...document.querySelectorAll("button,a,[role=button]")].map(el=>el.parentElement.className)""")
         # Reduced motion uses a 1 ms transition. Let WebKit commit the next paint.
-        page.wait_for_function("getComputedStyle(main).backgroundImage.startsWith('url(')", timeout=1200)
+        page.wait_for_function("main.classList.contains('sunlit')&&main.querySelector('.homeWood')?.naturalWidth>0")
         assert ev('[innerWidth, innerHeight, document.documentElement.scrollWidth, '
                   'document.documentElement.scrollHeight]') == [width, height, width, height]
 
@@ -112,7 +112,7 @@ def exercise(browser, url, width, height, side, bottom):
             hit:document.elementFromPoint(x,y)?.closest('button') === b};
     })""")
     assert [b['label'] for b in controls] == TABS + ['设置']
-    assert [b['disabled'] for b in controls] == [True, False, False, True, False]
+    assert [b['disabled'] for b in controls] == [False, False, False, True, False]
     for b in controls:
         assert b['hit'] and b['left'] >= side and b['right'] <= width - side + .1, (width, b)
         assert 0 <= b['top'] < b['bottom'] <= height - bottom, (height, b)

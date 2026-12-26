@@ -17,7 +17,7 @@ INPUTS = (
     "tribes.jpg", "desk.jpg", "playroom.jpg", "draftroom.jpg",
 )
 LOGO = "OpenStone.png"
-FRAMES = ("Wild.png", "Standard.png", "Options.png", "DeckFrame.png", "GameMenu.png")
+FRAMES = ("Wild.png", "Standard.png", "Options.png", "DeckFrame.png", "GameMenu.png", "HomeGold.png")
 
 
 def check_assets(missing=()):

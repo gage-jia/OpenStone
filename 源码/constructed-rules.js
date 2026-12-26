@@ -1,6 +1,11 @@
 // Constructed class cards. Loaded inside the engine closure, also in the
 // opponent worker. Only numbers, strings and plain records enter game state.
 let setupConstructedClasses,constructedCounter;
+// Keep provenance on the physical copy through draws, discounts, shuffles
+// and saves. An identical card in the original deck must keep its own cost.
+function opponentCopy(c,patch){
+ return modifyCard(c,{...patch,opponentCopy:true});
+}
 // Keep choices encoded on the individual card, not in a global lookup table.
 // Reading a replay or the opponent worker therefore shows the same result.
 function classPayloadText(c){
@@ -78,7 +83,7 @@ function classPayloadText(c){
  const fromDeck=(s,p,list,patch)=>discover(s,p,list,{z:'takeDeck',patch});
  handlers.takeDeck=(s,p,q,ch,c)=>getDeck(s,p,c,ch.patch);
  const copyOpp=(s,p,opts)=>discover(s,p,opts,{z:'stealCopy'});
- handlers.stealCopy=(s,p,q,ch,c)=>{if(give(s,p,c))hold(s,p,p.hand.length-1,{zOpp:true})};
+ handlers.stealCopy=(s,p,q,ch,c)=>give(s,p,opponentCopy(c));
  const handChoice=(s,p,action,offset=0)=>{
    if(!p.hand.length)return;
    const next=p.hand.length-offset>4, list=p.hand.slice(offset,next?offset+3:offset+4);
@@ -174,7 +179,7 @@ function classPayloadText(c){
  const splitMap={CATA_820:['CATA_820t','CATA_820t2'],CATA_489:['CATA_489t','CATA_489t2'],CATA_479:['CATA_479t','CATA_479t2']};
  function splitCard(s,p,k,i){
    const parts=splitMap[k];if(!parts||p.hand.length>=10||!parts.every(I)||marked(p,i,'zJoined'))return;
-   const c=card(p.hand[i]),left=modifyCard(I(parts[0]),{setCost:c.cost,payload:c.payload}),right=modifyCard(I(parts[1]),{setCost:c.cost,payload:c.payload});
+   const c=card(p.hand[i]),left=modifyCard(I(parts[0]),{setCost:c.cost,payload:c.payload,opponentCopy:c.opponentCopy}),right=modifyCard(I(parts[1]),{setCost:c.cost,payload:c.payload,opponentCopy:c.opponentCopy});
    const pair=forever(p,'zPairs');takeFromHand(p,i);
    p.hand.unshift(left);p.hand.push(right);
    for(const f of p.follow||[])f.slot++;
@@ -185,8 +190,8 @@ function classPayloadText(c){
    for(let i=0;i+1<p.hand.length;i++){
      const a=marked(p,i,'zPair'),b=marked(p,i+1,'zPair');
      if(!a||a.zPair!==b?.zPair)continue;
-     const {cost:n,payload}=card(p.hand[i]);takeFromHand(p,i+1);takeFromHand(p,i);
-     p.hand.splice(i,0,modifyCard(I(a.zRoot),{setCost:n,payload}));for(const f of p.follow||[])if(f.slot>=i)f.slot++;
+     const {cost:n,payload,opponentCopy}=card(p.hand[i]);takeFromHand(p,i+1);takeFromHand(p,i);
+     p.hand.splice(i,0,modifyCard(I(a.zRoot),{setCost:n,payload,opponentCopy}));for(const f of p.follow||[])if(f.slot>=i)f.slot++;
      if(p.tide)p.tide.splice(i,0,null);
      hold(s,p,i,{zJoined:true});
      i=Math.max(-1,i-2)
@@ -195,6 +200,7 @@ function classPayloadText(c){
  setupConstructedClasses=s=>{
    for(const p of s.p){
      const starting=(p.constructed?.main||p.startingCards).map(card);
+     prepareCollectionPowers(p);
      if(initial(p,'JAIL_800')){
        if(starting.every(c=>!c.hp||c.code==='JAIL_800'))setPower(p,'JAIL_800hp1');
        else if(!starting.some(spell))setPower(p,'JAIL_800hp2')
@@ -202,7 +208,6 @@ function classPayloadText(c){
      if(initial(p,'SW_448')&&starting.filter(spell).every(shadow))setPower(p,'EX1_625t');
      if(initial(p,'JAIL_860')&&starting.every(c=>c.cost<=3))p.zChef=true;
      if(initial(p,'JAIL_509'))p.zOver=[];
-     if(initial(p,'JAIL_430'))for(let i=0;i<p.hand.length;i++)if(!initial(p,code(p.hand[i]))&&!nCoin(p.hand[i]))hold(s,p,i,{zOpp:true});
      for(const k of Object.keys(splitMap))for(let i=p.hand.findIndex(j=>same(j,k));i>=0&&p.hand.length<10;i=p.hand.findIndex(j=>same(j,k))){
        if(!splitMap[k].every(I))break;splitCard(s,p,k,i)
      }
@@ -387,7 +392,7 @@ function classPayloadText(c){
  play('DS1_233',(s,p,q)=>hit(s,p,q,5));
  play('LEG_CS3_028',(s,p)=>fromDeck(s,p,p.deck.filter(i=>spell(card(i)))));
  battle('SW_444',(s,p,q)=>{if(p.hits||q.hits)drawWhere(s,p,c=>spell(c)&&shadow(c))});
- battle('REV_246',(s,p)=>hand(s,p,(c,i)=>marked(p,i,'zOpp'),{cost:-2}));
+ battle('REV_246',(s,p)=>{p.zVisitorDiscount=(p.zVisitorDiscount||0)+2});
  battle('VAC_957',(s,p,q,u,t)=>{if(t)aim(s,p,both(p,q).filter(v=>v!==t),'swapStats','选择另一个随从',{actor:t.uid})},'unit');
  handlers.swapStats=(s,p,q,ch,c,t)=>{const u=entity(s,ch.actor);if(alive(u)&&alive(t)){const a=u.atk,h=u.hp;stats(u,t.atk,t.hp);stats(t,a,h)}};
  play('REV_253',(s,p,q)=>{copyOpp(s,p,q.hand);copyOpp(s,p,q.deck)});
@@ -467,7 +472,7 @@ function classPayloadText(c){
  battle('JAIL_457',(s,p,q,u)=>crew(p).filter(v=>v!==u).forEach(v=>buff(s,v,1,1)));
  battle('CATA_153',(s,p,q,u)=>each(2,()=>give(s,p,modifyCard(at(s,u.atk),{setCost:1}))));
  play('CATA_568',(s,p)=>draw(s,p,2));
- play('NX2_009',(s,p,q,t)=>{if(t){freeze(s,t);give(s,p,t.id)}},'unit');
+ play('NX2_009',(s,p,q,t)=>{if(t){freeze(s,t);give(s,p,t.side===p.side?t.id:opponentCopy(t.id))}},'unit');
  for(const [k,list] of Object.entries({GIFT_06:'CORE_EX1_259 CORE_EX1_246',GIFT_07:'CORE_CS2_108 CORE_EX1_606 EX1_407',GIFT_11:'CORE_EX1_302 CORE_EX1_309 CORE_EX1_312'})){
    play(k,(s,p)=>discover(s,p,[...ids(list),...(k==='GIFT_06'?[2610]:[])].map(id=>modifyCard(id,{temporary:true}))))
  }
@@ -731,7 +736,6 @@ function classPayloadText(c){
    if(!s.constructed)return;
    if(p.zDrawDiscount)modifyHand(s,p,i,{cost:-p.zDrawDiscount});
    if(p.quest?.code==='SW_039'){hold(s,p,i,{zDrew:s.turn});progress(s,p,'SW_039')}
-   if(initial(p,'JAIL_430')&&!initial(p,c.code))hold(s,p,i,{zOpp:true})
  });
  hooks.gain.push((s,p,q,c,i)=>{
    if(!s.constructed)return;
@@ -785,6 +789,9 @@ function classPayloadText(c){
    }
  });
  hooks.cost.push((s,p,c,n,i)=>{
+   // Old saves used zOpp for cards already in hand. Use the permanent
+   // modifier only once, including for copies acquired after this battlecry.
+   if(p.zVisitorDiscount&&(c.opponentCopy||marked(p,i,'zOpp')))n-=p.zVisitorDiscount;
    if(!s.constructed)return n;
    const q=s.p[1-p.side];
    for(const a of p.zTaxes||[])if(a.at===p.turns&&((a.kind==='minion'&&c.hp)||(a.kind==='spell'&&spell(c))))n+=a.n;
@@ -836,7 +843,7 @@ function classPayloadText(c){
      if(hasMark('zMoon')===s.turn)drawWhere(s,p,x=>sameCard(x,c));
      if(hasMark('zGhost')>=p.turns)many(s,p,'CAP_802t');
      if(hasMark('zVeil')===s.turn&&u)u.stealth=u.temporaryStealth=true;
-     if(hasMark('zOpp')){
+     if(c.opponentCopy||hasMark('zOpp')){
        for(const j of slots(p,c=>c.code==='JAIL_432'||c.code==='JAIL_433'))if(!marked(p,j,'zCopied'))hold(s,p,j,{zCopied:true});
        if(has(p,'REV_011')){
          const v=crew(q).find(v=>sameCard(v.id,c)),j=q.hand.findIndex(id=>sameCard(id,c)),d=q.deck.findIndex(id=>sameCard(id,c));

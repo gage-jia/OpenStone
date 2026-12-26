@@ -35,11 +35,12 @@ with sync_playwright() as pw,pw.webkit.launch() as b:
     fx.tap()
     assert fx.get_attribute('aria-checked')==str(enabled).lower()
     assert ev("settingsPanel===$('.panel-settings')")
-   p.locator('[data-a=memory]').tap()
-   for enabled in (True,False):
-    p.locator('[data-a="toggle:learn"]').tap()
-    assert ev("data.opt.learn")==enabled
-    assert ev("$('.memorySummary').textContent===ArenaMemory.summary(data)")
+   assert p.locator('[data-a=memory],[data-a=book],[data-a=quit],[data-a="toggle:learn"]').count()==0
+   p.locator('[data-a=history]').tap()
+   for mode in ['标准','狂野','竞技场','传统对战']:
+    tab=p.locator('[data-a="record:'+mode+'"]')
+    tab.tap()
+    assert tab.get_attribute('aria-pressed')=='true'
    p.locator('[data-a=close]').first.tap()
    verify()
    p.locator('[data-a=close]').tap()
@@ -51,7 +52,12 @@ with sync_playwright() as pw,pw.webkit.launch() as b:
      page('match');click('pause');
     }""")
    verify(paused=True)
-   assert ev("Array.from(document.querySelectorAll('.ctGameMenu button'),b=>b.getAttribute('aria-label'))")==['认输','保存并退出']
+   assert ev("Array.from(document.querySelectorAll('.ctGameMenu button'),b=>b.getAttribute('aria-label'))")==['认输','选项']
+   before=ev("JSON.stringify(run.s)")
+   p.locator('.ctGameOptions').tap()
+   verify()
+   p.locator('[data-a=close]').tap()
+   assert before==ev("JSON.stringify(run.s)")
    p.wait_for_timeout(560)
    assert ev("()=>panels.at(-1).a==='pause'&&!busy&&run.logs.length===0")
    ev("click('fast');save()")
