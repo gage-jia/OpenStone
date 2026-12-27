@@ -22,7 +22,7 @@ def test(ctx,root,pack):
     field.set_input_files(str(pack))
     for _ in range(240):
         if page.locator('main.home.sunlit').count():break
-        if errors or (page.locator('#packPick').count() and page.locator('#packPick').is_enabled()):break
+        if errors or page.locator('#packPick:enabled').count():break
         page.wait_for_timeout(500)
     if not page.locator('main.home.sunlit').count():
         raise AssertionError((errors,page.locator('body').inner_text()[:350]))
