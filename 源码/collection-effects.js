@@ -193,6 +193,10 @@ function installCollectionEffects(){
      const what=m[1];
      if(/复制|本局|对手|该|来自|你的|未使用|不同|过去|死[亡去]|以外|随机|或/.test(what))return;
      const filter=qualifier(what);
+     // "Another class" must bypass the own-class Discover filter, while
+     // keeping neutral and dual-class cards playable by this hero out.
+     if(/另一职业|其他职业/.test(what))return fixed((s,p)=>discover(s,p,generatedCards(p,v=>
+       !v.jobs.includes(p.job)&&!v.jobs.includes('中立')&&filter(v))));
      return fixed((s,p)=>discover(s,p,pool(p,v=>v.collectible&&filter(v))));
    }
    if((m=text.match(/^(?:从你的牌库中发现|发现你牌库中的?)(?:一张|一个)([^，。；]+?)(?:牌)?$/))){
@@ -207,7 +211,8 @@ function installCollectionEffects(){
      if(!/随从|法术|武器|职业|奥秘|传说|地标|战吼|亡语/.test(desc)&&!tribes.some(t=>desc.includes(t))&&!heroClasses.includes(desc))return;
      const filter=qualifier(desc);
      return fixed((s,p)=>{
-       const list=allPool(p,v=>filter(v)&&(!desc.includes('另一职业')||!v.jobs.includes(p.job)&&!v.jobs.includes('中立')));
+       const list=generatedCards(p,v=>filter(v)&&(!/另一职业|其他职业/.test(desc)||!v.jobs.includes(p.job)&&!v.jobs.includes('中立'))&&
+         (!desc.includes('你职业')||v.jobs.includes(p.job)));
        repeat(n,()=>give(s,p,pickOne(s,list)));
      });
    }

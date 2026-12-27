@@ -1,5 +1,5 @@
-// Search off the UI thread using the exact same offline engine, catalog and
-// weights as the match. Only perform() may apply the returned suggestion.
+// Both planners use the same offline rules and model. Only perform() may
+// commit a suggested move after confirming the board is still current.
 const RivalPlanner=(()=>{
  let worker=null,blocked=false,seq=0,task=null,url=null;
  function disconnect(){
@@ -30,7 +30,15 @@ const RivalPlanner=(()=>{
      }
    }catch{fail()}
  }
+ // Native WebKit can reclaim the entire board under memory pressure.
+ // Reuse the loaded rules there and yield between short batches. Desktop
+ // workers remain isolated and retain their original timeout.
+ const shared=!!window.webkit?.messageHandlers?.arenaTouch&&typeof E.aiAsync==='function';
  function suggest(state,profile){
+   if(shared){
+     const id=++seq;
+     return E.aiAsync(state,profile,()=>id!==seq||document.hidden)
+   }
    // A changed position or a newly resumed turn supersedes any pending job.
    if(task){disconnect();settle(null)}
    connect();
@@ -40,9 +48,9 @@ const RivalPlanner=(()=>{
      try{worker.postMessage({seq,state,profile})}catch{fail()}
    })
  }
- function stop(){disconnect();settle(null)}
+ function stop(){seq++;disconnect();settle(null)}
  window.addEventListener('pagehide',stop);
- window.addEventListener('openstonepressure',stop);
+ window.addEventListener('openstonepressure',()=>{if(!shared)stop()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  return {suggest,stop}
 })();

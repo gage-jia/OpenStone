@@ -91,3 +91,10 @@ playwright-report/
 
 # Personal offline game packs
 *.ospack
+
+# Local input archives, generated art browsers and signed phone builds
+/本机资料/
+/卡牌原画.html
+/iPhone/
+*.app/
+/动画预览.html

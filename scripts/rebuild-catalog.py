@@ -8,6 +8,7 @@ Rebuilding preserves all classic ids in the existing arena and compatibility tab
 import argparse, collections, csv, json, os, re, shutil, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from local_sources import source_dir
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT/'源码'
@@ -34,6 +35,14 @@ def union(*parts):
     return list(dict.fromkeys(item for part in parts for item in part))
 def references(s):
     return re.findall('〔([A-Za-z0-9_]+)〕',s)
+def sync_location(card,record,row):
+    # In the supplied JSON, LOCATION uses health for its printed charges.
+    # Refresh existing arena entries too, including old durability=1 imports.
+    if record['type']!='LOCATION':return
+    charges=int(record.get('health') or row.get('生命或耐久') or record.get('durability')
+                or card.get('health') or card.get('durability') or 0)
+    if charges<=0:raise ValueError('Missing location durability: '+record['id'])
+    card['health']=card['durability']=charges
 def new_card(row,record,labels,number):
     i=record['id']
     kind='POWER' if record['type']=='HERO_POWER' else record['type']
@@ -49,9 +58,10 @@ def new_card(row,record,labels,number):
     for field in ('races','race','spellSchool','armor','overload','hideCost','elite','referencedTags'):
         if field in record:c[field]=record[field]
     if generated:c['generatedOnly']=True
-    if kind in ('LOCATION','WEAPON'):
+    sync_location(c,record,row)
+    if kind=='WEAPON':
         c['durability']=record.get('durability') or record.get('health') or 0
-    if kind=='WEAPON':c['health']=0
+        c['health']=0
     if i=='JAIL_EVENT_100t':c['placeholderFor']='JAIL_EVENT_100'
     if text.startswith('已锻造'):c['forged']=True
     tags=set(record.get('mechanics',[]))
@@ -79,7 +89,7 @@ def integrate(args):
     labels={}; total=collections.Counter(); count0=len(catalog)
     direct=set(); mode_ids={}; explicit={}
     for mode in MODES:
-        root=args.desktop/('炉石'+mode)
+        root=source_dir('炉石'+mode,args.desktop)
         index=rows(root/'卡牌总表.csv')
         mode_ids[mode]={r['卡牌编号'] for r in index}
         assert len(index)==len(mode_ids[mode])
@@ -121,6 +131,7 @@ def integrate(args):
             if nextid>4186:raise ValueError('Constructed card id capacity exceeded.')
             catalog[i]=new_card(row,record,mark,num)
         c=catalog[i]
+        sync_location(c,record,current[0][1])
         c['formats']=[t[0] for t in current]
         c['constructedPool']=[m for m,r,t in current if r['收录类别']!='衍生与关联' and record.get('collectible')]
         if c.get('constructedOnly') and i in direct:c['group']='传统对战'
@@ -193,7 +204,7 @@ def assets(args, catalog,sources):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--arena',type=Path,required=True,help='Original personal-edition source directory')
-    p.add_argument('--desktop',type=Path,default=Path.home()/'Desktop')
+    p.add_argument('--desktop',type=Path,help='Parent of local sets, defaults to 本机资料 or Desktop')
     p.add_argument('--cards',type=Path,required=True,help='Local zhCN cards.json, same patch as card sets')
     p.add_argument('--ffmpeg',default='ffmpeg')
     p.add_argument('--data-only',action='store_true')

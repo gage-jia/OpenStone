@@ -1,3 +1,10 @@
+// WebKit already compiled these scripts. Release their DOM text, including
+// the serialized card library, once the native single-engine path is ready.
+if(window.webkit?.messageHandlers?.arenaTouch&&E.aiAsync){
+  for(const node of Array.from(document.scripts)){
+    if(!node.src&&node!==document.currentScript&&node.parentElement===document.body)node.remove()
+  }
+}
 // All mode modules must be ready before restoring an offline match.
 function recoverMatch(){
   if(!touchBridge||location.hash)return false;

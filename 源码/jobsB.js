@@ -336,7 +336,7 @@
  play('TIME_039',(s,p,q)=>discover(s,p,q.hand,{z:'stealCopy'}));
  play('TOY_510',(s,p)=>{const c=drawWhere(s,p,c=>c.hp);if(hasType(c,'海盗'))give(s,p,coin)});
  play('TTN_922',(s,p)=>{if(p.hand.length){const n=Math.min(2,p.hand.length);repeat(n,()=>p.deck.push(takeFromHand(p,0)));shuffleDeck(s,p,n,'hand',1)}draw(s,p,3)});
- play('VAC_335',(s,p)=>{const a=cards.filter(c=>foreign(p,c)&&c.type==='spell'&&c.cost===1);repeat(2,()=>give(s,p,pickOne(s,a)))});
+ play('VAC_335',(s,p)=>{const a=generatedCards(p,c=>foreign(p,c)&&c.type==='spell'&&c.cost===1);repeat(2,()=>give(s,p,pickOne(s,a)))});
  play('CS3_005',(s,p,q,t,c)=>{if(q.lastCard)repeat(bCombos(p,c),()=>give(s,p,opponentCopy(q.lastCard)))});
  play('EDR_523',(s,p,q,t)=>{bounce(s,p,t);summon(s,p,spider)},'ally');
  play('EX1_129',knives);
@@ -346,8 +346,8 @@
  hooks.afterSummon.push((s,p,q,u)=>{if(belongs(u,'海盗'))for(const v of crew(p))if(is(v,'TOY_505'))draw(s,p)});
  play('UNG_060',(s,p)=>copyDraw(s,p,p,1));
  play('VAC_460',(s,p,q,t,c)=>{damage(s,t,sd(p,2));if(c)give(s,p,coin)},'any');
- play('WW_416',(s,p)=>{for(const r of ['EPIC','RARE','COMMON'])give(s,p,pickOne(s,cards.filter(c=>foreign(p,c)&&c.rawRarity===r)))});
- play('AT_033',(s,p,q)=>{const arr=cards.filter(c=>c.jobs.includes(q.job));repeat(3,()=>give(s,p,pickOne(s,arr)))});
+ play('WW_416',(s,p)=>{for(const r of ['EPIC','RARE','COMMON'])give(s,p,pickOne(s,generatedCards(p,c=>foreign(p,c)&&c.rawRarity===r)))});
+ play('AT_033',(s,p,q)=>{const arr=generatedCards(p,c=>c.jobs.includes(q.job));repeat(3,()=>give(s,p,pickOne(s,arr)))});
  death('DMF_514',(s,p)=>shuffleIn(s,p,raffle.id,3));
  play('EDR_521',(s,p,q)=>{
    const prices=q.hand.map((id,i)=>cost(s,q,i)),m=Math.min(...prices);
@@ -419,7 +419,7 @@
    repeat(times,()=>strike(s,u,pickOne(s,enemies(q))));
  });
  play('TLC_514',(s,p)=>discover(s,p,pool(p,c=>c.hp&&c.rarity===3),{mode:'bVendor'}));
- play('TOY_514',(s,p)=>discover(s,p,cards.filter(c=>c.type==='spell'&&foreign(p,c)),{mode:'bTea'}));
+ play('TOY_514',(s,p)=>discover(s,p,generatedCards(p,c=>c.type==='spell'&&foreign(p,c)),{mode:'bTea'}));
  hooks.choose.push((s,p,ch,c)=>{
    switch(ch.mode){
      case 'bReborn':{const v=summon(s,p,c);if(v)v.reborn=true;break}
@@ -479,7 +479,7 @@
  });
  play('DEEP_022',(s,p)=>{
    for(const tribe of ['海盗','元素']){
-     const c=pickOne(s,cards.filter(x=>x.hp&&foreign(p,x)&&hasType(x,tribe)));
+     const c=pickOne(s,generatedCards(p,x=>x.hp&&foreign(p,x)&&hasType(x,tribe)));
      if(c)give(s,p,foilId(c.id));
    }
  });
@@ -701,7 +701,7 @@
    }
  });
  const bPack=(s,p,filter)=>{
-   const set=cards.filter(c=>!c.generatedOnly&&filter(c));
+   const set=generatedCards(p,c=>!c.generatedOnly&&filter(c));
    if(set.length)repeat(5,()=>give(s,p,modifyCard(pickOne(s,set),{temporary:true})));
  };
  play('MIS_705',(s,p)=>bPack(s,p,c=>c.guard&&c.hp));
@@ -845,7 +845,7 @@
    return false;
  });
  play('TLC_516',(s,p,q,t,combo)=>{
-   const c=pickOne(s,cards.filter(v=>v.type==='weapon'&&foreign(p,v)&&!v.generatedOnly));
+   const c=pickOne(s,generatedCards(p,v=>v.type==='weapon'&&foreign(p,v)&&!v.generatedOnly));
    if(c)give(s,p,combo?modifyCard(c,{atk:2*bCombos(p,combo)}):c);
  });
  const bRaptor=token(2514,'喷毒龙',1,1,['野兽'],{stealth:true,poison:true});
@@ -863,14 +863,14 @@
      if(v!==u&&is(v,'TOY_515'))give(s,p,modifyCard(c.xNatural||originalId(c),{setCost:0}));
    }
    if(sameCard(c,2016))for(const v of crew(p))if(is(v,'WW_415')){
-     const gift=pickOne(s,cards.filter(x=>x.hp&&x.rarity===3&&foreign(p,x)&&!x.generatedOnly));
+     const gift=pickOne(s,generatedCards(p,x=>x.hp&&x.rarity===3&&foreign(p,x)&&!x.generatedOnly));
      if(gift)give(s,p,modifyCard(gift,{setCost:1}));
    }
  });
  play('WORK_004',(s,p)=>{
    const added=[];
    for(const job of jobs)if(job!==p.job){
-     const c=pickOne(s,cards.filter(x=>x.jobs.includes(job)&&!x.jobs.includes(p.job)&&!x.generatedOnly));
+     const c=pickOne(s,generatedCards(p,x=>x.jobs.includes(job)&&!x.jobs.includes(p.job)&&!x.generatedOnly));
      if(c)added.push(modifyCard(c,{setCost:1}));
    }
    p.deck.push(...added);shuffleDeck(s,p,added.length,'hidden',1);drawWhere(s,p,c=>added.includes(c.id));
@@ -964,7 +964,7 @@
    destroy(s,t);destroy(s,x);
  },'unit');
  play('GDB_474',(s,p)=>{const ship=building(p),slots=bDrawSlots(s,p,2);if(ship)for(const i of slots)modifyHand(s,p,i,{cost:-2})});
- const bForeignParts=p=>cards.filter(c=>c.piece&&foreign(p,c));
+ const bForeignParts=p=>generatedCards(p,c=>c.piece&&foreign(p,c));
  play('GDB_876',(s,p)=>give(s,p,pickOne(s,bForeignParts(p))));
  play('GDB_102',(s,p)=>discover(s,p,bForeignParts(p).map(c=>modifyCard(c,{cost:-1}))));
  reg('GDB_465',{cost:(s,p)=>building(p)?1:3,target:(s,p,q)=>[p,q,...all(p,q)].filter(v=>v.hp===v.maxHp),
@@ -976,19 +976,21 @@
    if(u.bDragon)summon(s,p,u.bDragon);
  }});
  play('EDR_454',(s,p,q,t)=>{const x=summon(s,p,bDragonEgg);if(x)x.bDragon=t.id},
-   (s,p)=>openSlots(p)?crew(p).filter(v=>belongs(v,'龙')):[]);
+   (s,p,q,u)=>roomForLocationEffect(p,u)?crew(p).filter(v=>belongs(v,'龙')):[]);
  play('DEEP_019',(s,p,q,t)=>{
    const v=summon(s,p,t.id,1);if(!v)return;
    const {uid,side}=v;
    Object.assign(v,t,{uid,side,fresh:true,ready:false,attacks:0,dormant:true,wakeTurns:1});
- },(s,p,q)=>openSlots(p)?all(p,q).filter(v=>v.hp<v.maxHp):[]);
+ },(s,p,q,u)=>roomForLocationEffect(p,u)?all(p,q).filter(v=>v.hp<v.maxHp):[]);
  const bGnome=(s,p,q,t,c,u)=>{
    buff(s,t,2,1);
-   if(u.hp<2)t.bSpread=[...(t.bSpread||[]),{gnome:true}];
-   if(!u.hp)bubble(s,t);
-   else u.id=u.hp===2?2527:2528;
+   // Removing a charge with another card does not advance this effect.
+   const form=card(u.id),stage=form.faceCode||form.code;
+   if(stage!=='TIME_044')t.bSpread=[...(t.bSpread||[]),{gnome:true}];
+   if(stage==='TIME_044t2')bubble(s,t);
+   else if(u.hp)u.id=stage==='TIME_044'?2527:2528;
  };
- play('TIME_044',bGnome,'unit');
+ for(const k of ['TIME_044','TIME_044t1','TIME_044t2'])play(k,bGnome,'unit');
  token(2527,'现在的诺莫瑞根',0,0,[],{type:'location',durability:3,text:'使一个随从获得+2/+1和“亡语：对敌方英雄造成2点伤害。”推进到未来！'},2,{target:'unit',play:bGnome});
  token(2528,'未来的诺莫瑞根',0,0,[],{type:'location',durability:3,text:'使一个随从获得+2/+1，圣盾和“亡语：对敌方英雄造成2点伤害。”'},2,{target:'unit',play:bGnome});
  const bCastle=token(2529,'圣沙泽尔',0,0,[],{type:'location',durability:8,text:'使一个友方随从获得等同于本随从攻击力的攻击力和突袭，变回随从。'},5,
@@ -999,6 +1001,7 @@
        u.atk=u.bSandAtk??3;u.rush=true;u.fresh=true;u.ready=true;u.attacks=0;
      }
    }});
+ reg('VAC_923t',effects[bCastle.id]);
  reg('VAC_923',{afterAttack:(s,p,q,u)=>{
    if(!alive(u))return;
    u.location=true;u.id=bCastle.id;u.bSandAtk=u.atk;u.atk=0;u.ready=false;u.cooldown=0;
@@ -1104,7 +1107,7 @@
  play('FIR_901',(s,p)=>{if(bDark(p))many(s,p,bDarkDragon,2)});
  play('EDR_456',(s,p)=>{if(holds(p,c=>c.hp&&hasType(c,'龙')))darkDiscover(s,p,pool(p,c=>c.hp&&hasType(c,'龙')))});
  play('FIR_939',(s,p,q,t)=>{
-   damage(s,t,sd(p,2));darkDiscover(s,p,cards.filter(c=>c.hp&&!c.generatedOnly&&c.jobs.includes('战士')));
+   damage(s,t,sd(p,2));darkDiscover(s,p,generatedCards(p,c=>c.hp&&!c.generatedOnly&&c.jobs.includes('战士')));
  },'any');
  play('FIR_956',(s,p)=>{if(bDark(p)){armor(s,p,6);tempAttack(s,p,3)}});
  play('EDR_882',(s,p)=>darkDiscover(s,p,pool(p,c=>demon(c)&&c.cost>=5),{mode:'bDarkDemon'}));

@@ -1,5 +1,16 @@
 // Use the same season registry and rule modules in the browser, worker and offline tests.
 const fs=require('node:fs'),read=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
+// Repeated field names used to outweigh the card text. Store each key
+// sequence once and preserve input order, empty arrays and optional fields.
+function packCatalogue(current){
+ const keys=[],rows=[],index=new Map();
+ for(const [code,card] of Object.entries(current)){
+   const fields=Object.keys(card),key=JSON.stringify(fields);
+   if(!index.has(key)){index.set(key,keys.length);keys.push(fields)}
+   rows.push([code,index.get(key),...Object.values(card)])
+ }
+ return {keys,rows}
+}
 function source(){
  const current=JSON.parse(read('catalog.json')),old=JSON.parse(read('compat.json'));
  let n=1760;
@@ -29,7 +40,7 @@ function source(){
  const rules=['jobsA.js','jobsB.js','quests.js','exp-units.js','exp-casts.js','exp-features.js','exp-assembly.js','exp-highlight.js','constructed-rules.js','constructed-more.js','traditional-engine.js','rival-plan.js','collection-effects.js','collection-powers.js','standard-spells.js','adventure-fight.js','adventure-items.js','deck-specials.js'].map(read).join('\n');
  // Parse card data without compiling thousands of object literals in both
  // WebKit and the offline opponent worker. Preserve numeric IDs and order.
- const catalog='JSON.parse('+JSON.stringify(JSON.stringify(current))+')';
+ const catalog='JSON.parse('+JSON.stringify(JSON.stringify(packCatalogue(current)))+')';
  return require('./model/embed.cjs')+'\n'+read('engine.js').replace('/*CATALOG*/',()=>catalog).replace('/*DRAFTDATA*/',()=>read('draftdata.json')).replace('/*JOBS*/',()=>rules).replace('/*TOKEN_FACES*/',()=>read('exp-token-faces.js'))
 }
 module.exports=source;

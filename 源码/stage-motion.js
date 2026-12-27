@@ -14,7 +14,7 @@ const CardStage=(()=>{
    if(typeof id==='string')return id;
    if(id==null)return;
    const c=typeof id==='object'?id:C(id);
-   return c?.code||(c?.originalId!=null?C(c.originalId)?.code:undefined);
+   return c?.code||c?.faceCode||(c?.originalId!=null?C(c.originalId)?.code:undefined);
  }
  // Printed rarity, including generated / modified cards. Gold foil is not a tier.
  function unitTier(id){
@@ -31,6 +31,9 @@ const CardStage=(()=>{
  function get(k,id,channel='main'){
    const code=codeOf(id);
    if(!code||k.preview)return;
+   return StageScore.profile(code,channel,original(k,code,channel))
+ }
+ function original(k,code,channel){
    const mode=k.s?.constructed||'竞技场';
    // A token from another pool can share the exact same ID. Never guess by name.
    const spec=StageFields.get(code);
@@ -61,6 +64,7 @@ const CardStage=(()=>{
  // in the middle of the viewport. Neither placement nor DPI can crop the latter.
  function paint(g,p,code,ms,hit,unit,side,detail=1,power=1,secondary=false,spread=1,batch,view){
    if(ms<=0||ms>=p.d)return;
+   if(p.score)return StageScore.paint(g,p,ms,hit,unit,side,detail,power,batch,view);
    const kind=StagePanorama.role(code,p,unit,secondary,batch);
    // Keep bespoke tracks. Procedural legends use a per-print silhouette
    // and choreography instead of a damage field selected by palette.
@@ -158,7 +162,8 @@ const CardStage=(()=>{
    // Summons and triggers have their own local stamps. A skill summoning
    // a legendary does not play its battlecry or darken the whole board.
    const quiet=StageIntent.quiet(card)||hero||skill||tier!=null&&secondary&&(!unit||batch?.local);
-   if(!opening&&openingOnly(id))return true;
+   if(!opening&&openingOnly(id)&&!secondary)return true;
+   if(p.score)return StageScore.stage(k,code,point,p,{unit,side,delay,scale,power,hit,secondary,batch,opening,quiet,tier});
    if(tier!=null&&!opening){
      if(tier<3&&!quiet&&!batch?.local)return glint(k,p,point,tier,delay,hit,power,scale);
    }
@@ -219,7 +224,9 @@ const CardStage=(()=>{
  function arrive(k,id,point,played,side,delay){
    if(k.preview||k.hidden)return;
    const c=C(id);
-   const p=(played?get(k,id):get(k,id,'spawn')||get(k,id,'enter'))||
+   const enter=!played&&get(k,id,'enter');
+   const spawn=!played&&get(k,id,'spawn');
+   const p=(played?get(k,id):spawn?.score?spawn:enter?.score?enter:spawn||enter)||
      (c?.type==='unit'?generic[+!!played]:null);
    if(!p)return;
    if((!played&&(k.a?.type==='skill'||k.a?.type==='blood'))||c?.type==='location'){
@@ -236,7 +243,7 @@ const CardStage=(()=>{
    const hit=contact(p,true);
    // Reveal the actual token on its own track. A late appearance cue
    // can hide the portrait, never the contact shadow or the play surface.
-   const span=p.land?.[1]>0?p.land[1]:Math.min(played?365:235,hit*.62);
+   const span=p.score?.play?Math.min(played?596:377,hit*.81):p.land?.[1]>0?p.land[1]:Math.min(played?365:235,hit*.62);
    const begin=p.actor>0&&p.actor<hit?p.actor:Math.max(0,hit-span),rebound=Math.min(223,Math.max(109,span*.63));
    const count=k.events?.filter(e=>e.type==='summon').length||1;
    const scale=played?1:count>=3?.65:.87;
@@ -245,7 +252,7 @@ const CardStage=(()=>{
    const local=!played&&(k.choiceEffect||k.c?.type==='spell'&&StageFields.get(k.c.code)?.local)&&!StageFields.get(codeOf(id))?.legend;
    const scene=local&&p.kind!=='dust'?{...p,kind:'dust',spread:null,bursts:null}:p;
    start(k,id,point,scene,{hit,unit:true,delay,side,scale,power:played?1:count>=3?.65:.87});
-   return {ms:hit+rebound,stage:{begin,hit,visible:p.visible},big:played&&p.kind!=='dust'&&hit>=900}
+   return {ms:hit+rebound,stage:{begin,hit,visible:p.visible,play:p.score?.play,film:!!p.score?.art},big:played&&p.kind!=='dust'&&hit>=900}
  }
  // An existing entrance theme can answer a public board effect without
  // replaying its entire entrance, delaying a turn or leaking a hidden card.

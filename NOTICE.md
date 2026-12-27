@@ -8,8 +8,6 @@
 
 《炉石传说》（Hearthstone）原作版权归暴雪娱乐（Blizzard Entertainment, Inc.）所有。游戏中的角色、卡牌原画、美术、原始文本、音频和标识等内容，权利归暴雪娱乐及相应权利人所有。Hearthstone 是暴雪娱乐的商标或注册商标。参阅[暴雪商标指南](https://www.blizzard.com/en-us/legal/574308ba-d8db-44e9-bc64-76173f84a57e/blizzard-entertainment-logo-and-trademark-guidelines)。
 
-OpenStone 是由爱好者借助 AI 开发的非官方单机研究项目，与暴雪娱乐无隶属关系，未获其赞助或认可。项目中的原创代码与设计由各自作者保留权利。文档截图来自本机实测，画面中的第三方内容仍归原权利人所有。
-
 ## 使用范围
 
 - 仅在个人设备上，使用自己有权使用的资料进行学习、测试与研究。
@@ -24,16 +22,18 @@ OpenStone 是由爱好者借助 AI 开发的非官方单机研究项目，与暴
 
 [Project home](README.en.md) · [简体中文](NOTICE.md)
 
-> **OpenStone is for personal study and research only. Redistribution and commercial use are prohibited.**
+> **OpenStone is for personal study and research only. Distribution and commercial use are prohibited.**
 
-Blizzard Entertainment, Inc. owns the copyright to the original Hearthstone game. Blizzard and the respective rights holders retain their rights to the characters, illustrations, artwork, original text, audio and branding. Hearthstone is a trademark or registered trademark of Blizzard Entertainment, Inc. See [Blizzard’s trademark guidelines](https://www.blizzard.com/en-us/legal/574308ba-d8db-44e9-bc64-76173f84a57e/blizzard-entertainment-logo-and-trademark-guidelines).
+### Ownership
 
-OpenStone is an unofficial, AI-assisted project by a Hearthstone player. Blizzard does not sponsor or endorse this project and has no affiliation with it. The authors retain rights to their original code and designs. Screenshots show local builds. All third-party material visible in them remains the property of its rights holders.
+Blizzard Entertainment, Inc. owns the copyright to the original Hearthstone game. Blizzard Entertainment and the respective rights holders own the rights to the game’s characters, card illustrations, artwork, original text, audio, logos and other content. Hearthstone is a trademark or registered trademark of Blizzard Entertainment, Inc. See [Blizzard’s trademark guidelines](https://www.blizzard.com/en-us/legal/574308ba-d8db-44e9-bc64-76173f84a57e/blizzard-entertainment-logo-and-trademark-guidelines).
 
-- Use only materials you have permission to use, on your own devices, for personal study, testing and research.
-- Without the relevant permissions, do not repost, forward, mirror, bundle or otherwise distribute the project, resource packs, extracted assets, compiled builds or mobile installers.
-- Do not sell access, charge for downloads or installation, operate a commercial service or submit the project to an app store. Do not present it as an official or authorized Blizzard product.
+### Scope of use
 
-This repository grants no open-source license. Viewing the code or following the instructions grants no license to use or redistribute third-party assets. Applicable law, platform terms and separate permissions still apply. See [GitHub’s licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository), the [Blizzard Legal FAQ](https://www.blizzard.com/en-us/legal/c1ae32ac-7ff9-4ac3-a03b-fc04b8697010/blizzard-legal-faq) and the [Blizzard End User License Agreement](https://www.blizzard.com/en-us/legal/2c72a35c-bf1b-4ae6-99ec-80624e1b429c/blizzard-end-user-license-agreement).
+- Use only materials you have the right to use, on your own devices, for personal study, testing and research.
+- Without permission from the relevant rights holders, do not repost, forward, mirror, package or otherwise distribute the project, game resource packs, extracted assets, compiled builds or mobile installation packages.
+- Do not sell the project, charge for downloads, install it for profit, operate it commercially or publish it in an app store. Do not present the project as an official or authorized Blizzard product.
 
-For rights concerns, contact the maintainer with the file path, version, basis for the claim and requested action. Please omit asset libraries, account details, device identifiers and signing files.
+This repository grants no open-source license. Viewing the source code, downloading the documentation or reading the installation instructions does not give you permission to use or distribute assets from the original game. Where applicable laws, platform terms or express permissions from the rights holders provide otherwise, those provisions apply. See [GitHub’s guide to licensing a repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository), the [Blizzard Legal FAQ](https://www.blizzard.com/en-us/legal/c1ae32ac-7ff9-4ac3-a03b-fc04b8697010/blizzard-legal-faq) and the [Blizzard End User License Agreement](https://www.blizzard.com/en-us/legal/2c72a35c-bf1b-4ae6-99ec-80624e1b429c/blizzard-end-user-license-agreement).
+
+If you have a rights concern, please provide the maintainer with the relevant file paths, the version, the basis for your claim and the action you are requesting. Please do not include complete asset libraries, personal account details, device information or code-signing files.

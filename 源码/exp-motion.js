@@ -57,18 +57,50 @@ const ExpMotion=(()=>{
    if(selectedReference&&selectedReference.code===code&&(!mask||selectedReference.mask&mask))return selectedReference;
    return mask?list?.find(p=>p.mask&mask):list?.[0];
  }
- function load(p){
-   if(!p?.sheet)return;
-   const key=p.sheet;
-   if(textures.has(key))return textures.get(key);
-   if(textures.size>=5)textures.delete(textures.keys().next().value);
-   const img=new Image();img.decoding='async';img.src='Cards/Effects/'+key+'.webp';
+ // Atlas admission uses decoded RGBA dimensions. A count-only FIFO can
+ // evict a still-playing texture and request it on every animation frame.
+ // The leading action may replace a tail. Secondary layers within budget
+ // use their own images; the rest keep the sampled light and geometry.
+ let pixels=0,deadline=0,quietUntil=0;
+ function release(key){
+   const entry=textures.get(key);
+   if(!entry)return;
+   // Drop the final reference without mutating src. Clearing a loaded
+   // src can create a persistent internal broken-image placeholder.
+   textures.delete(key);pixels-=entry.pixels
+ }
+ function retire(){
+   deadline=0;
+   const cutoff=performance.now()-2600;
+   for(const [key,entry] of textures)if(entry.last<=cutoff)release(key);
+   if(textures.size)deadline=setTimeout(retire,1400)
+ }
+ function load(p,leading=false){
+   const key=p?.sheet;
+   if(!ParticleMatte.allowed(key)||document.hidden)return;
+   const now=performance.now();
+   if(now<quietUntil)return;
+   const cached=textures.get(key);
+   if(cached){cached.last=now;return cached.img}
+   const [w,h,n]=frames[key],cost=4*w*h*Math.ceil(n/4);
+   const budget=(touchBridge?3:6)*1024*1024;
+   if(cost>budget)return;
+   while(pixels+cost>budget||textures.size>=5){
+     let victim,oldest=Infinity;
+     for(const [name,item] of textures)if(item.last<oldest){victim=name;oldest=item.last}
+     if(!victim||!leading&&now-oldest<900)return;
+     release(victim)
+   }
+   const img=new Image();img.decoding='async';
+   img.src='Cards/Effects/'+key+'.webp';
+   textures.set(key,{img,pixels:cost,last:now});pixels+=cost;
+   if(!deadline)deadline=setTimeout(retire,3000);
    img.decode?.().catch(()=>{});
-   textures.set(key,img);return img
+   return img
  }
  // Never query enemy hand images for concealed actions or borrow the card RNG.
  function prepare(k){
-   if(!k.hidden){load(lookup(k.c?.id));EntranceVoice.preload(k.c)}
+   if(!k.hidden){load(lookup(k.c?.id),true);EntranceVoice.preload(k.c)}
    for(const e of k.events){
      if(e.type==='summon'||e.type==='ability')load(lookup(e.id));
    }
@@ -84,7 +116,13 @@ const ExpMotion=(()=>{
    return v+u*(m+u*(3*d-2*m-n+u*(m+n-2*d)))
  }
  const emberCache=new Map();
- window.addEventListener('openstonepressure',()=>{textures.clear();emberCache.clear()});
+ window.addEventListener('openstonepressure',()=>{
+   clearTimeout(deadline);deadline=0;
+   quietUntil=document.hidden?0:performance.now()+2600;
+   for(const key of textures.keys())release(key);
+   for(const c of emberCache.values())c.width=c.height=1;
+   emberCache.clear();
+ });
  function stamp(tint){
    let img=emberCache.get(tint);if(img)return img;
    img=document.createElement('canvas');img.width=img.height=72;
@@ -162,7 +200,7 @@ const ExpMotion=(()=>{
      const draw=(i,v)=>{
        if(i>=count||v<=0)return;
        opacity(pulse(u,.15,.24)*strength*v);
-       g.drawImage(plate,(i%4)*w+1,~~(i/4)*b+1,w-2,b-2,xShift-W/2,-H/2+shift,W,H);
+       ParticleMatte.draw(g,p.sheet,plate,i,w,b,xShift-W/2,-H/2+shift,W,H);
      };
      draw(idx0,1-(idx-idx0));draw(idx0+1,idx-idx0);
      g.globalCompositeOperation='lighter';
@@ -170,10 +208,14 @@ const ExpMotion=(()=>{
  function accent(code,unit){
    const p=ids.get(code)?.find(x=>x.mask&(unit?bits.enter|bits.summon:bits.spell));
    if(!p||!p.sheet&&!ExpAll.lights[p.ref+':'+p.code])return;
-   const img=load(p);
+   load(p);
    return (g,t,alpha,side)=>{
      g.save();g.globalCompositeOperation='lighter';
      lightPass(g,p,t,42,alpha*.82,side?-1:1);
+     // The layer may outlive admission. Never pin a retired sheet in a
+     // renderer closure, including across a memory-pressure callback.
+     const item=textures.get(p.sheet),img=item?.img;
+     if(item)item.last=performance.now();
      if(img?.complete&&img.naturalWidth){
        const plate=ParticleMatte.load(p.sheet,img);
        if(plate)drawMatte(g,p,plate,t,v=>g.globalAlpha=clamp(alpha*v));
@@ -563,12 +605,17 @@ const ExpMotion=(()=>{
  function before(a,s){
    const actors=new Map();
    for(const player of s.p)for(const v of player.board)if(!v.silenced&&!v.dormant)actors.set(v.uid,v.id);
-   const choice=a.type==='choose'&&s.choice?.side===0?s.choice:null;
+   const ch=a.type==='choose'?s.choice:null;
+   const choice=ch?.side===0?ch:null;
    // The rewind button and local effect branches can be inspected. A normal
    // Discover result, including an opposing choice, stays in the hand.
-   const selected=choice&&!choice.unitPage&&!choice.xAssembly&&['buff','rewind'].includes(choice.mode)?choice.ids?.[a.index]:null;
+   const selected=choice&&!choice.unitPage&&!choice.xAssembly&&!choice.xGod&&['buff','rewind'].includes(choice.mode)?choice.ids?.[a.index]:null;
+   // A public Druid branch is visible on resolution. Never read a rival
+   // Discover offer, a target-page card or an uncommitted Titan selection.
+   const branch=ch&&(ch.castBranch||ch.xChoice==='fork')?ch.ids[a.index]:null;
+   const sun=ch?.xChoice==='sun',hand=s.p[0].hand?.slice();
    const quick=a.type==='play'&&s.p[s.active].follow?.some(x=>x.slot===a.index&&x.kind.quick===s.turn&&E.sameCard(x.id,s.p[s.active].hand[a.index]));
-   return {actors,quick,selected,treasure:a.type==='choose'&&!!s.choice?.treasure,rewinding:choice?.mode==='rewind'&&a.index===1};
+   return {actors,quick,selected,branch,sun,hand,treasure:!!ch?.treasure,rewinding:ch?.mode==='rewind'&&a.index===1};
  }
  function arrival(k,el,dst,primary,delay,ms){
    const uid=+el.dataset.uid;
@@ -576,7 +623,9 @@ const ExpMotion=(()=>{
    const id=primary?k.c?.id:summon?.id||E.entity(k.s,uid)?.id;
    // A Rewind minion actually hits the board during the choice action.
    const delayedPlay=summon&&k.a.type==='choose'&&k.events.some(e=>e.type==='play'&&!k.counteredPlays?.has(e)&&e.side===summon.side&&E.sameCard(e.id,id));
-   const staged=CardStage.arrive(k,id,dst,!!(primary||delayedPlay),primary?k.n:summon?.side,delay);
+   const face=C(id);
+   const arrivalId=face?.code==='VAC_449'&&face.payload===6?E.byCode('VAC_449t7').id:id;
+   const staged=CardStage.arrive(k,arrivalId,dst,!!(primary||delayedPlay),primary?k.n:summon?.side,delay);
    if(staged)return staged;
    const p=lookup(id,primary||delayedPlay?bits.enter|bits.cry|bits.location|bits.combo|bits.magnet|bits.change|bits.react|bits.summon|bits.ability:bits.summon|bits.enter|bits.react);
    if(!p)return {ms};
@@ -646,12 +695,14 @@ const ExpMotion=(()=>{
    return true
  }
  function event(k,id,stage,point,opts){
-   const channel={death:'death',equip:'main',location:'trigger',ability:'trigger',react:'trigger',magnet:'main'}[stage];
+   const channel={change:'change',death:'death',equip:'main',location:'trigger',ability:'trigger',react:'trigger',magnet:'main'}[stage];
    if(channel&&CardStage.event(k,id,channel,point,opts))return;
    mark(k,lookup(id,bits[stage]),point,stage,opts)
  }
  function attack(k,evt,to){
    const code=k.beforeFX.actors.get(evt.from)||k.weapon?.id;
+   const c=C(code),face=c?.code||c?.faceCode;
+   if(face&&StageScore.cue(face,'attack')&&CardStage.event(k,face,'attack',to,{side:k.n}))return;
    const p=lookup(code,bits.attack|bits.react|(evt.from<2?bits.ability:0));if(!p||!to)return;
    mark(k,p,to,'attack',{ms:321*k.speed,scale:.67,power:.69})
  }
@@ -659,11 +710,108 @@ const ExpMotion=(()=>{
    const p=lookup(k.c?.id,k.a.type==='forge'?bits.forge:bits.trade);
    if(!k.hidden&&p)mark(k,p,dest,'bank',{ms:377*k.speed,scale:.95,power:.96});
  }
+ // Hand changes have no board UID. Compare only the viewer's surviving
+ // physical slots, preserving identity when two cards share the same face.
+ function handChanges(k){
+   const before=k.beforeFX.hand,slots=k.hands?.[0]?.();
+   if(!before||!slots)return;
+   const own=k.s.p[0];
+   let fan;
+   const seen=new Set();
+   for(const [i,slot] of slots.entries()){
+     if(!Number.isInteger(slot)||before[slot]===own.hand[i])continue;
+     const old=C(before[slot]),next=C(own.hand[i]);
+     if(!old||!next)continue;
+     const tag=own.follow?.find(x=>x.slot===i&&(x.kind?.fortune||x.kind?.xMirage));
+     const full=p=>p&&!!(p&(p-1));
+     const code=old.code==='VAC_449'&&next.code===old.code&&!full(old.payload)&&full(next.payload)?'VAC_449':
+       tag?.kind?.fortune?'VAC_420t':tag?.kind?.xMirage?'WW_337t':null;
+     if(!code||seen.has(code))continue;
+     fan??=$$('.battle .handcard');
+     const el=fan.find(el=>el.dataset.a?.split(':')[1]===String(slot));
+     const pt=el&&locate(el);
+     if(!pt)continue;
+     seen.add(code);
+     CardStage.event(k,code,code==='VAC_449'?'change':'trigger',
+       {x:pt.x,y:Math.min(pt.y,k.height*.91)},{side:0,batch:{local:'hand'}})
+   }
+ }
+ function branchEffect(k,center){
+   const {n,events,at,beforeFX:{branch,selected,sun}}=k;
+   const choice=C(branch??selected),code=sun?'ONY_018t2':choice?.code||choice?.faceCode;
+   if(!code)return false;
+   const hit=events.find(e=>['damage','shield','buff','heal'].includes(e.type)&&at(e.target));
+   // Solar Heart has a separate targeting page. The first click merely
+   // opens it. A blocked summon must not create a phantom landing.
+   if(code==='ONY_018t2'&&!sun)return true;
+   const gate=events.find(e=>e.type==='summon'&&e.side===n);
+   const portal=code==='EX1_160a'||code==='TTN_940a';
+   const channel=StageScore.cue(code,'choice')?'choice':
+     ['EX1_154a','EX1_154b','TTN_940a'].includes(code)?'main':
+     ['WORK_027t2','TIME_619t4','ONY_018t2'].includes(code)?'trigger':null;
+   if(!channel)return false;
+   if(portal&&!gate||sun&&!hit)return true;
+   const beam=hit&&['damage','shield'].includes(hit.type);
+   const ally=portal&&k.positions[n].find(uid=>at(uid));
+   const pt=at(hit?.target) || (portal&&at(ally)) || at(n) || center;
+   k.choiceEffect=code;
+   CardStage.event(k,code,channel,pt,{side:n,scale:.94,batch:beam?{direct:true}:{local:portal?'portal':'buff'}});
+   return true
+ }
+ const gifts={2:'EDR_100t3',4:'EDR_100t6',5:'EDR_100t13',8:'EDR_100t7',9:'EDR_100t5'};
  function triggers(k){
    const {a,n,c,events,at,speed,beforeFX:{actors,selected,rewinding}}=k;
    let hold=0;
    const center={x:(k.width||shell.clientWidth)*.5,y:(k.height||shell.clientHeight)*.5};
-   if(rewinding){
+   if(!k.hidden&&!k.preview){
+     // Legacy effects can have only a faceCode. Use their resolved public
+     // play if the active spell director did not find a profile for it.
+     if(a.type==='play'&&!k.countered&&!k.deferredPlay&&c?.type==='spell'&&!c.code&&c.faceCode&&
+        StageScore.cue(c.faceCode)&&!CardStage.get(k,c)?.score){
+       const dst=events.find(e=>e.target!=null&&['damage','heal','buff'].includes(e.type));
+       const pts=events.some(e=>e.type==='summon'&&e.side===n);
+       CardStage.event(k,c.faceCode,'main',at(dst?.target)||(pts?{x:center.x,y:center.y*(n?.76:1.24)}:at(n)),
+         {side:n,batch:dst?.type==='damage'?{direct:true}:{local:pts?'portal':'gain'}})
+     }
+     handChanges(k);
+     // The public deck reel consumes the original draw/cast entries before
+     // this pass. Restrict its afterglow to a real hit or a successful drop.
+     const drawn=new Set();
+     for(const item of k.deckFX?.items||[]){
+       const e=item.cast;
+       if(!e?.id||!e.effectCount)continue;
+       const face=C(e.id),code=face?.code||face?.faceCode;
+       if(!code||drawn.has(code)||!/^TTN_450t[23]?$|^VAC_933t$/.test(code))continue;
+       const target=item.hits?.find(v=>v.type==='damage')?.target;
+       if(code!=='VAC_933t'&&target==null)continue;
+       const pt=at(target)||{x:center.x,y:center.y*(e.side?.76:1.24)};
+       CardStage.event(k,code,'main',pt,{side:e.side,batch:{local:target==null?'portal':'hit'}});
+       drawn.add(code)
+     }
+     for(const e of k.s?.events||[]){
+       if(e.autoCast&&e.id&&!k.counteredPlays?.has(e)&&['TIME_009t1','TIME_009t2'].includes(C(e.id)?.code))
+         CardStage.event(k,e.id,'trigger',at(e.side),{side:e.side,batch:{local:'vow'}})
+       // The shared pass filters out common/rare gains. Their actual
+       // Dark Gifts are still visible to the player receiving the card.
+       if(a.type==='choose'&&e.type==='gain'&&!e.side&&e.id){
+         const gift=gifts[C(e.id)?.darkGift];
+         if(gift){
+           k.choiceEffect=gift;
+           CardStage.event(k,gift,'choice',{x:center.x,y:center.y*1.76},{side:0,batch:{local:'gain'}})
+         }
+       }
+     }
+     const uid=a.type==='attack'?a.from:a.type==='location'?a.uid:null;
+     if(uid!=null&&actors.has(uid)){
+       const prev=C(actors.get(uid)),next=C(E.entity(k.s,uid)?.id);
+       if(prev?.code==='VAC_923'&&next?.faceCode==='VAC_923t'||prev?.faceCode==='VAC_923t'&&next?.code==='VAC_923')
+         CardStage.event(k,'VAC_923','change',at(uid),{side:n})
+     }
+   }
+   if(rewinding&&!k.hidden&&!k.preview&&StageScore.cue('TIME_000tb','trigger')){
+     CardStage.event(k,'TIME_000tb','trigger',center,{side:n});
+     hold=460*speed
+   }else if(rewinding&&!k.hidden&&!k.preview){
      const p=ids.get('TIME_000tb')[0];
      const ms=613*speed;
      layer(k,p,ms,0,(g,h,t)=>{
@@ -679,6 +827,8 @@ const ExpMotion=(()=>{
        g.restore()
      });
      hold=ms*.77;
+   }else if(!k.hidden&&!k.preview&&branchEffect(k,center)){
+     hold=218*speed;
    }else if(selected!=null&&!events.some(e=>e.type==='ability')&&!StageSupport.choice(k,selected)){
      const p=lookup(selected,bits.ability|bits.summon);
      if(p){
@@ -693,6 +843,10 @@ const ExpMotion=(()=>{
    if(a.type==='end'){
      for(const [uid,id] of actors){
        const side=k.positions[n].includes(uid)?n:1-n;
+       if(side!==n&&C(id)?.code?.replace(/^CORE_/,'')==='NEW1_021'&&
+          events.some(e=>e.type==='turn'&&e.side===side)&&events.some(e=>e.type==='death'&&e.target===uid)){
+         CardStage.event(k,id,'trigger',at(uid),{side});continue
+       }
        event(k,id,side===n?'end':'start',at(uid),{ms:398*speed,scale:.89,side})
      }
    }
@@ -705,7 +859,7 @@ const ExpMotion=(()=>{
      if(pile)CardStage.event(k,treasure?'VAC_702':c,'shuffle',pile,{power:.73,scale:.62})
    }
    if(a.type==='location')event(k,actors.get(a.uid),'location',at(a.uid),{side:n,ms:480*speed});
-   const reacted=new Set();
+   const reacted=new Set(),handCues=new Set();
    const primary=a.type==='play'&&events.find(e=>e.side===n&&(e.type==='play'||e.type==='secret'));
    let i=0,chain=0;
    for(const e of events){
@@ -726,6 +880,10 @@ const ExpMotion=(()=>{
           batch:{local:StageIntent.local(mode)}}))reacted.add(fromUid)
      }
      if(e.type==='ability'){
+       if(C(actors.get(e.from))?.code==='TTN_075'&&C(e.id)?.code?.startsWith('TTN_075t')){
+         CardStage.event(k,actors.get(e.from),'trigger',at(e.from),{side:e.side,scale:.72});
+         reacted.add(e.from)
+       }
        if(CardStage.event(k,e.id,'trigger',at(e.target)||at(e.from)||at(e.side),{side:e.side,scale:.81}))continue;
        const p=lookup(e.id,bits.ability|bits.spell)||lookup(actors.get(e.from),bits.ability);
        if(!p)continue;
@@ -740,10 +898,13 @@ const ExpMotion=(()=>{
        const atReveal=at(e.target)||at(e.side);
        if(!CardStage.event(publicAction,e.id,'trigger',atReveal,{side:e.side,scale:.95})&&C(e.id)?.secret)
          CardStage.event(publicAction,e.id,'main',atReveal,{side:e.side,scale:.93});
+     }else if(e.type==='quest'&&C(e.id)?.code==='VAC_464'){
+       if(e.value===0||e.value===3)CardStage.event(k,'VAC_464t',e.value?'trigger':'main',
+         at(e.side),{side:e.side,batch:{local:'vow'}})
      }else if(e.type==='awaken'){
        event(k,e.id,'ability',at(e.target),{ms:434*speed,side:e.side})
      }else if(e.type==='armor'&&k.s.p[e.side]?.xOdyn){
-       event(k,E.byCode('TTN_811')?.id,'react',at(e.side),{ms:426*speed,side:e.side})
+       CardStage.event(k,'TTN_811','main',at(e.side),{side:e.side,batch:{local:'armor'}})
      }else if(e.type==='reborn'&&e.target<2&&C(e.id)?.code==='TIME_618'){
        event(k,E.byCode('TIME_618t')?.id,'death',at(e.target),{ms:592*speed,side:e.side})
      }else if(e.type==='draw'&&e.cast){
@@ -752,6 +913,13 @@ const ExpMotion=(()=>{
        const p=lookup(e.id,bits.spell|bits.summon);
        if(p)mark(k,p,at(e.side),'spell',{ms:522*speed,side:e.side,scale:.91})
      }else if(e.type==='gain'&&!e.side&&e.id&&!k.volley?.held.has(e)){
+       const offered=C(e.id),token=offered?.code||offered?.faceCode;
+       if(['VAC_525t1','VAC_420t','WW_337t'].includes(token)){
+         if(handCues.has(token))continue;
+         handCues.add(token);
+         const pt={x:center.x,y:center.y*1.76};
+         CardStage.event(k,token,'trigger',pt,{side:0,batch:{local:'gain'}});continue
+       }
        if(k.countered&&e.id===c?.id||k.choiceEffect||StageFields.get(c?.code)?.local)continue;
        const p=lookup(e.id,bits.react|bits.ability);
        if(p)mark(k,p,at(0),'trigger',{ms:386*speed,scale:.69,power:.83})
@@ -811,5 +979,5 @@ const ExpMotion=(()=>{
    summoned.forEach((e,i)=>portal(e,Math.min(i,4)*53,summoned.length));
    return true;
  }
- return {layer,end,accent,lookup,extent:p=>p?lightData(p).extent:215,paint,before,selectReference,preload:id=>{EntranceVoice.preload(C(id));return load(lookup(id))},prepare,arrival,battlecryLanding,cry,attack,event,bank,triggers,cast};
+ return {layer,end,accent,lookup,extent:p=>p?lightData(p).extent:215,paint,before,selectReference,preload:id=>{EntranceVoice.preload(C(id));return load(lookup(id),true)},prepare,arrival,battlecryLanding,cry,attack,event,bank,triggers,cast};
 })();

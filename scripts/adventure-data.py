@@ -3,8 +3,9 @@
 import sys,json,re
 from collections import defaultdict,Counter
 from pathlib import Path
+from local_sources import source_path
 root=Path(__file__).resolve().parents[1];src=root/'源码'
-base=Path(sys.argv[1]) if len(sys.argv)>1 else Path.home()/'Desktop/炉石冒险/数据表'
+base=source_path('炉石冒险',sys.argv[1] if len(sys.argv)>1 else None,'数据表')
 read=lambda f:json.loads(f.read_text(encoding='utf-8'))
 modes=read(base/'冒险数据.json')['modes'][:17]
 more=read(base/'选牌与机制.json');meta=read(src/'adventure-map.local.json')

@@ -258,10 +258,11 @@ const CardInk=(()=>{
    return plane('mana inkCost '+resource+(wide?' overWide':'')+(hero?' heroCost':''),art+pip(x,y,value,shade))
  }
  function stats(c){
-   if(c.type!=='unit'&&c.type!=='weapon')return '';
-   const base=C(c.originalId)||c,weapon=c.type==='weapon';
+   if(c.type!=='unit'&&c.type!=='weapon'&&c.type!=='location')return '';
+   const base=C(c.originalId)||c,weapon=c.type==='weapon'||c.type==='location';
    let body='',kinds='';
    for(const [key,x] of [['atk',88],['hp',427]]){
+     if(c.type==='location'&&key==='atk')continue;
      const stat=weapon&&key==='hp'?'durability':key,old=base[stat],next=c[stat];
      if(old===next&&!c.tMech||next==null)continue;
      const big=old>=10,atk=key==='atk';

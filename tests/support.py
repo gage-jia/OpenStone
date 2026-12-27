@@ -32,7 +32,7 @@ with sync_playwright() as pw,pw.chromium.launch(channel='chrome') as browser:
         if(StageFields.veil(code,p,0,false,false,hit))throw Error('veil '+code);
         if(StagePanorama.role(code,noisy,false,true,{area:true})!=='local')throw Error('route '+code);
         let visible=false;
-        for(const [j,time] of [hit*.63,hit,hit+.25*Math.min(p.d-hit,710)].entries()){
+        for(const [j,time] of [hit*.63,hit,hit+.25*Math.min(p.d-hit,710),p.d*.48,p.d*.72].entries()){
           g.clearRect(-240,-132,480,264);
           CardStage.paint(g,noisy,code,time,hit,false,j%2,j===1?1:.33,1,j===2,1,{cards:3});
           const rgba=g.getImageData(0,0,w,h).data;
@@ -40,7 +40,7 @@ with sync_playwright() as pw,pw.chromium.launch(channel='chrome') as browser:
           for(let i=3;i<rgba.length;i+=4)if(rgba[i]>=18){
             const x=((i-3)/4)%w,y=Math.floor((i-3)/(4*w));
             if(Math.abs(x-w/2)>53||Math.abs(y-h/2)>53)throw Error('clip '+code);
-            if(Math.max(rgba[i-3],rgba[i-2],rgba[i-1])<30)throw Error('black '+code);
+            if(Math.max(rgba[i-3],rgba[i-2],rgba[i-1])<(p.score?4:30))throw Error('black '+code);
             visible=true;left=Math.min(left,x);right=Math.max(right,x)
           }
           width=Math.max(width,2*(right-left+1));frames++

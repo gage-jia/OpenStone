@@ -100,6 +100,7 @@ try{
    if(Array.isArray(previous.history))data.history=previous.history.filter(x=>x?.job&&heroData[x.job]).map(({id,...entry})=>entry);
  }
 }catch{}
+for(const slot of [data.run,data.constructedRun,data.adventureRun])E.restoreLocations(slot?.s);
 // Old profiles may carry a turn clock or a disabled visual effects switch.
 data.opt.motion=true;
 data.opt.learn??=true;
@@ -203,7 +204,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 function page(v){
  recordScreen(v);
- if(v!=='home')Dashboard.stop();
+ Dashboard.stop();
  EntranceVoice.stop();ExpMotion.end();
  // Draft trails live outside main. Stop them when the player leaves the run.
  if(v==='home')for(const el of shell.querySelectorAll('.arFlare'))el.remove();
@@ -217,7 +218,7 @@ function draw(){
  if(view==='home')home();if(view==='jobs')chooseJob();
  if(view==='draft')draft();
 
- if(view==='match')drawBattle();
+ if(view==='match'){Dashboard.mount();drawBattle()}
 
 }
 function home(){

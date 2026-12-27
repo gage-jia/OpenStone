@@ -47,6 +47,59 @@ function installStandardSpells(){
  },'enemy');
  const grant=(u,n)=>{if(u)u.bookRattles=[...(u.bookRattles||[]),n]};
  cast('TIME_EVENT_997',(s,p,q,t)=>{openLocation(s,t);grant(t,3)},'location');
+ patch('CATA_527',{target:'any',play:(s,p,q,t)=>damage(s,t,1),
+   death:(s,p)=>summon(s,p,C('CATA_527t2'))});
+ hooks.play.push((s,p,q,c)=>{
+   if(c.type==='spell'&&c.spellSchool==='FEL')
+     for(const u of locations(p))if(is(u,'CATA_527'))openLocation(s,u);
+ });
+ // The Captain and Travel Agent can also offer these in constructed play.
+ // Check activation requirements before paying a charge or starting cooldown.
+ patch('ETC_533',{can:(s,p)=>p.corpses>=3,target:'ally',play:(s,p,q,t)=>{
+   p.corpses-=3;p.usedCorpses=(p.usedCorpses||0)+3;t.reborn=true;
+ }});
+ for(const prefix of ['','CORE_']){
+   cast(prefix+'REV_923',(s,p,q,t)=>transform(s,t,chooseFrom(s,p,c=>c.hp&&c.cost===card(t.id).cost+1)),'ally');
+   cast(prefix+'REV_942',(s,p)=>{p.relicVault=s.turn});
+   for(const code of ['REV_508','REV_834','REV_943'])cast(prefix+code,(s,p,q)=>{
+     const twice=p.relicVault===s.turn;delete p.relicVault;
+     many(twice?2:1,()=>{
+       const n=p.relicPower=(p.relicPower||0)+1;
+       if(code==='REV_508')draw(s,p,2,{cost:-n});
+       else if(code==='REV_834')many(2,()=>damage(s,pickOne(s,crew(q)),sd(p,n)));
+       else many(2,()=>summon(s,p,modifyCard(I('REV_943t'),{setAtk:n,setHp:n})));
+     });
+   });
+ }
+ cast('WW_359',(s,p)=>{if(p.hp<=20)placeLocation(s,p,C('WW_359t'))});
+ cast('WW_359t',(s,p,q,t)=>sleepUnit(t,3),'unit');
+ // A hand may contain multiple identical cards. Keep physical slots, including
+ // the later pages, so choosing one never changes another copy's hand marks.
+ function locationHand(s,p,hall,offset=0){
+   const slots=p.hand.map((k,i)=>!hall||card(k).hp?i:-1).filter(i=>i>=0);
+   if(!slots.length)return;
+   const page=slots.length>4?slots.slice(offset,offset+3):slots;
+   const ids=page.map(i=>p.hand[i]);if(slots.length>4)ids.push(2586);
+   const ch={side:p.side,mode:'buff',ids,locationSlots:page,hall,next:offset+3<slots.length?offset+3:0,
+     title:hall?'选择一张随从牌，使其获得+2/+2':'选择一张手牌弃掉'};
+   if(s.sim)choose(s,ch,0);else if(s.choice)s.pending.push(ch);else s.choice=ch;
+ }
+ patch('CATA_477',{can:(s,p)=>holds(p,c=>c.hp),play:(s,p)=>locationHand(s,p,true)});
+ patch('JAIL_887',{can:(s,p,q,u)=>!!p.hand.length&&roomForLocationEffect(p,u),
+   play:(s,p)=>locationHand(s,p,false),death:(s,p)=>summon(s,p,C('JAIL_887t2'))});
+ patch('JAIL_887t2',{end:(s,p)=>{
+   const k=pickOne(s,p.cellDiscards||[]);if(k)playFree(s,p,k);
+ }});
+ hooks.choose.push((s,p,ch,c)=>{
+   if(!ch.locationSlots)return;
+   const i=ch.locationSlots[ch.selected];
+   if(i==null)locationHand(s,p,ch.hall,ch.next);
+   else if(ch.hall)modifyHand(s,p,i,{atk:2,hp:2});
+   else if(discardAt(s,p,i)){
+     (p.cellDiscards??=[]).push(c.id);summon(s,p,C('JAIL_887t3'));
+   }
+   return true;
+ });
  cast('JAIL_876',(s,p,q,t)=>{grant(t,4);grant(t,4)},'ally');
  cast('CATA_471',(s,p)=>crew(p).forEach(u=>grant(u,4)),'allies');
  cast('CATA_610',(s,p,q,t)=>grant(t,0),'unit');

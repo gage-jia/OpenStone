@@ -315,7 +315,8 @@ const HandUI=(()=>{
      ((unit&&bounds(d.el).x<shell.clientWidth*.48)?' fromLeft':'');
    // Generated units without a printed bitmap still need self-contained rules.
    const owner=run.s.p[unit?.side??0];
-   const live=unit&&unit.hp&&!unit.location?{...c,originalId:c.originalId||c.id,atk:unit.atk,hp:unit.hp}:c;
+   const live=unit?.location?{...c,originalId:c.originalId||c.id,durability:unit.hp}:
+     unit?.hp?{...c,originalId:c.originalId||c.id,atk:unit.atk,hp:unit.hp}:c;
    const info=unit&&!c.xDonor?ActiveText.face(run.s,owner,c,-1,unit):'';
    const art=printed(c)?(unit?handFace(live)+info+CardInk.cost(c):cardArt(d.k)):PlayHistory.cardView(c);
    const panel=ActiveText.panel(run.s,owner,c,unit);

@@ -1,0 +1,92 @@
+<style>
+*{box-sizing:border-box}body{margin:0;background:#150f10;color:#f0dfc1;font:15px/1.55 system-ui,"PingFang SC",sans-serif}
+main{max-width:1410px;margin:auto;padding:clamp(12px,3vw,40px)}header,.tools,.filters{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;border-bottom:1px solid #745338;margin-bottom:18px;padding-bottom:14px}
+a{color:#e9c38a}h1,h2{margin:0;color:#ffeabb;font:600 23px/1.5 Georgia,"Songti SC",serif}
+section{display:grid;grid-template-columns:minmax(225px,25%) 1fr;gap:24px}.filters{margin:10px 0;gap:6px}input,button,select{border:1px solid #70533c;color:inherit;font:inherit;background:#2d211c;padding:7px 11px;border-radius:7px;min-width:0}
+button,select{cursor:pointer}button:hover,button.on{border-color:#e6b15e;background:#53341e}
+#q,.filters>*{width:100%}#list{overflow:auto;max-height:65vh;padding-right:6px}
+#list button{display:grid;grid-template-columns:42px 1fr;gap:10px;text-align:left;align-items:center;width:100%;margin-bottom:5px;padding:5px 9px}
+#list img{width:42px;height:49px;object-fit:cover;border-radius:50%;border:1px solid #cb9552}
+small,#code,#count{display:block;color:#c6ab86;font:13px/1.6 system-ui}
+article{min-width:0}.stage{position:relative;border:2px solid #967043;border-radius:14px;overflow:hidden;
+background:radial-gradient(ellipse,#d8af79,#b58755 54%,#744226 79%,#371b12 93%);box-shadow:0 5px 24px #0007}
+.stage:before{content:"";position:absolute;top:50%;inset-inline:0;height:1px;background:#4e260f44;box-shadow:0 2px 0 #ffdf9244}
+canvas{display:block;width:100%;position:relative}.tools{margin:13px 0;flex-wrap:wrap}.tools input{flex:1;min-width:110px;accent-color:#eca94a}
+#shot{display:none;max-width:100%;max-height:45vh;margin:15px auto}#clock{font-variant-numeric:tabular-nums;font-size:13px}
+#title{margin-bottom:10px}#pin{border:0;background:none;padding:0}#source:disabled{display:none}
+@media(max-width:780px){section{display:flex;flex-direction:column-reverse;gap:10px}#list{height:36vh}h1,h2{font-size:18px}button,select{padding:5px 9px}}
+</style><main><header><h1>OpenStone　动画预览</h1><a href="卡牌原画.html">卡牌原画</a></header>
+<section><aside><input type=search placeholder="搜索名称或卡牌编号" id=q>
+<div class=filters><select id=kind><option value="">全部动作</option><option value="gif">按 GIF 重绘</option><option value="art">按原画设计</option><option value="unit">收藏橙色随从</option></select><select id=job><option value="">全部职业</option></select></div>
+<p id=count></p><div id=list></div></aside><article><div id=title><h2 id=name></h2><span id=code></span></div>
+<div class=stage><canvas width=1704 height=786></canvas></div>
+<div class=tools><button id=play>暂停</button><button id=replay>重播</button><input type=range id=time value=0 min=0 max=1000 step=1 aria-label=进度><span id=clock></span><select id=rate aria-label=速度><option value=1>原速</option><option value=.5>半速</option><option value=.25>¼ 速</option></select></div>
+<div class=tools><button id=source>对照原 GIF</button><button id=side>切换对手视角</button><button id=next>下一张</button></div>
+<small>预览仅播放动作层。对局中，随从会在对应位置落地，触发时机由卡牌效果决定。</small><img id=shot alt="原始录屏"></article></section></main>
+<script>
+const StageFields={get:id=>styles[id],get palettes(){return palettes}};
+/*RUNTIME*/
+const byId=new Map(cast.map(c=>[c.code,c])),E={library:cast,byCode:id=>byId.get(id)};
+const localPrint=c=>'App/Cards/A'+c.pic+'.webp';
+const find=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
+const parts={main:'打出',enter:'登场',trigger:'触发',spawn:'召唤',death:'亡语',choice:'选择',change:'变形',attack:'攻击',forge:'锻造'};
+const rows=entries.map(([id,part,clip,span])=>({c:byId.get(id),part,art:{clip,span}}));
+for(const c of cast)if(c.rarity===3&&c.type==='unit'&&!rows.some(r=>r.c===c&&r.part==='main'))
+ rows.push({c,part:'main',art:StageScore.cue(c.code)});
+const front=['EX1_572','DED_522','EDR_000','VAC_702','VAC_933','BE_009','BE_017','LOE_077','REV_018','WW_437'];
+const order=r=>{let n=front.indexOf(r.c.code);return n<0?999:n};
+rows.sort((a,b)=>order(a)-order(b)||a.c.name.localeCompare(b.c.name,'zh-CN'));
+for(const j of new Set(rows.flatMap(r=>r.c.jobs||[])))find('job').add(new Option(j,j));
+let subset=[],current,p,unit,plan,now=0,playing=true,side=0,last=performance.now();
+function select(r){
+ current=r;const {c,part,art}=r;
+ p=StageScore.profile(c.code,part);unit=c.type==='unit';
+ if(art)p={...p,d:art.span,hit:unit?Math.min(Math.round(.48*art.span),970):p.hit,score:{...p.score,art}};
+ plan=art?{assets:StageScore.castImages(c.code)}:{companions:StageTheatre.witnesses(p.score.play)};
+ find('name').textContent=c.name;
+ find('code').textContent=[c.jobs?.join(' / '),c.set,c.code,parts[part]||part,art?'按 GIF 重绘':'按原画设计'].filter(Boolean).join('　·　');
+ find('shot').style.display='none';find('shot').removeAttribute('src');
+ find('source').disabled=!refs[art?.clip];find('source').textContent='对照原 GIF';
+ find('list').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',subset[i]===r));
+ now=0;playing=true;find('play').textContent='暂停';last=performance.now()
+}
+function filter(){
+ const term=find('q').value.toLowerCase().trim(),f=find('kind').value,j=find('job').value;
+ subset=rows.filter(({c,art,part})=>(!f||(f==='gif'?art:f==='unit'?c.collectible&&c.rarity===3&&c.type==='unit'&&part==='main':!art))&&
+ (!j||c.jobs?.includes(j))&&(c.name+' '+c.code).toLowerCase().includes(term));
+ find('list').replaceChildren();find('count').textContent=new Set(subset.map(r=>r.c.code)).size+' 张牌 · '+subset.length+' 个动作';
+ for(const r of subset){
+   const b=document.createElement('button'),img=new Image,txt=document.createElement('span'),info=document.createElement('small');
+   img.loading='lazy';img.src=localPrint(r.c);img.alt='';txt.textContent=r.c.name;
+   info.textContent=r.c.code+' · '+(parts[r.part]||r.part)+(r.art?' · #'+r.art.clip:'');txt.append(info);b.append(img,txt);
+   b.onclick=()=>select(r);find('list').append(b)
+ }
+ find('next').disabled=!subset.length;if(subset.length)select(subset[0])
+}
+function paint(){
+ const t=Math.min(p.d-1,Math.max(1,now));
+ g.setTransform(2,0,0,2,852,393);g.clearRect(-426,-196.5,852,393);
+ StageScore.paint(g,p,t,p.hit,unit,side,1,1,plan,{x:0,y:side?-47:47});
+ find('clock').textContent=(t/1000).toFixed(2)+' / '+(p.d/1000).toFixed(2)+' s';
+ find('time').value=t/p.d*1000
+}
+function tick(t){
+ if(playing&&!document.hidden){
+   now+=Math.min(80,t-last)*Number(find('rate').value);if(now>p.d+345)now=0;paint()
+ }
+ last=t;requestAnimationFrame(tick)
+}
+for(const id of ['q','kind','job'])find(id).oninput=filter;
+find('play').onclick=()=>{playing=!playing;find('play').textContent=playing?'暂停':'播放'};
+find('replay').onclick=()=>select(current);
+find('next').onclick=()=>{select(subset[(subset.indexOf(current)+1)%subset.length]);find('list').querySelector('.on').scrollIntoView({block:'nearest'})};
+find('side').onclick=()=>{side=1-side;paint()};
+find('time').oninput=e=>{playing=false;find('play').textContent='播放';now=p.d*e.target.value/1000;paint()};
+find('source').onclick=()=>{
+ const img=find('shot'),open=img.style.display!=='block';
+ if(open)img.src=refs[current.art.clip];else img.removeAttribute('src');
+ img.style.display=open?'block':'none';find('source').textContent=open?'收起原 GIF':'对照原 GIF'
+};
+filter();requestAnimationFrame(tick)
+</script></html>

@@ -43,6 +43,7 @@ const handHighlight=(()=>{
      case 'BE_013':return p.xEye?.length===4;
      case 'BE_784':return (p.xUnitMana||0)+spent(s,p,i)>=30;
      case 'BE_EVENT_105':return p.history.some(k=>gods.has(card(k).code));
+     case 'DMF_004':return p.history.filter(k=>card(k)?.type==='spell').length>=10;
      case 'TTN_712':return p.deck.some(k=>!isStarting(p,card(k)));
      case 'LOOT_537':return other(p,i,h=>!isStarting(p,h));
      case 'WW_337':case 'WW_824':case 'WW_815':case 'WW_392':case 'WW_0700':

@@ -3,9 +3,9 @@
 from pathlib import Path
 from collections import Counter,defaultdict
 import re,json,csv,argparse,math,os,tempfile
+from local_sources import MODES,source_dir
 
 ROOT=Path(__file__).resolve().parents[1]
-MODES={'竞技场':'炉石','标准':'炉石标准','狂野':'炉石狂野'}
 CHANNELS={'登场':'enter','打出':'play','子效果':'extra','附加打出':'extra','死亡':'death',
           '触发':'trigger','生成':'spawn','展示选项':'choice','展示宝藏':'choice','洗入牌库':'shuffle'}
 COLORS=[
@@ -116,7 +116,7 @@ def compile_data(args):
         if 'd' in record:measurements[name]=record
     assignments={};profiles=[];reference={};audit=[];stats={}
     for mode,folder in MODES.items():
-        root=args.root/folder/'动画'
+        root=source_dir(folder,args.root)/'动画'
         ix,tm,inactive=load_index(root)
         cards=rows(root/'卡牌动画总表.csv')
         candidates=defaultdict(lambda:defaultdict(list))
@@ -166,7 +166,7 @@ def compile_data(args):
     print('独立动态配置',len(profiles),'文件',dest.stat().st_size)
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--root',type=Path,default=Path.home()/'Desktop')
+    ap.add_argument('--root',type=Path,help='Parent of local sets, defaults to 本机资料 or Desktop')
     ap.add_argument('--samples',type=Path,default=ROOT/'源码/private/stage-probes.ndjson',help='Local stage probe log (probed.ndjson)')
     ap.add_argument('--report',type=Path)
     compile_data(ap.parse_args())

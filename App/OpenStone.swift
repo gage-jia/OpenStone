@@ -110,6 +110,28 @@ final class ArenaFeedback: NSObject, WKScriptMessageHandler {
 final class GameController: UIViewController, WKNavigationDelegate {
     private let saveMirror = SaveMirror()
     private let loading = UIStackView()
+    // A small local lifecycle trace distinguishes a new app launch, a
+    // suspended content process and a foreground reload. Never log saves,
+    // device identifiers, deck contents, paths or inputs.
+    private var becameHidden = false
+    private let traceQueue = DispatchQueue(label: "OpenStone.lifecycle", qos: .utility)
+    private func trace(_ event: String) {
+        let state = UIApplication.shared.applicationState
+        let foreground = state == .active ? "active" : state == .background ? "background" : "inactive"
+        let line = "\(Int(Date().timeIntervalSince1970)) \(event) \(foreground) \(ProcessInfo.processInfo.thermalState.rawValue)"
+        traceQueue.async {
+            guard let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+            let file = dir.appendingPathComponent("OpenStone-lifecycle.log")
+            let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+            let recent = old.split(separator: "\n").suffix(47).joined(separator: "\n")
+            try? ((recent.isEmpty ? "" : recent + "\n") + line + "\n")
+                .write(to: file, atomically: true, encoding: .utf8)
+        }
+    }
+    @objc private func backgrounded() {
+        becameHidden = true
+        trace("suspend")
+    }
     private var restartPending = false
     private var recentStops: [TimeInterval] = []
     private let spinner = UIActivityIndicatorView(style: .medium)
@@ -127,6 +149,9 @@ final class GameController: UIViewController, WKNavigationDelegate {
         super.viewDidLoad()
         view.backgroundColor = UIColor(named: "LaunchSea")
         installLoader()
+        trace("launch")
+        NotificationCenter.default.addObserver(self, selector: #selector(backgrounded),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
         UIDevice.current.isBatteryMonitoringEnabled = true
         for event in [UIDevice.batteryLevelDidChangeNotification,
                       UIDevice.batteryStateDidChangeNotification,
@@ -241,12 +266,14 @@ final class GameController: UIViewController, WKNavigationDelegate {
     }
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
+        trace("memory-warning")
         if UIApplication.shared.applicationState == .active && !restartPending {
             web?.evaluateJavaScript("window.dispatchEvent(new Event('openstonepressure'))")
         }
     }
     @objc private func updateStatus() {
         guard UIApplication.shared.applicationState == .active else { return }
+        if becameHidden { becameHidden = false; trace("resume") }
         if restartPending { openGame(); return }
         guard let web else { return }
         let device = UIDevice.current
@@ -256,6 +283,7 @@ final class GameController: UIViewController, WKNavigationDelegate {
         web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('openstonePower',{detail:\(eco)}));globalThis.Dashboard?.battery(\(device.batteryLevel),\(onPower)); globalThis.Dashboard?.tick();")
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        trace("page-ready")
         updateStatus()
         UIView.animate(withDuration: 0.20) {
             self.loading.alpha = 0
@@ -265,6 +293,7 @@ final class GameController: UIViewController, WKNavigationDelegate {
     }
     private func failed(_ error: Error) {
         guard (error as NSError).code != NSURLErrorCancelled else { return }
+        trace("load-failed-\((error as NSError).code)")
         web.alpha = 0
         loading.alpha = 1
         spinner.stopAnimating()
@@ -279,6 +308,7 @@ final class GameController: UIViewController, WKNavigationDelegate {
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         // A background eviction should not immediately allocate a new web
         // process. Avoid unbounded reloads if the same position fails again.
+        trace("web-terminated")
         let now = ProcessInfo.processInfo.systemUptime
         recentStops.removeAll { now - $0 > 45 }
         recentStops.append(now)

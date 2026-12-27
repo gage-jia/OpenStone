@@ -152,9 +152,9 @@ const Motion=(()=>{
    const c=['play','trade','forge','prepare'].includes(a.type)?C(p.hand[a.index]):null;
    // Evaluate gated effects while this exact card is still in hand.
    // A passive bonus mentioning battlecries never qualifies on its own.
-   const cryReady=a.type==='play'&&c?.type==='unit'&&
+   const cryReady=a.type==='play'&&(c?.code==='WW_0700'?E.handHighlight(s,p,a.index):c?.type==='unit'&&
      (c.mechanics?.includes('BATTLECRY')||c.text?.includes('战吼：'))&&
-     (!/战吼：(?:在本局对战中，)?如果/.test(c.text||'')||E.handHighlight(s,p,a.index));
+     (!/战吼：(?:在本局对战中，)?如果/.test(c.text||'')||E.handHighlight(s,p,a.index)));
    // Some battlecries assign stats directly, without a damage or buff event.
    const recipient=cryReady&&a.target>=2&&E.entity(s,a.target);
    const cryStats=recipient&&{atk:recipient.atk,hp:recipient.hp,maxHp:recipient.maxHp};
@@ -519,7 +519,10 @@ const Motion=(()=>{
    }),duration,0,'linear'));
    if(concealed)SecretUI.announce(SecretUI.jobOf(c),speed);
    if(bank){
-     if(a.type==='forge')return ForgeImpact.play(k,el,dest,from,scale,{H,node,frame,anim,landed,beat,cardEl,pop,motion});
+     if(a.type==='forge'){
+       if(!hidden&&c?.code&&StageScore.cue(c.code,'forge'))CardStage.event(k,c,'forge',dest,{side:n,hit:Math.round(277*speed)});
+       return ForgeImpact.play(k,el,dest,from,scale,{H,node,frame,anim,landed,beat,cardEl,pop,motion})
+     }
      if(!CardStage.subtle(c))ExpMotion.bank(k,dest);
      if(a.type==='trade'){
        temp(el,[{transform:frame(dest,scale)},{transform:frame(dest,.25,-8,hidden?0:90),opacity:.08}],mul(142,speed));
@@ -1248,7 +1251,7 @@ const Motion=(()=>{
    // accelerates, then the token holds against the board before settling.
    const raise=big?-36:sheet?-21-weight*9:-12;
    const crest=big?1.24:1.075+.071*weight;
-   const landingFrames=[
+   const landingFrames=stage?.play?StageTheatre.landing(stage.play,seat,weight,dst.x>W()/2?-1:1):[
      {opacity:0,transform:sheet?pose(-14,.95,.95,5):pose(-4,.74,.74,-11),
        filter:'brightness(1.27)',easing:'cubic-bezier(.18,.58,.35,1)'},
      {opacity:1,transform:pose(raise,crest,crest,big?-11:-7),
@@ -1262,7 +1265,7 @@ const Motion=(()=>{
    ];
    // The halo and ripple mark contact. Avoid filtering the entire moving
    // portrait every frame in WebKit, keeping all landing timings unchanged.
-   if(touchBridge)for(const key of landingFrames)delete key.filter;
+   if(touchBridge||stage?.film)for(const key of landingFrames)delete key.filter;
    if(reveal){
      for(const key of landingFrames)delete key.opacity;
      el.animate([{opacity:0},{opacity:1}],{duration:Math.min(100,span*.23),delay:start+span*reveal,fill:'backwards'})
@@ -1421,7 +1424,7 @@ const Motion=(()=>{
      const art=el.querySelector('.portrait,.art');
      if(changed&&art){
        const actor=E.entity(k.s,+el.dataset.uid);
-       if(!CardStage.subtle(actor?.id))ExpMotion.event(k,actor?.id,'change',dst,{ms:356*speed,side:actor?.side});
+       if(!CardStage.subtle(actor?.id)||actor&&C(actor.id)?.code&&StageScore.cue(C(actor.id).code,'change'))ExpMotion.event(k,actor?.id,'change',dst,{ms:356*speed,side:actor?.side});
        art.animate([{transform:'perspective(350px) rotateY(-80deg)',filter:'brightness(2.5)'},
         {transform:'perspective(350px) rotateY(0)',filter:'brightness(1)'}],{duration:mul(250,speed),easing:glide});
      }else if(art&&el.classList.contains('ice')!==origin.el.classList.contains('ice')){
@@ -1773,6 +1776,9 @@ const Motion=(()=>{
          S.fx('skill');await Sorcery.power(k)
        }else if(a.type==='play'&&c?.type==='spell'){
          S.fx('spell');dissolve(k);formTide(k);await Sorcery.cast(k)
+       }else if(a.type==='play'&&c?.code==='WW_0700'){
+         dissolve(k);S.fx('spell');
+         if(motion())await StageWest.play(k,anim,landed)
        }else if(a.type==='location'||a.type==='launch'||a.type==='play'&&c?.type==='hero'){
          dissolve(k);S.fx('spell');
          if(!(c?.type==='hero'&&CardStage.event(k,c,'main',k.at(n))))pop(k.from,'#75ccff',speed,1.35);

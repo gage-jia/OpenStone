@@ -13,8 +13,7 @@ SRC = ROOT / "源码"
 INPUTS = (
     "catalog.json", "compat.json", "constructed.json", "draftdata.json", "handbook.json",
     "bg/cards.json", "bg/terms.json", "art-bounds.json", "exp-all.js", "figures.ttf",
-    "lobby.jpg", "table.jpg", "crew.jpg", "magic.jpg", "more.jpg",
-    "tribes.jpg", "desk.jpg", "playroom.jpg", "draftroom.jpg",
+    "lobby.jpg", "table.jpg", "desk.jpg", "playroom.jpg", "draftroom.jpg",
 )
 LOGO = "OpenStone.png"
 FRAMES = ("Wild.png", "Standard.png", "Options.png", "DeckFrame.png", "GameMenu.png", "HomeGold.png", "Ladder/Wild.png", "Ladder/Standard.jpg")

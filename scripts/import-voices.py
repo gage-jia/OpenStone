@@ -17,9 +17,9 @@ import sys
 import tempfile
 from collections import defaultdict
 from pathlib import Path
+from local_sources import MODES, source_dir
 
 SOURCE = Path(__file__).resolve().parents[1] / '源码'
-MODES = (('炉石', '竞技场'), ('炉石标准', '标准'), ('炉石狂野', '狂野'))
 AUDIO = {'.wav', '.mp3', '.m4a', '.ogg', '.flac'}
 PLAY = re.compile(r'_(?:enter)?play\d*(?:_|$)', re.I)
 INDEX = 'const {rows,assets,files,texts}='
@@ -28,8 +28,8 @@ INDEX = 'const {rows,assets,files,texts}='
 def index_voices(desktop, catalog):
     """The supplied index uses column 12 for plays. Column 13 is other speech."""
     candidates, membership = {}, defaultdict(list)
-    for folder, mode in MODES:
-        directory = desktop / folder / '动画'
+    for mode, folder in MODES.items():
+        directory = source_dir(folder, desktop) / '动画'
         for page in sorted(directory.glob('*.app/Contents/Resources/index.html')):
             with page.open(encoding='utf-8') as f:
                 line = next((s.strip() for s in f if s.lstrip().startswith(INDEX)), '')
@@ -69,7 +69,7 @@ def recordings(desktop, folders, candidates, catalog):
     known = {name.casefold(): name for names in candidates.values() for name in names}
     codes = {k.casefold(): k for k in catalog}
     direct, named = {}, {}
-    roots = [(p, True) for p in folders] + [(desktop / d / '动画', False) for d, _ in MODES]
+    roots = [(p, True) for p in folders] + [(source_dir(d, desktop) / '动画', False) for d in MODES.values()]
     for root, explicit in roots:
         for f in sorted(root.rglob('*')):
             if f.suffix.lower() not in AUDIO or f.is_symlink() or not f.is_file():
@@ -175,7 +175,7 @@ def update_local(bank, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--desktop', type=Path, default=Path.home() / 'Desktop')
+    parser.add_argument('--desktop', type=Path, help='Parent of local sets, defaults to 本机资料 or Desktop')
     parser.add_argument('--voices', type=Path, action='append', default=[],
                         help='Additional directory of isolated voice recordings (repeatable)')
     parser.add_argument('--report', type=Path, help='Optional CSV of expected recordings')

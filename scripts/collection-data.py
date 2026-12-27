@@ -1,17 +1,18 @@
 """Extend the local build with its owner's framed cards, keeping existing save IDs."""
 import argparse, json, importlib.util
 from pathlib import Path
+from local_sources import source_path
 spec=importlib.util.spec_from_file_location('base',Path(__file__).with_name('rebuild-catalog.py'))
 base=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(base)
 p=argparse.ArgumentParser(description=__doc__)
-p.add_argument('--collection',type=Path,default=Path.home()/'Desktop/炉石ALL')
+p.add_argument('--collection',type=Path,help='Directory of the 炉石ALL card collection')
 p.add_argument('--cards',type=Path,required=True)
 p.add_argument('--ffmpeg',default='ffmpeg')
 p.add_argument('--data-only',action='store_true')
 a=p.parse_args()
 read=base.load
-root=a.collection
+root=source_path('炉石ALL',a.collection)
 rows={r['卡牌编号']:r for r in base.rows(root/'卡牌总表.csv')}
 traits={r['卡牌编号']:r for r in base.rows(root/'特性/逐卡特性.csv')}
 raw={r['id']:r for r in read(a.cards)}
@@ -48,7 +49,8 @@ for i in sorted(rows):
  if r.get('countAsCopyOfDbfId'):c['samePrint']=r['countAsCopyOfDbfId']
  if r.get('classes'):c['jobs']=base.split(row['卡面职业'])
  if r.get('spellSchool'):c['spellSchool']=r['spellSchool']
- if r.get('type') in ('WEAPON','LOCATION'):c['durability']=r.get('durability') or c.get('durability') or 1
+ base.sync_location(c,r,row)
+ if r.get('type')=='WEAPON':c['durability']=r.get('durability') or c.get('durability') or 1
  if r.get('type')=='HERO' and 'armor' in r:c['armor']=r['armor']
  if r.get('collectible') and r.get('set')!='VANILLA':
   c['printSet']=row['系列']

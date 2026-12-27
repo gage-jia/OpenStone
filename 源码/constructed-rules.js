@@ -85,10 +85,19 @@ function classPayloadText(c){
  const aim=(s,p,targets,kind,title,extra={})=>selectUnit(s,p,targets,{title,z:kind,...extra});
  const handlers=Object.create(null);
  hooks.choose.unshift((s,p,ch,c)=>{if(!ch.z||!handlers[ch.z])return false;handlers[ch.z](s,p,s.p[1-p.side],ch,c,entity(s,ch.uid));return true});
- const fromDeck=(s,p,list,patch)=>discover(s,p,list,{z:'takeDeck',patch});
+ const fromDeck=(s,p,kind)=>discover(s,p,p.deck,{mode:'toyBox',selfTutor:kind});
+ // Resume pending discoveries saved before the remaining-deck queue was introduced.
  handlers.takeDeck=(s,p,q,ch,c)=>getDeck(s,p,c,ch.patch);
  const copyOpp=(s,p,opts)=>discover(s,p,opts,{z:'stealCopy'});
  handlers.stealCopy=(s,p,q,ch,c)=>give(s,p,opponentCopy(c));
+ battle('DAL_729 CORE_DAL_729',(s,p,q)=>copyOpp(s,p,q.hand));
+ battle('CFM_605 CORE_CFM_605',(s,p,q)=>{if(holds(p,dragon))copyOpp(s,p,q.deck)});
+ play('ETC_074',(s,p,q)=>copyOpp(s,p,q.history));
+ battle('BAR_081',(s,p,q)=>discover(s,p,q.deck,{z:'southsea',forSide:q.side}));
+ handlers.southsea=(s,p,q,ch,c)=>{
+   give(s,p,opponentCopy(c));
+   getDeck(s,q,c);
+ };
  const handChoice=(s,p,action,offset=0)=>{
    if(!p.hand.length)return;
    const next=p.hand.length-offset>4, list=p.hand.slice(offset,next?offset+3:offset+4);
@@ -118,7 +127,7 @@ function classPayloadText(c){
  const lose=(s,q)=>{q.bHusk=false;q.hp=0;log(s,'damage',q.side,'英雄被消灭',{target:q.uid,value:0,lifeAfter:0})};
  const as=(s,p,c,fn)=>{const prev=s.source;s.source={side:p.side,id:c.id,uid:p.uid};try{return fn()}finally{s.source=prev}};
  const controlEnemy=(s,p,q)=>steal(s,p,pick(s,crew(q)));
- const fromAny=(s,p,f,patch)=>discover(s,p,cards.filter(f).map(c=>patch?modifyCard(c,patch):c.id));
+ const fromAny=(s,p,f,patch)=>discover(s,p,generatedCards(p,f).map(c=>patch?modifyCard(c,patch):c.id));
  const moreCopies=(s,p,q,u,t,b,i)=>p.history.some(j=>same(j,'CATA_557'));
  const nCoin=i=>code(i)==='GAME_005'||originalId(i)===2016||/^JAIL_504t[23]?$/.test(code(i));
  // Pair a printed wild reprint with its registered core edition.
@@ -272,7 +281,7 @@ function classPayloadText(c){
    if(k==='ULD_291')return setPower(p,'ULD_291p');
    if(r.stage===2)return giveN(s,p,({SW_039:'SW_039t3_t',SW_091:'SW_091t4',SW_433:'SW_433t3'})[k]);
    line(s,p,k,r.stage+1);
-   if(k==='SW_433')fromDeck(s,p,p.deck);
+   if(k==='SW_433')fromDeck(s,p,'one');
    if(k==='SW_091'){damage(s,s.p[1-p.side],3,{side:p.side,uid:p.uid,lifesteal:true,id:r.id})}
    if(k==='SW_039')for(const i of slots(p))if(marked(p,i,'zDrew')?.zDrew===s.turn)modifyHand(s,p,i,{cost:-1})
  }
@@ -424,7 +433,7 @@ function classPayloadText(c){
  play('NX2_019',(s,p,q,t)=>{hit(s,p,t,2);if(t&&!alive(t))hit(s,p,q,3)},'unit');
  play('SW_441',(s,p,q)=>crew(q).forEach(v=>silence(s,v)));
  play('DS1_233',(s,p,q)=>hit(s,p,q,5));
- play('LEG_CS3_028',(s,p)=>fromDeck(s,p,p.deck.filter(i=>spell(card(i)))));
+ play('LEG_CS3_028',(s,p)=>fromDeck(s,p,'spell'));
  battle('SW_444',(s,p,q)=>{if(p.hits||q.hits)drawWhere(s,p,c=>spell(c)&&shadow(c))});
  battle('REV_246',(s,p)=>{p.zVisitorDiscount=(p.zVisitorDiscount||0)+2});
  battle('VAC_957',(s,p,q,u,t)=>{if(t)aim(s,p,both(p,q).filter(v=>v!==t),'swapStats','选择另一个随从',{actor:t.uid})},'unit');
@@ -568,7 +577,7 @@ function classPayloadText(c){
 
 
  // Warlock
- const raf=c=>/^TIME_005(t[1-9])?$/.test(c?.code);
+ const raf=rafaamCard;
  const drawRaf=(s,p)=>drawWhere(s,p,raf);
  battle('TIME_005t1',drawRaf);death('TIME_005t1',drawRaf);
  battle('TIME_005t2',(s,p,q,u)=>{
@@ -576,7 +585,7 @@ function classPayloadText(c){
    crew(p).filter(v=>v!==u&&raf(card(v.id))).forEach(v=>buff(s,v,2,2))
  });
  battle('TIME_005t8',(s,p)=>p.zRaf=(p.zRaf||0)+3);
- battle('TIME_005t3',(s,p)=>fromDeck(s,p,p.deck.filter(i=>raf(card(i)))));
+ battle('TIME_005t3',(s,p)=>fromDeck(s,p,'rafaam'));
  battle('TIME_005t4',(s,p)=>armor(s,p,holds(p,raf)?10:5));
  battle('TIME_005t6',(s,p,q)=>mass(s,both(p,q).filter(v=>!raf(card(v.id))),6));
  battle('TIME_005t5',(s,p,q,u)=>{if(holds(p,raf))clone(s,p,u)});

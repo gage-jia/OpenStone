@@ -138,7 +138,7 @@ function cancelChoice(s){
  cast('BE_778',(s,p)=>expMenu(s,p,null,2));
  cast('BE_012',(s,p)=>{if(card(s.source.playedId)?.handActive)expMenu(s,p)});
  cast('BE_EVENT_107',(s,p)=>{if(p.armor>=3){p.armor-=3;expMenu(s,p)}});
- cast('TIME_EVENT_999',(s,p)=>discover(s,p,cards.filter(c=>c.type==='spell'&&(s.rewound?c.jobs.includes(p.job):!c.jobs.includes('中立')))));
+ cast('TIME_EVENT_999',(s,p)=>discover(s,p,generatedCards(p,c=>c.type==='spell'&&(s.rewound?c.jobs.includes(p.job):!c.jobs.includes('中立')))));
  hooks.start.push((s,p)=>{
    if(p.xTitanTaxUntil<p.turns)delete p.xTitanTax;
    for(const v of crew(p))if(v.xImmune){delete v.xImmune;v.immune=false}
@@ -220,7 +220,7 @@ function cancelChoice(s){
     case 'TTN_903t3':p.mana=p.maxMana;break;
     case 'TTN_075t':damage(s,t,5*2**rank,source);break;
     case 'TTN_075t2':q.xTitanTax=(q.xTitanTax||0)+2**rank;q.xTitanTaxUntil=q.turns+1;break;
-    case 'TTN_075t3':mix(s,cards.filter(c=>c.secret&&c.jobs.includes('法师')&&canSet(p,c)),2**rank).forEach(c=>setSecret(s,p,c));break;
+    case 'TTN_075t3':mix(s,generatedCards(p,c=>c.secret&&c.jobs.includes('法师')&&canSet(p,c)),2**rank).forEach(c=>setSecret(s,p,c));break;
     case 'TTN_415t':buff(s,u,2,2);drawWhere(s,p,c=>c.type==='weapon');break;
     case 'TTN_415t2':buff(s,u,5,0);tempAttack(s,p,5);break;
     case 'TTN_415t3':buff(s,u,0,5);armor(s,p,5);break;

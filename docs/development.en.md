@@ -32,10 +32,12 @@ The `源码/model/net.js` template requires feature and weight substitution. Rev
 
 If you have a complete matching dataset, run `python3 scripts/prepare.py personal`. See [prepare.py](../scripts/prepare.py) for the required inputs. Review `源码/exp-all.js` as executable code. Back up local data and signing files separately and preserve ignored files when cleaning a workspace.
 
+The import scripts check each dataset separately in the project's `本机资料/` directory, then `~/Desktop/OpenStone/本机资料/`, then the older `~/Desktop/` layout. Keep `炉石/`, `标准/`, `炉石狂野/`, `炉石ALL/` and `炉石冒险/` under `本机资料/`. The older Standard name `炉石标准/` also works. An explicit parent limits the search to that directory and these layouts beneath it.
+
 To regenerate the data, back up your current inputs and prepare the following files.
 
 - The original base directory with `catalog.json`, `compat.json`, `draftdata.json`, `handbook.json` and `art-bounds.json`. Keep this separate from the merged 2.0 catalog.
-- Matching Simplified Chinese card JSON, FFmpeg and a folder containing `炉石标准/` and `炉石狂野/`. Each needs the gallery HTML, card CSV, traits directory and framed card images.
+- Matching Simplified Chinese card JSON, FFmpeg and a folder containing `标准/` and `炉石狂野/`. Each needs the gallery HTML, card CSV, traits directory and framed card images.
 - The full original `App/Cards/` tree, interface files and effects. The import scripts process catalogs and decks. Supply interface images separately.
 
 ```sh
@@ -45,7 +47,7 @@ python3 scripts/collection-data.py --cards "$ZH_CN_JSON" --collection "$SETS/炉
 python3 scripts/prepare.py personal
 ```
 
-Set `BASE_DATA` to the original base directory, `ZH_CN_JSON` to the card JSON file and `SETS` to the parent folder of both galleries. The second command validates deck sizes and E.T.C. band membership.
+Set `BASE_DATA` to the original base directory, `ZH_CN_JSON` to the card JSON file and `SETS` to the parent folder of both galleries. For example, run `SETS="$PWD/本机资料"` from the project root. The second command validates deck sizes and E.T.C. band membership.
 
 The collection import uses the framed prints, card CSV and trait files in `炉石ALL/`. Keep the generated catalog when updating. It preserves the numeric identifiers in existing saves. Regenerate effect designs after importing new cards.
 
@@ -53,7 +55,9 @@ The collection import uses the framed prints, card CSV and trait files in `炉�
 
 Run `python3 scripts/prepare.py personal` to embed any matching `源码/stage-data.json`, `源码/stage-design.json` and `源码/entrance-voices.json` files you already have. Back these up separately. Git excludes them.
 
-To regenerate motion profiles, supply the viewer index and tables in each mode’s `动画/` folder, plus `stage-probes.ndjson` and `field-measures.json` under `源码/private/`. These measurements are local inputs. Set `SETS` to the parent folder of `炉石/`, `炉石标准/` and `炉石狂野/`, then run the following commands in order.
+`scripts/stage-cues.json` maps card IDs and triggers to storyboards and durations. The game draws each action at runtime. Legendary minions without a matching storyboard use actions and props selected from their illustrations in `源码/stage-poses.js`. In a complete personal build, run `node scripts/build-theatre.cjs` to create the offline `动画预览.html` viewer. Comparing a scene with a local GIF requires an optional `源码/private/references.json` mapping.
+
+To regenerate motion profiles, supply the viewer index and tables in each mode’s `动画/` folder, plus `stage-probes.ndjson` and `field-measures.json` under `源码/private/`. These measurements are local inputs. Set `SETS` to the parent folder of `炉石/`, `标准/` and `炉石狂野/`, then run the following commands in order.
 
 ```sh
 python3 scripts/prepare-motion.py --root "$SETS"

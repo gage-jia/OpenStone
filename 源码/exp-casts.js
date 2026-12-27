@@ -433,7 +433,7 @@
  });
  act('CORE_SW_108',(s,p,q,t)=>{hit(s,p,t,2);give(s,p,byCode('SW_108t'))},'unit');
  act('SW_108t',(s,p,q,t)=>hit(s,p,t,2),'unit');
- act('TTN_476',(s,p)=>{const played=schools(p);discover(s,p,cards.filter(x=>spell(x)&&x.spellSchool&&!played.has(x.spellSchool)))});
+ act('TTN_476',(s,p)=>{const played=schools(p);discover(s,p,generatedCards(p,x=>spell(x)&&x.spellSchool&&!played.has(x.spellSchool)))});
  act('WW_009',(s,p,q,t)=>{freeze(s,t);expDig(s,p)},'foe');
  act('CORE_CS2_024',(s,p,q,t)=>{hit(s,p,t,3);freeze(s,t)},'any');
  act('BE_252',(s,p,q,t)=>summonAt(s,p,card(t.id).cost),'ally');
@@ -487,10 +487,10 @@
    });
  });
  act('CORE_CS2_072',(s,p,q,t)=>hit(s,p,t,2),(s,p,q)=>unitList(p,q).filter(v=>!injured(v)));
- act('WW_411',(s,p)=>discover(s,p,cards.filter(c=>other(c,p)&&c.text.includes('快枪'))));
- act('YOG_410',(s,p)=>discover(s,p,cards.filter(c=>other(c,p)&&hasType(c,'机械'))));
+ act('WW_411',(s,p)=>discover(s,p,generatedCards(p,c=>other(c,p)&&c.text.includes('快枪'))));
+ act('YOG_410',(s,p)=>discover(s,p,generatedCards(p,c=>other(c,p)&&hasType(c,'机械'))));
  act('CORE_CS2_074',(s,p)=>improve(s,p,2),null,{can:(s,p)=>!!p.weapon});
- act('CORE_TID_931',(s,p)=>rep(2,()=>give(s,p,pick(s,c=>spell(c)&&c.cost>=5&&other(c,p)))));
+ act('CORE_TID_931',(s,p)=>rep(2,()=>give(s,p,pickOne(s,generatedCards(p,c=>spell(c)&&c.cost>=5&&other(c,p))))));
  act('BE_724',(s,p)=>{for(const k of sample(s,[1,2,3,4,5,6,7,8,9,10,11].filter(n=>byCode('BE_720t'+n)?.jobs[0]!==p.job),3))give(s,p,byCode('BE_720t'+k))});
  act('TTN_719',(s,p)=>rep(3,()=>give(s,p,byCode('TTN_719t'+(Math.floor(rng(s)*8)||'')))));
  act('TTN_728',(s,p)=>discover(s,p,p.deck.filter(id=>hasType(card(id),'机械')),{castPick:'station'}));
@@ -504,7 +504,7 @@
  act('BE_EVENT_108',(s,p)=>{p.oldDiscount=(p.oldDiscount||0)+2;draw(s,p,2)});
  act('CORE_CS2_076',(s,p,q,t)=>destroy(s,t),'enemy');
  act('WW_410',(s,p,q,t)=>{hit(s,p,t,7);draw(s,p,7)},'unit');
- act('ONY_032',(s,p,q,t)=>{const h=t.hp;if(hit(s,p,t,3)===h&&!alive(t))discover(s,p,cards.filter(c=>spell(c)&&other(c,p)))},'any');
+ act('ONY_032',(s,p,q,t)=>{const h=t.hp;if(hit(s,p,t,3)===h&&!alive(t))discover(s,p,generatedCards(p,c=>spell(c)&&other(c,p)))},'any');
  act('REV_939',(s,p,q,t)=>{hit(s,p,t,3);if(!alive(t))queue(p,'any',2,s.turn)},'unit');
  act('SW_405',(s,p,q)=>{
    const x=drawCard(s,p,c=>c.cost<=4&&(effects[c.id]?.death||c.text.includes('亡语')));
@@ -541,7 +541,7 @@
  hooks.end.push((s,p)=>{for(const x of p.castWords||[])x.after=-1});
  act('CORE_AT_055',(s,p,q,t)=>heal(s,t,5),'any');
  act('END_027',(s,p)=>{
-   const past=pastCards(c=>c.hp&&hasType(c,'龙'));
+   const past=pastCards(c=>c.hp&&hasType(c,'龙'),'牧师');
    darkDiscover(s,p,past);
  });
  act('BE_220',(s,p)=>rep(2,()=>give(s,p,pick(s,c=>spell(c)&&shadow(c)))));
@@ -774,7 +774,7 @@
    p.sideQuest=null;
    discover(s,p,cards.filter(beastPart),{castPick:'zombie',title:'选择僵尸兽的基础形态'})
  });
- act('TIME_EVENT_999t',(s,p)=>discover(s,p,cards.filter(c=>spell(c)&&c.jobs.includes(p.job))));
+ act('TIME_EVENT_999t',(s,p)=>discover(s,p,generatedCards(p,c=>spell(c)&&c.jobs.includes(p.job))));
  act('CATA_EVENT_110',(s,p)=>{const parts=[idOf('CATA_EVENT_110')];expSplitSoul(s,parts);for(const id of parts)give(s,p,id)});
  const essence=c=>/^CATA_EVENT_110t[2-7]$/.test(c?.code||'');
  for(let n=2;n<=7;n++)act('CATA_EVENT_110t'+n,(s,p,q,t,c,u,i)=>{

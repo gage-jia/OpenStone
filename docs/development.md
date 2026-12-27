@@ -32,10 +32,12 @@ node -e "new Function(require('./源码/model/embed.cjs'))"
 
 已有配套资源和生成好的卡表时，可以直接运行 `python3 scripts/prepare.py personal`。所需输入见 [prepare.py](../scripts/prepare.py)。`源码/exp-all.js` 是可执行代码，构建前请核对来源。完整资源和签名单独备份，清理工作区时请保留忽略文件。
 
+导入脚本按资料类型分别查找目录，依次检查项目内的 `本机资料/`、`~/Desktop/OpenStone/本机资料/` 和旧版 `~/Desktop/`。可将 `炉石/`、`标准/`、`炉石狂野/`、`炉石ALL/`、`炉石冒险/` 放在 `本机资料/` 下。标准目录也支持旧名 `炉石标准/`。若手动指定父目录，脚本只在该目录及其下的上述布局中查找。
+
 如需从原始数据重建，先备份本机生成文件并准备以下内容。
 
 - 原始基础卡库目录，包含 `catalog.json`、`compat.json`、`draftdata.json`、`handbook.json` 和 `art-bounds.json`。不要用已合并的 2.0 卡库覆盖这份输入。
-- 同版本的简中卡牌数据、FFmpeg，以及包含 `炉石标准/` 和 `炉石狂野/` 的目录。两个目录下都应有卡牌图鉴 HTML、卡牌总表 CSV、特性目录和带框卡面。
+- 同版本的简中卡牌数据、FFmpeg，以及包含 `标准/` 和 `炉石狂野/` 的目录。两个目录下都应有卡牌图鉴 HTML、卡牌总表 CSV、特性目录和带框卡面。
 - 完整的原有 `App/Cards/`、界面与特效素材。下列命令只合并卡库和套牌，界面图片需另外准备。
 
 ```sh
@@ -45,7 +47,7 @@ python3 scripts/collection-data.py --cards "$ZH_CN_JSON" --collection "$SETS/炉
 python3 scripts/prepare.py personal
 ```
 
-其中 `BASE_DATA` 指向原始卡库目录，`ZH_CN_JSON` 指向中文卡牌 JSON 文件，`SETS` 指向两个图鉴目录的父目录。第二条命令会校验主牌数量和酋长乐队的归属。
+其中 `BASE_DATA` 指向原始卡库目录，`ZH_CN_JSON` 指向中文卡牌 JSON 文件，`SETS` 指向两个图鉴目录的父目录，例如在项目根目录运行 `SETS="$PWD/本机资料"`。第二条命令会校验主牌数量和酋长乐队的归属。
 
 全卡库导入读取 `炉石ALL/` 的卡牌总表、特性目录与带框卡面。升级时保留已生成的卡库，避免改变旧存档中的编号。导入新牌后请重跑下节的特效设计脚本。
 
@@ -53,7 +55,9 @@ python3 scripts/prepare.py personal
 
 已有同版本的 `源码/stage-data.json`、`源码/stage-design.json` 或 `源码/entrance-voices.json` 时，运行 `python3 scripts/prepare.py personal` 即可把现有配置打入本机版。请单独备份这三份文件，Git 不会保存它们。
 
-要重建动画配置，先准备三个模式目录各自的 `动画/` 索引与表格，以及 `源码/private/` 下的 `stage-probes.ndjson` 和 `field-measures.json` 两份实测数据。仓库不含这些输入。将 `SETS` 指向包含 `炉石/`、`炉石标准/` 和 `炉石狂野/` 的目录，依次运行以下命令。
+`scripts/stage-cues.json` 按卡牌编号和触发时机记录分镜与时长。对局直接绘制动作。没有对应分镜的传说随从使用 `源码/stage-poses.js` 中按原画选定的动作和道具。完整本机版可运行 `node scripts/build-theatre.cjs` 生成离线的 `动画预览.html`。只有配置了 `源码/private/references.json` 的本机才能在预览中对照原 GIF。
+
+要重建动画配置，先准备三个模式目录各自的 `动画/` 索引与表格，以及 `源码/private/` 下的 `stage-probes.ndjson` 和 `field-measures.json` 两份实测数据。仓库不含这些输入。将 `SETS` 指向包含 `炉石/`、`标准/` 和 `炉石狂野/` 的目录，依次运行以下命令。
 
 ```sh
 python3 scripts/prepare-motion.py --root "$SETS"

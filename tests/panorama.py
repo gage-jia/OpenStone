@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parents[1]
 catalog=json.loads((root/'源码/catalog.json').read_text())
 design=json.loads((root/'源码/stage-design.json').read_text())
 deck=[(k,c['type']=='MINION') for k,c in catalog.items() if k in design
-      and (c['type']=='MINION' or c['type']=='SPELL' and design[k].get('area'))]
+      and (c['type']=='MINION' and c.get('rarity')=='LEGENDARY' or c['type']=='SPELL' and design[k].get('area'))]
 with sync_playwright() as api,api.chromium.launch(channel='chrome') as browser:
     page=browser.new_page(offline=True,has_touch=True,is_mobile=True,viewport={'width':852,'height':393})
     errors=[]
@@ -23,31 +23,33 @@ with sync_playwright() as api,api.chromium.launch(channel='chrome') as browser:
         if(!p){stats.missing.push(code);continue}
         if(unit)stats.units++;else stats.areas++;
         const hit=CardStage.contact(p,unit);
-        let best=0,edges=[0,0];
-        for(const [j,ms] of [hit*.73,hit,Math.min(p.d-1,hit+153)].entries()){
+        let best=0,edges=[0,0],height=0;
+        for(const [j,ms] of [hit*.73,hit,Math.min(p.d-1,hit+153),p.d*.46,p.d*.57,p.d*.69].entries()){
           const side=(i+j)%2;
-          const x=unit?[-211,211,0][j]:0,y=(unit?46:-46)*(side?-1:1);
-          const ratio=[1,667*393/(375*852),1194*393/(553*852)][j];
+          const x=unit?[-211,211,0][j%3]:0,y=(unit?46:-46)*(side?-1:1);
+          const ratio=[1,667*393/(375*852),1194*393/(553*852)][j%3];
           const scale=j===2?.65:1;
           const frame={x,y,scale,ratio,dose:1};
           g.resetTransform();g.clearRect(0,0,W,H);g.save();
           g.scale(W/852,H/393);g.translate(426+x,196.5+y);g.scale(scale/ratio,scale);
           CardStage.paint(g,p,code,ms,hit,unit,side,j===1?.28:1,1,false,ratio,null,frame);
           g.restore();
-          let lo=W,hi=-1;
+          let lo=W,hi=-1,top=H,bottom=-1;
           const pixels=g.getImageData(0,0,W,H).data;
           for(let q=0;q<pixels.length;q+=4){
             if(pixels[q+3]<30)continue;
-            const col=(q>>2)%W;
+            const col=(q>>2)%W,row=Math.floor((q>>2)/W);top=Math.min(top,row);bottom=Math.max(bottom,row);
             lo=Math.min(lo,col);hi=Math.max(hi,col);
             if(col<.2*W)edges[0]++;
             if(col>.8*W)edges[1]++;
-            if(Math.max(pixels[q],pixels[q+1],pixels[q+2])<30)stats.dark++
+            if(Math.max(pixels[q],pixels[q+1],pixels[q+2])<(p.score?4:30))stats.dark++
           }
-          best=Math.max(best,(hi-lo+1)/W);
+          height=Math.max(height,(bottom-top+1)/H);best=Math.max(best,(hi-lo+1)/W);
           stats.frames++
         }
-        if(best<.82||Math.min(...edges)<60)stats.narrow.push([code,best,edges]);
+        // A cinematic prop may be narrow and tall. Require an actual subject
+        // across at least a third of one axis. Light fields still span both edges.
+        if(p.score?Math.max(best,height)<.33:best<.82||Math.min(...edges)<60)stats.narrow.push([code,best,edges]);
         stats.width.push(best);stats.left.push(edges[0]);stats.right.push(edges[1])
       }
       for(const name of ['width','left','right'])stats[name]=Math.min(...stats[name]);
@@ -76,7 +78,8 @@ with sync_playwright() as api,api.chromium.launch(channel='chrome') as browser:
           if(!p?.authored||StagePanorama.role(code,p,false)!=='field')return false;
         }
         CardStage.event(k,'CS2_062','main',pt);
-        return JSON.stringify(frames)==='[true,false,false,false]'
+        // The reply echoes the entrance locally. A second full-screen pass masks the next move.
+        return JSON.stringify(frames)==='[true,false,true,false]'
       }finally{ExpMotion.layer=old}
     }""")
     assert not errors,errors

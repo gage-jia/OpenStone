@@ -1,11 +1,12 @@
 """Compile local deck strings, sideboard hosts and card links for offline play."""
 from pathlib import Path
 import json,sys
+from local_sources import source_dir
 root=Path(__file__).resolve().parents[1]
-source=Path(sys.argv[1]).expanduser() if len(sys.argv)>1 else Path.home()/'Desktop'
+source=Path(sys.argv[1]).expanduser() if len(sys.argv)>1 else None
 data={}
 for mode in ['狂野','标准']:
-    html=(source/('炉石'+mode)/'卡牌图鉴.html').read_text()
+    html=(source_dir('炉石'+mode,source)/'卡牌图鉴.html').read_text()
     d=json.loads(html.split('const data=',1)[1].split(';\nconst {cards:',1)[0])
     entries={}
     for code,x in d['cards'].items():

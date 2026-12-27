@@ -90,7 +90,7 @@
  death('BE_993',(s,p)=>modifyOne(s,p,dark,{cost:-2}));
  body('BE_994',(s,p,q,u,t)=>{if(t){damage(s,t,6);if(alive(t)){buff(s,u,0,6);guard(s,u)}}},'unit');
  regUnit('BE_998',{hurt:(s,p,q)=>kill(s,q)});
- play('CATA_EVENT_000',(s,p)=>give(s,p,C('TID_711')));
+ play('CATA_EVENT_000',(s,p)=>give(s,p,pickOne(s,pastCards(c=>unit(c)&&c.mechanics?.includes('COLOSSAL')))));
  Object.assign(hibernation,{CORE_BT_156:2,WW_375:6,TTN_840:-1});
  play('CORE_CFM_790',(s,p,q)=>pull(s,q,unit,true));
  twice('CORE_DMF_067',(s,p,q)=>{draw(s,p);draw(s,q)});
@@ -133,7 +133,7 @@
    if(p.hand[i]!=null)followCard(s,p,i,{xFee:1})
  });
  play('END_034',(s,p,q)=>{kill(s,q);const v=pickOne(s,locations(q));if(v)v.hp=0;if(q.weapon)destroyWeapon(s,q)});
- play('END_036',(s,p)=>discover(s,p,cards.filter(c=>c.text.includes('回溯')&&c.code!=='END_036')));
+ play('END_036',(s,p)=>discover(s,p,generatedCards(p,c=>c.text.includes('回溯')&&c.code!=='END_036')));
  play('END_037',(s,p,q)=>{const n=openSlots(p);repeated(n,()=>summon(s,p,random(s,dragon)));heal(s,p,p.maxHp);q.extraTurn=true});
  death('TIME_EVENT_300',(s,p)=>summon(s,p,C('CORE_NEW1_021')));
  regUnit('CORE_NEW1_021',{start:(s,p,q)=>all(p,q).forEach(v=>destroy(s,v))});
@@ -145,7 +145,7 @@
  }
  play('TTN_083',(s,p)=>put(s,p,id('TTN_083t'),4));
  regUnit('TTN_083t',{castOnDraw:(s,p)=>summon(s,p,C('TTN_083t'))});
- play('TTN_714',(s,p)=>discover(s,p,cards.filter(c=>c.type==='weapon')));
+ play('TTN_714',(s,p)=>discover(s,p,generatedCards(p,c=>c.type==='weapon')));
  play('TTN_718',(s,p)=>give(s,p,pickOne(s,p.opening||[])));
  play('TTN_723',(s,p)=>{drawWhere(s,p,mech);p.xMech=(p.xMech||0)+2});
  play('TTN_832',(s,p)=>damage(s,p,4));
@@ -402,16 +402,51 @@
  play('BE_259',(s,p)=>repeated(2,()=>{const v=summon(s,p,C('BE_254'));if(v){v.frozen=true;v.xThaw=15}}));
  play('BE_270',(s,p)=>{for(let i=0;i<2;i++){const k=card(p.deck.at(-1));draw(s,p);if(k&&!unit(k))summon(s,p,C('CS2_033'))}});
  const oldGod=c=>['BE_009','BE_013','BE_017','BE_784'].includes(c.code);
- body('BE_EVENT_105',(s,p,q,u)=>{
-   if(!used(p,oldGod))return;
-   const choice=rng(s),flip=choice>.95?5:Math.floor(choice/.19);
-   if(flip===0)repeated(Math.min(30,spellCount(p)),()=>{if(alive(p)&&alive(q))playFree(s,p,random(s,spell))});
-   if(flip===1)repeated(10-p.hand.length,()=>{if(give(s,p,random(s,spell)))followCard(s,p,p.hand.length-1,{xFree:s.turn})});
-   if(flip===2)for(const v of [p,q])repeated(openSlots(v),()=>{const x=summon(s,v,random(s,unit));if(v===p)rush(x)});
-   if(flip===3)for(const v of mixed(s,crew(q),3)){if(!openSlots(p))break;q.board.splice(q.board.indexOf(v),1);v.side=p.side;v.fresh=true;v.ready=false;p.board.push(v)}
-   if(flip===4)for(const v of other(p,q,u)){buff(s,u,v.atk,v.hp);destroy(s,v)}
-   if(flip===5)for(let i=0;i<50&&alive(p)&&alive(q);i++)damage(s,pickOne(s,[...enemies(q),...enemies(p)]),10)
- });
+ // Both prints use the same wheel. The local card text gives no odds, so
+ // keep the existing Horusath weights: 19% each, 5% for Rod of Roasting.
+ function spinWheel(s,p,q,u){
+   const running=()=>s.phase==='battle'&&alive(p)&&alive(q);
+   if(!running()||s.spinningWheel)return;
+   const roll=Math.min(6,1+Math.floor(rng(s)/.19)),result=C('DMF_004t'+roll);
+   log(s,'ability',p.side,'命运之轮转到「'+result.name+'」',{id:result.id,from:u.uid});
+   // Guard nested replays only. A second battlecry rolls independently.
+   s.spinningWheel=true;
+   try{
+     if(roll===1){
+       // Count before casting: the new spells also enter the match history.
+       const n=Math.min(30,spellCount(p));
+       const options=generatedCards(p,c=>spell(c)&&effects[c.id]?.play);
+       for(let i=0;i<n&&running()&&options.length&&(s.freeDepth||0)<8;i++){
+         const remaining=options.slice();
+         while(remaining.length){
+           const j=Math.floor(rng(s)*remaining.length);
+           if(playFree(s,p,remaining.splice(j,1)[0]))break;
+         }
+       }
+     }else if(roll===2){
+       const options=generatedCards(p,spell);
+       repeated(10-p.hand.length,()=>{if(give(s,p,pickOne(s,options)))followCard(s,p,p.hand.length-1,{xFree:s.turn})});
+     }else if(roll===3){
+       const options=generatedCards(p,unit);
+       for(const owner of [p,q])repeated(openSlots(owner),()=>{
+         const v=summon(s,owner,pickOne(s,options));if(owner===p)rush(v);
+       });
+     }else if(roll===4){
+       for(const v of mixed(s,crew(q),Math.min(3,openSlots(p)))){
+         q.board.splice(q.board.indexOf(v),1);p.board.push(v);
+         Object.assign(v,{side:p.side,attacks:0,fresh:true,ready:!!(v.rush||v.haste)});
+       }
+     }else if(roll===5){
+       for(const v of other(p,q,u)){buff(s,u,v.atk,v.hp);destroy(s,v)}
+     }else{
+       // Resolve actual Pyroblasts, including secrets and immunity. An
+       // invulnerable board must not lock the live game or the AI worker.
+       for(let i=0;i<50&&running();i++)if(!playFree(s,p,C('EX1_279')))break;
+     }
+   }finally{delete s.spinningWheel}
+ }
+ body('BE_EVENT_105',(s,p,q,u)=>{if(used(p,oldGod))spinWheel(s,p,q,u)});
+ body('DMF_004',(s,p,q,u)=>{if(spellCount(p)>=10)spinWheel(s,p,q,u)});
  play('CORE_BOT_256',(s,p)=>summon(s,p,roll(s,p.hand.length)));
  death('CORE_DRG_107',(s,p)=>gain(s,p,'EX1_277'));
  play('CORE_EDR_001',(s,p)=>repeated(2,()=>give(s,p,random(s,c=>spell(c)&&c.jobs.includes('法师')))));
@@ -439,14 +474,14 @@
  play('CORE_DMF_511',(s,p)=>p.xCombo=(p.xCombo||0)+2);
  play('CORE_EX1_131',(s,p,q,t,combo)=>{if(combo)summon(s,p,C('EX1_131t'))});
  play('CORE_EX1_134',(s,p,q,t,combo)=>{if(combo)damage(s,t,3)},conditionalCombo);
- play('CORE_KAR_069',(s,p)=>give(s,p,random(s,c=>nonClass(p,c))));
+ play('CORE_KAR_069',(s,p)=>give(s,p,pickOne(s,generatedCards(p,c=>nonClass(p,c)))));
  death('CORE_ULD_280',(s,p,q)=>bounce(s,q,pickOne(s,crew(q))));
  play('TIME_875',(s,p,q)=>{const i=q.hand.findIndex(k=>card(k).code==='TIME_875t');if(i>=0){takeFromHand(q,i);q.hp=Math.ceil(q.hp/2)}});
  body('TIME_875t',(s,p,q,u)=>{draw(s,p);if(p.board.includes(u))p.board.splice(p.board.indexOf(u),1);put(s,p,u.id)});
  end('TTN_730 TTN_730t VAC_464t26',(s,p,q,u)=>copy(s,p,u));
- play('TTN_925',(s,p)=>discover(s,p,cards.filter(c=>spell(c)&&c.cost<=3&&nonClass(p,c))));
+ play('TTN_925',(s,p)=>discover(s,p,generatedCards(p,c=>spell(c)&&c.cost<=3&&nonClass(p,c))));
  play('WW_363',(s,p,q,t,combo)=>{if(combo||expQuick(s,p))coin(s,p)});
- regUnit('WW_364t',{afterAttack:(s,p)=>discover(s,p,cards.filter(c=>nonClass(p,c)).map(c=>modifyCard(c,{cost:-3})))});
+ regUnit('WW_364t',{afterAttack:(s,p)=>discover(s,p,generatedCards(p,c=>nonClass(p,c)).map(c=>modifyCard(c,{cost:-3})))});
  play('WW_413',(s,p,q,t)=>{if(p.xDigs>=2)destroy(s,t)},condTarget((s,p)=>p.xDigs>=2,'enemy'));
  play('WW_417',(s,p)=>{const extra=expQuick(s,p);expDig(s,p);if(extra)expDig(s,p)});
  death('WW_417',(s,p)=>expDig(s,p));
@@ -494,7 +529,7 @@
  play('TTN_484',(s,p)=>discover(s,p,pastPool(c=>unit(c)&&c.rarity===3&&c.jobs.includes('牧师'))));
  death('TIME_040',(s,p)=>give(s,p,pickOne(s,pastPool(c=>unit(c)&&c.cost===5))));
  death('TIME_052',(s,p)=>summon(s,p,pickOne(s,pastPool(unit))));
- regUnit('TIME_013',{spell:(s,p)=>discover(s,p,pastPool(school('NATURE')))});
+ regUnit('TIME_013',{spell:(s,p)=>discover(s,p,pastCards(school('NATURE'),'萨满祭司'))});
  play('TIME_861',(s,p)=>{
    const key=s.track=(s.track||0)+1;
    for(const c of mixed(s,pastPool(spell),3)){
@@ -956,10 +991,11 @@
  });
  hooks.rattle.push((s,p,q,u)=>{if(u.xSerpent)summon(s,p,C('VAC_945t'))});
 
- // Fallback to the fully implemented corrupted Dream cards when the old
- // Darkmoon Faire set is outside the installed card library.
+ // Corrupted prints are non-collectible upgrades. Restrict them to the
+ // original Darkmoon Faire set and its mini-set, not the Dream tokens.
+ const corruptedPrints=library.filter(c=>/^(DMF|YOP)_/.test(c.code)&&c.text?.startsWith('已腐蚀')&&c.parents?.length);
  play('BE_EVENT_104',(s,p)=>{
-   if(card(s.source.playedId)?.handActive)discover(s,p,[2710,2711,2712,2713,2714],{title:'发现一张已腐蚀的牌'})
+   if(card(s.source.playedId)?.handActive)discover(s,p,corruptedPrints.filter(c=>c.playable),{title:'发现一张已腐蚀的牌'})
  });
  regUnit('CORE_EDR_004_2026',effects[id('CORE_EDR_004')]);
  regUnit('TIME_038t1 TIME_038t2 TIME_038t3',effects[id('TIME_038')]);
@@ -970,7 +1006,7 @@
    play(k,(s,p)=>{
      if(!give(s,p,pupil))return;
      const poolOfSpells=k==='TSC_052'?pool(p,c=>spell(c)&&c.cost<=3&&!c.quest)
-       :pastPool(c=>spell(c)&&c.cost>=7&&effects[c.id]?.play);
+       :pastCards(c=>spell(c)&&c.cost>=7,'德鲁伊');
      discover(s,p,poolOfSpells,{xChoice:'lesson',slot:p.hand.length-1,pupil,title:'教给小学生一项法术'})
    })
  }
@@ -1107,4 +1143,45 @@
  }
  hooks.step.push(s=>{for(const p of s.p)sync(s,p,s.p[1-p.side])});
  hooks.death.push((s,p,q,u)=>{if(['NEW1_033','BE_230','CORE_CATA_001','WW_435','ETC_109'].includes(card(u.id).code)){sync(s,p,q);sync(s,q,p)}});
+}
+
+// Own-deck discoveries share Tracking's deferred choice queue. Filter when
+// each choice opens so a repeated battlecry cannot offer cards already drawn.
+const rafaamCard=c=>/^TIME_005(t[1-9])?$/.test(c?.code);
+function selfTutorPool(ids,kind){
+ if(kind==='rafaam')return ids.filter(id=>rafaamCard(card(id)));
+ if(kind==='class')return ids.filter(id=>card(id)?.jobs.some(job=>job!=='中立'));
+ if(kind==='spell'||kind==='cast')return ids.filter(id=>card(id)?.type==='spell');
+ return ids;
+}
+{
+ const tutor=(s,p,kind)=>discover(s,p,p.deck,{mode:'toyBox',selfTutor:kind});
+ const register=(keys,play)=>{for(const code of keys.split(' '))if(byCode(code))reg(code,{play})};
+ register('DMF_516',(s,p)=>tutor(s,p,'all'));
+ register('REV_948 CORE_REV_948',(s,p)=>tutor(s,p,'class'));
+ register('REV_901 CORE_REV_901',(s,p)=>{if(locations(p).length)tutor(s,p,'copy')});
+ register('ETC_359',(s,p)=>{if(p.overload>0||p.xLockedMana>0)tutor(s,p,'spell')});
+ register('WC_803',(s,p)=>{if(p.tutorHealTurn===s.turn)tutor(s,p,'spell')});
+ register('ULD_236',(s,p)=>tutor(s,p,'cast'));
+ if(byCode('SW_045'))reg('SW_045',{});
+ hooks.choose.unshift((s,p,ch,c)=>{
+   const kind=ch.selfTutor;
+   if(!kind)return;
+   if(kind==='copy'){give(s,p,c);return true}
+   if(kind==='cast'){
+     const i=p.deck.lastIndexOf(c.id);
+     if(i>=0)playFree(s,p,p.deck.splice(i,1)[0]);
+     return true;
+   }
+   // Snapshot actual prints, including discounts and foil variants. Draw
+   // triggers may shuffle fresh copies into the deck as we resolve.
+   const copies=kind==='class'||kind==='all'
+     ?p.deck.filter(id=>card(id)?.name===c.name).reverse():[c.id];
+   for(const id of copies){
+     const i=p.deck.lastIndexOf(id);
+     if(i>=0)take(s,p,p.deck.splice(i,1)[0]);
+   }
+   if(kind==='trade')finishTrade(s,p,ch.tradeId,ch.tradeCode);
+   return true;
+ });
 }

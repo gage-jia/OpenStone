@@ -248,6 +248,7 @@ function draw(){
  if(!playing())return;clearHover();
  const phase=s?.phase||'gate',p=player();
  main.className='tavern bg-'+phase;
+ if(!matching&&live())Dashboard.mount();else Dashboard.stop();
  const content=matching||!s?gate():phase==='hero'?heroScreen():phase==='result'?result():table();
  main.innerHTML=content+(matching||phase==='gate'?'':btn('settings','','bgCog','aria-label="设置"'))+
  (phase==='result'?btn('home',icon('back',26),'bgBack','aria-label="返回首页"'):'')+

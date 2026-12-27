@@ -90,7 +90,7 @@
  death('DINO_130',(s,p)=>{summon(s,p,hatch);addAll(s,p,1,1)});
  play('BT_134',(s,p,q,t)=>damage(s,t,sd(p,3)),'unit',{cost:(s,p)=>p.maxMana>=7?0:3});
  play('CS2_012',(s,p,q,t)=>{damage(s,t,sd(p,4));blast(s,enemies(q).filter(v=>v!==t),sd(p,1))},'foe');
- play('EDR_848',(s,p,q,t)=>{heal(s,t,6);repeat(3,()=>give(s,p,pickOne(s,cards.filter(x=>x.jobs.includes('德鲁伊')&&x.type==='spell'&&x.code!=='EDR_848'))))},'any');
+ play('EDR_848',(s,p,q,t)=>{heal(s,t,6);repeat(3,()=>give(s,p,pickOne(s,generatedCards(p,x=>x.jobs.includes('德鲁伊')&&x.type==='spell'&&x.code!=='EDR_848'))))},'any');
  play('FIR_906',(s,p)=>{addAll(s,p,1,1);if(discard(s,p,x=>x.spellSchool==='NATURE'))addAll(s,p,1,1)});
  play('MIS_301',(s,p)=>{summon(s,p,treant);draw(s,p,crew(p).filter(v=>card(v.id).name==='树人').length)});
  play('TIME_023',(s,p)=>repeat(2,()=>p.deck.length?take(s,p,p.deck.shift()):draw(s,p)));
@@ -530,7 +530,7 @@
  play('GDB_301',(s,p)=>rollCards(s,p,pool(p,x=>fire(x)&&x.code!=='GDB_301'),10-p.hand.length,{setCost:1}));
  play('GDB_303',(s,p)=>rollCards(s,p,pool(p,fire),5,{cost:-2},true));
  death('TLC_226',(s,p)=>drawWhere(s,p,spell),{play:(s,p,q,t,c,u)=>repeat(kindredTimes(p,u.id),()=>copyOf(s,p,u))});
- play('TLC_334',(s,p)=>findChanged(s,p,cards.filter(x=>!x.generatedOnly&&spell(x)&&x.cost>=8),{setCost:1}));
+ play('TLC_334',(s,p)=>findChanged(s,p,generatedCards(p,x=>!x.generatedOnly&&spell(x)&&x.cost>=8),{setCost:1}));
  play('TOY_376',(s,p)=>drawModified(s,p,x=>x.spellSchool==='FROST',{autoDiscount:true}));
  play('UNG_941',(s,p)=>findChanged(s,p,pool(p,x=>spell(x)&&x.code!=='UNG_941'),{cost:-2}));
  reg('VAC_435');
@@ -758,7 +758,7 @@
  hooks.choose.push((s,p,ch,x)=>{
    if(ch.aSpark){
      const job=x.id===2307?'法师':'德鲁伊';
-     discover(s,p,cards.filter(v=>!v.generatedOnly&&spell(v)&&v.jobs.includes(job)&&v.code!=='EDR_872'));
+     discover(s,p,generatedCards(p,v=>!v.generatedOnly&&spell(v)&&v.jobs.includes(job)&&v.code!=='EDR_872'));
      return true;
    }
    switch(ch.mode){
@@ -905,18 +905,24 @@
    const n=u.aTree=(u.aTree||0)+1;
    summon(s,p,randomUnit(s,n));armor(s,p,n);draw(s,p,n);p.mana=Math.min(p.maxMana,p.mana+n);
  });
- play('VAC_506',(s,p)=>repeat(2,()=>placeLocation(s,p,pickOne(s,cards.filter(x=>x.type==='location')))));
- play('TIME_810',(s,p,q,t,combo,u)=>{
-   const n=u.aCity=(u.aCity||0)+1;
+ play('VAC_506',(s,p)=>{
+   const sites=generatedCards(p,x=>x.type==='location');
+   repeat(Math.min(2,openSlots(p)),()=>placeLocation(s,p,pickOne(s,sites)));
+ });
+ const silvermoon=(s,p,q,t,combo,u)=>{
+   const n=u.aCity=(u.aCity??(is(u,'TIME_810t2')?2:is(u,'TIME_810t1')?1:0))+1;
    const v=n>=3?soft(s,crew(q)):pickOne(s,crew(q));
    if(!v)return;
    const hp=v.hp,d=damage(s,v,5);if(n>=2&&d>hp)damage(s,q,d-hp);
- },'enemies');
+   if(u.hp&&n<3)u.id=byCode('TIME_810t'+n).id;
+ };
+ for(const k of ['TIME_810','TIME_810t1','TIME_810t2'])play(k,silvermoon,'enemies');
  play('TIME_436',(s,p,q,t,combo,u)=>{
    const n=u.aStream=(u.aStream||0)+1,test=x=>x.cost>=5&&hasType(x,'龙');
    if(n===1)summon(s,p,randomUnit(s,null,test));
    else discover(s,p,pool(p,test),{mode:'aDragonStream',copy:n>=3});
- },null,{can:(s,p,q,v)=>openSlots(p)>0||v?.hp===1});
+   if(u.hp&&n<3)u.id=byCode('TIME_436t'+n).id;
+ },null,{can:(s,p,q,v)=>roomForLocationEffect(p,v)});
  hooks.choose.push((s,p,ch,x)=>{
    if(ch.mode==='aDragonStream'){summon(s,p,x);if(ch.copy)give(s,p,x);return true}
  });
@@ -986,7 +992,7 @@
  play('GDB_128',(s,p)=>shuffle((p.aOutsideDemons||[]).slice(),s).forEach(id=>summon(s,p,id)));
  play('VAC_941',(s,p)=>{
    p.skillJob='术士';p.imbued=false;delete p.powerOverride;p.used=false;
-   const list=cards.filter(v=>!v.generatedOnly&&v.jobs.includes('术士')&&v.code!=='VAC_941');
+   const list=generatedCards(p,v=>!v.generatedOnly&&v.jobs.includes('术士')&&v.code!=='VAC_941');
    for(const zone of [p.deck,p.hand])zone.forEach((id,i)=>{
      if(!card(id).jobs.includes('术士'))zone[i]=modifyCard(pickOne(s,list),{cost:-1,generated:true});
    });
@@ -1014,9 +1020,9 @@
    }
    p.overload+=3;
  },'space');
- play('GDB_857',(s,p)=>findChanged(s,p,pastCards(x=>x.hp&&x.cost===10,'法师'),{setCost:1}));
+ play('GDB_857',(s,p)=>findChanged(s,p,pastCards(x=>x.hp&&x.cost===10,'德鲁伊'),{setCost:1}));
  play('TIME_857',(s,p)=>repeat(2,()=>findChanged(s,p,pastCards(x=>spell(x)&&x.spellSchool==='ARCANE','法师'),{cost:-2})));
- reg('TIME_013',{spell:(s,p)=>discover(s,p,pastCards(x=>spell(x)&&x.spellSchool==='NATURE'))});
+ reg('TIME_013',{spell:(s,p)=>discover(s,p,pastCards(x=>spell(x)&&x.spellSchool==='NATURE','萨满祭司'))});
  play('MIS_701',(s,p,q)=>allUnits(p,q).forEach(v=>transform(s,v,pickOne(s,pastCards(x=>x.hp&&legend(x))))));
  reg('TOY_355');
  hooks.death.push((s,p,q,u)=>{
@@ -1194,7 +1200,7 @@
  };
  token(2423,'上层精灵小学生',2,2,[],{payloadKind:'student',text:'战吼：施放学会的法术。'},2,{play:aLesson});
  play('TIME_704',(s,p)=>{
-   if(give(s,p,2423))discover(s,p,pastCards(x=>spell(x)&&x.cost>=7&&effects[x.id]?.play),{mode:'aTeach',slot:p.hand.length-1,title:'教给小学生一项法术'});
+   if(give(s,p,2423))discover(s,p,pastCards(x=>spell(x)&&x.cost>=7,'德鲁伊'),{mode:'aTeach',slot:p.hand.length-1,title:'教给小学生一项法术'});
  });
  for(let i=1;i<=15;i++)token(2423+i,'童话泥浆怪',i,i,[],{payloadKind:'student',text:'战吼：施放学会的法术。'},i,{play:aLesson});
  play('TOY_504',(s,p)=>repeat(2,()=>{
@@ -1303,16 +1309,18 @@
    can:(s,p,q,v)=>!!card(v.id)?.payload,
    play:(s,p,q,t,c,u)=>playFree(s,p,card(u.id).payload,false,t)
  });
+ reg('GDB_136t',effects[2449]);
  death('GDB_447',(s,p)=>placeLocation(s,p,2449));
  hooks.play.push((s,p,q,x)=>{
    if(!spell(x))return;
-   for(const v of locations(p))if(sameCard(v.id,2449)&&!card(v.id).payload)v.id=modifyCard(v.id,{payload:originalId(x)});
+   for(const v of locations(p))if((sameCard(v.id,2449)||is(v,'GDB_136t'))&&!card(v.id).payload)
+     v.id=modifyCard(card(v.id).golden?foilId(2449):2449,{payload:originalId(x)});
  });
  // 选择分支后才请求合法目标。保留存档中的 34.0 抉择牌和旧版本牌范围。
  const aOne=c=>c?.mechanics?.includes('CHOOSE_ONE');
  play('WON_015',(s,p)=>{p.aFortress=s.turn});
  play('TTN_503',(s,p)=>{p.aChooseBoth=(p.aChooseBoth||0)+1});
- play('EDR_273',(s,p)=>discover(s,p,cards.filter(x=>aOne(x)&&!x.jobs.includes(p.job)&&!x.generatedOnly)));
+ play('EDR_273',(s,p)=>discover(s,p,generatedCards(p,x=>aOne(x)&&!x.jobs.includes(p.job)&&!x.generatedOnly)));
  play('TIME_707',(s,p)=>{
    const list=pastCards(aOne);
    if(!list.length)return;
@@ -1374,7 +1382,7 @@
      case 2151:summonMany(s,p,wolf,2);break;
      case 2152:summonMany(s,p,woods,3);break;
      case 2153:summonMany(s,p,eagle,2);break;
-     case 2307:case 2308:discover(s,p,cards.filter(v=>!v.generatedOnly&&spell(v)&&v.jobs.includes(x.id===2307?'法师':'德鲁伊')&&v.code!=='EDR_872'));break;
+     case 2307:case 2308:discover(s,p,generatedCards(p,v=>spell(v)&&v.jobs.includes(x.id===2307?'法师':'德鲁伊')&&v.code!=='EDR_872'));break;
      case 2402:if(alive(u))u.spellPower=(u.spellPower||0)+1;break;
      case 2403:case 2450:drawWhere(s,p,spell);break;
      case 2451:drawWhere(s,p,unit);break;

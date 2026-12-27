@@ -1,27 +1,33 @@
 // Native updates are pushed on charging/level changes. A browser without
 // battery access never displays a fabricated reading.
 globalThis.Dashboard=(()=>{
- let timer=0,level=null,charging=false,queried=false;
- function stop(){clearTimeout(timer)}
+ let bar=null,timer=0,level=null,charging=false,queried=false;
+ function stop(){
+   clearTimeout(timer);
+   bar?.remove();bar=null;
+ }
  function battery(value,connected){
    level=Number.isFinite(value)&&value>=0&&value<=1?Math.round(value*100):null;
    charging=!!connected;
-   const el=main.querySelector('.homeBattery');
+   paintBattery();
+ }
+ function paintBattery(){
+   const el=bar?.querySelector('.homeBattery');
    if(!el)return;
    el.hidden=level==null;
-   if(el.hidden)return;
+   if(el.hidden){el.removeAttribute('aria-label');return}
    el.style.setProperty('--remaining',level+'%');
    el.classList.toggle('charging',charging);
    el.classList.toggle('low',level<=20);
    el.setAttribute('aria-label','电量 '+level+'%'+(charging?'，已接通电源':''));
  }
  function tick(){
-   stop();
-   if(document.hidden||view!=='home')return;
-   const now=new Date(),clock=main.querySelector('.homeTime');
-   if(!clock)return;
-   clock.textContent=now.toTimeString().slice(0,5);
-   main.querySelector('.homeBalance').textContent=Ladder.current(now).coins;
+   clearTimeout(timer);
+   if(document.hidden||!bar?.isConnected)return;
+   const now=new Date();
+   bar.querySelector('.homeTime').textContent=now.toTimeString().slice(0,5);
+   const balance=bar.querySelector('.homeBalance');
+   if(balance)balance.textContent=Ladder.current(now).coins;
    timer=setTimeout(tick,60030-now.getSeconds()*1000-now.getMilliseconds());
  }
  document.addEventListener('visibilitychange',tick);
@@ -42,11 +48,17 @@ globalThis.Dashboard=(()=>{
    }).join('');
  }
  function mount(){
-   main.insertAdjacentHTML('beforeend','<div class="homeStatus">'+trim()+
-     '<span class="homeFriends" aria-label="好友"></span><time class="homeTime"></time>'+
-     '<span class="homeWallet"><b class="homeBalance"></b></span>'+
-     '<span class="homeBattery" role="img" hidden><i></i><svg viewBox="0 0 24 30"><path d="M9 1h10l-6 11h9L8 29l3-12H3Z"/></svg></span></div>');
-   tick();battery(level,charging);
+   if(bar?.isConnected)return;
+   const home=view==='home';
+   bar=document.createElement('div');
+   bar.className=home?'homeStatus':'homeStatus matchStatus';
+   bar.innerHTML=(home?trim()+'<span class="homeFriends" aria-label="好友"></span>'+
+     '<span class="homeWallet"><b class="homeBalance"></b></span>':'')+
+     '<time class="homeTime"></time>'+
+     '<span class="homeBattery" role="img" hidden><i></i><svg viewBox="0 0 24 30"><path d="M9 1h10l-6 11h9L8 29l3-12H3Z"/></svg></span>';
+   // The board reconciler owns every child of main during a match.
+   (home?main:shell).append(bar);
+   tick();paintBattery();
    if(!queried&&navigator.getBattery){
      queried=true;
      navigator.getBattery().then(b=>{

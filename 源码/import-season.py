@@ -1,8 +1,11 @@
-"""Compile the provided Chinese card index. No downloads or implicit directory search."""
+"""Compile the provided local Chinese arena card index without downloads."""
 from pathlib import Path
 import csv,json,sys,re,collections,hashlib
-root=Path(sys.argv[1])
 src=Path(__file__).resolve().parent
+sys.path.insert(0,str(src.parent/'scripts'))
+from local_sources import source_path
+if len(sys.argv)!=2:raise SystemExit('用法 python3 源码/import-season.py <炉石目录>')
+root=source_path('炉石',sys.argv[1])
 def read(p):return list(csv.DictReader((root/p).open(encoding='utf-8-sig')))
 def write(file,table):(src/file).write_text(json.dumps(table,ensure_ascii=False,separators=(',',':')))
 rows=read('卡牌总表.csv')
@@ -29,6 +32,9 @@ for n,(code,c) in enumerate(index.items(),1):
  if c['符文']:runes[code]=[c['符文'].count(k) for k in ['鲜血','冰霜','邪恶']]
  obj=dict(id=code,number=n,name=c['中文名'],dbfId=int(c['DBF编号'] or 0),cardClass=classes.get(j[0],'NEUTRAL'),jobs=j,desc=text,type={'法术':'SPELL','英雄':'HERO','随从':'MINION','武器':'WEAPON','地标':'LOCATION','英雄技能':'POWER'}[c['类型']],rarity=rr,group=group,cost=int(c['费用'] or 0),attack=int(c['攻击'] or 0),health=int(c['生命或耐久'] or 0),set=sets.get(c['系列'],c['系列']),traits=list(filter(None,c['特性与引用'].split('、'))),links=re.findall('〔(.*?)〕',c['衍生与关联']),parents=re.findall('〔(.*?)〕',c['来源牌']),collectible=group in ('选牌','起始牌组补充'))
  if code in dur:obj['durability']=dur[code]
+ if obj['type']=='LOCATION':
+  if obj['health']<=0:raise ValueError('Missing location durability: '+code)
+  obj['durability']=obj['health']
  if tribe in schools:obj['spellSchool']=schools[tribe]
  races=[race[r] for r in tribe.split(' / ') if r in race]
  if races:obj['races']=races;obj['race']=races[0]

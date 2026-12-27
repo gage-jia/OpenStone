@@ -37,6 +37,185 @@
    if(!ch.mEffect||!handlers[ch.mEffect])return false;
    handlers[ch.mEffect](s,p,s.p[1-p.side],ch,c,entity(s,ch.uid));return true
  });
+ // Explicit sources, including historical prints and other classes. A
+ // normal class Discover must not be applied again after this selection.
+ const outside=(p,c)=>!c.jobs.includes(p.job)&&!c.jobs.includes('中立');
+ const different=(p,test=()=>true)=>generatedCards(p,c=>outside(p,c)&&test(c));
+ const rivalCards=(p,q,test=()=>true)=>generatedCards(p,c=>c.jobs.includes(q.job)&&test(c));
+ const grant=(s,p,options,count=1,patch)=>{
+   if(options.length)each(count,()=>{
+     const c=pick(s,options);give(s,p,patch?modifyCard(c,patch):c)
+   })
+ };
+ death('ETC_349',(s,p)=>summon(s,p,pick(s,pastCards(c=>minion(c)&&c.cost===5))));
+ battle('GIL_549',(s,p)=>grant(s,p,pastCards(c=>minion(c)&&c.rarity===3)));
+ play('NX2_001',(s,p)=>grant(s,p,pastCards(c=>spell(c)&&c.jobs.includes('法师')),2,{cost:-2}));
+ battle('VAC_336',(s,p)=>discover(s,p,pastCards(c=>c.type==='hero'&&outside(p,c))));
+ function castTraps(s,p,options,n,temporary=false){
+   for(const c of shuffle(options.slice(),s)){
+     if(questSlots(p)>=5||n===0)break;
+     if(setSecret(s,p,c,temporary))n--
+   }
+ }
+ play('WON_040',(s,p)=>castTraps(s,p,pastCards(secret),5,true));
+ battle('WON_053',(s,p)=>discover(s,p,C('WON_053').links.map(C).filter(c=>c?.type==='location'&&c.playable)));
+ play('WON_053t',(s,p,q,t)=>{
+   if(t)for(const v of all(p,q))if(v.atk<t.atk)destroy(s,v)
+ },'unit');
+ play('WON_053t2',(s,p)=>{
+   const v=summon(s,p,pick(s,generatedCards(p,c=>minion(c)&&c.cost===3)));
+   if(v)v.ready=v.haste=true
+ },'space');
+ play('WON_053t3',(s,p)=>p.runiBattlecry=s.turn);
+ play('WON_053t4',(s,p)=>castTraps(s,p,generatedCards(p,c=>secret(c)&&c.jobs.includes('圣骑士')),3));
+ play('WON_053t5',(s,p)=>grant(s,p,generatedCards(p,dragon),2,{atk:2,hp:2}));
+ play('WON_053t6',(s,p)=>{
+   const a=p.hand.length;draw(s,p);const b=p.hand.length;draw(s,p);
+   if(b===a||p.hand.length===b)return;
+   const ca=card(p.hand[a]),cb=card(p.hand[b]);
+   if(ca&&cb){modifyHand(s,p,a,{setCost:cb.cost});modifyHand(s,p,b,{setCost:ca.cost})}
+ });
+ play('WON_053t7',(s,p,q,t)=>{
+   const v=statCopy(s,p,t,{cantAttack:true,ready:false});
+   if(v){buff(s,v,0,3);guard(s,v)}
+ },'ally');
+ battle('CORE_WON_145 WON_145',(s,p)=>{
+   const pack=shuffle(formatCards('标准').filter(c=>!matchesCode(c,'WON_145')),s).slice(0,5);
+   if(!pack.some(c=>c.rarity>0))pack[0]=pick(s,formatCards('标准').filter(c=>c.rarity>0&&!matchesCode(c,'WON_145')));
+   for(const c of pack)playFree(s,p,c)
+ });
+ battle('WORK_043',(s,p)=>{
+   const source=c=>c.printSet||c.set,used=new Set();
+   for(let n=0;n<3&&openSlots(p);n++){
+     const c=pick(s,p.deck.map(card).filter(v=>minion(v)&&source(v)&&!used.has(source(v))));
+     if(!c)break;
+     used.add(source(c));summonFrom(s,p,'deck',p.deck.splice(p.deck.indexOf(c.id),1)[0])
+   }
+ });
+ // These event cards can appear as generated prints, not in collection
+ // slots. Exclude the event's tokens, alternate options and this source.
+ battle('TOT_056',(s,p)=>grant(s,p,library.filter(c=>/^TOT_\d+$/.test(c.code)&&c.code!=='TOT_056'&&c.playable)));
+ play('TOT_341',(s,p)=>discover(s,p,pastCards(spell,'法师'),{mEffect:'repeatPast'}));
+ handlers.repeatPast=(s,p,q,ch,c)=>{
+   if(give(s,p,c))followCard(s,p,p.hand.length-1,{returnPast:true})
+ };
+ hooks.play.push((s,p,q,c,u,price,t,index,followed)=>{
+   if(spell(c)&&followed?.some(mark=>mark.kind?.returnPast))give(s,p,C('TOT_341'))
+ });
+ battle('GIL_827',(s,p,q)=>grant(s,p,rivalCards(p,q)));
+ play('GIL_696',(s,p,q)=>grant(s,p,rivalCards(p,q)));
+ death('OG_330 WON_317',(s,p,q)=>grant(s,p,rivalCards(p,q)));
+ battle('BRM_030',(s,p,q)=>grant(s,p,rivalCards(p,q,spell),2));
+ battle('ETC_103',(s,p,q)=>{
+   const held=new Set(q.deck.map(i=>card(i).name));
+   discover(s,p,rivalCards(p,q,c=>spell(c)&&!held.has(c.name)))
+ });
+ battle('ICC_811',(s,p,q)=>{
+   const candidates=rivalCards(p,q,spell);
+   if(candidates.length)for(const i of slots(p,spell))p.hand[i]=pick(s,candidates).id
+ });
+ play('UNG_856',(s,p,q)=>discover(s,p,rivalCards(p,q)));
+ play('ULD_328',(s,p)=>grant(s,p,different(p,spell),2));
+ play('CATA_202',(s,p)=>grant(s,p,different(p,c=>c.mechanics?.includes('SHATTER'))));
+ regAll('CATA_786',{spell:(s,p,q,u,c)=>{
+   if(s.freeDepth)return;
+   const options=different(p,x=>spell(x)&&x.cost===c.cost);
+   if(options.length)playFree(s,p,pick(s,options))
+ }});
+ regAll('MAW_018',{can:(s,p)=>canSet(p,C('MAW_018')),play:(s,p)=>setSecret(s,p,C('MAW_018'))});
+ hooks.start.push((s,p)=>{
+   const i=p.secrets?.findIndex(v=>code(v)==='MAW_018');
+   if(!(i>=0))return;
+   const id=p.secrets.splice(i,1)[0];log(s,'reveal',p.side,'奥秘「伪证」触发',{id});
+   discover(s,p,different(p,c=>secret(c)&&canSet(p,c)),{mEffect:'outsideSecret'})
+ });
+ handlers.outsideSecret=(s,p,q,ch,c)=>setSecret(s,p,c);
+ // Distinguish an unrestricted Discover from a class-limited one.
+ const classCards=(p,fn)=>generatedCards(p,c=>jobMatch(c,p.job)&&fn(c));
+ const schoolSet=new Set(['FIRE','FROST','NATURE']);
+ const deathrattlePrint=c=>c.mechanics?.includes('DEATHRATTLE');
+ const cheaper=(s,p,options,n)=>discover(s,p,options,{mode:'aModified',change:{cost:-n}});
+ play('AV_710',(s,p)=>cheaper(s,p,different(p,c=>minion(c)&&deathrattlePrint(c)),2));
+ regAll('BT_188',{spell:(s,p,q,u,c)=>{
+   if(c.secret)discover(s,p,generatedCards(p,v=>secret(v)&&!v.jobs.some(job=>c.jobs.includes(job))))
+ }});
+ battle('CFM_321 WON_331 CFM_649 WON_130',(s,p,q,u)=>{
+   const jobs=card(u.id).jobs;
+   discover(s,p,generatedCards(p,c=>c.jobs.some(job=>jobs.includes(job))))
+ });
+ play('YOD_025',(s,p)=>each(2,()=>discover(s,p,generatedCards(p,c=>c.jobs.includes('术士')))));
+ play('DAL_608',(s,p)=>discover(s,p,classCards(p,c=>spell(c)&&c.cost<=3&&c.code!=='DAL_608')));
+ battle('BOT_539',(s,p)=>discover(s,p,classCards(p,c=>spell(c)&&c.cost>=5)));
+ battle('SW_059',(s,p)=>cheaper(s,p,classCards(p,mech),1));
+ battle('SW_065',(s,p)=>{
+   const included=new Set((p.startingCards||[]).map(i=>card(i).name));
+   discover(s,p,classCards(p,c=>spell(c)&&!included.has(c.name)))
+ });
+ battle('LOE_006 WON_056',(s,p)=>cheaper(s,p,classCards(p,deathrattlePrint),1));
+ battle('ULD_309',(s,p)=>cheaper(s,p,classCards(p,c=>c.code!=='ULD_309'),1));
+ battle('WON_116',(s,p)=>discover(s,p,classCards(p,c=>minion(c)&&c.guard),{mEffect:'guardArmor'}));
+ handlers.guardArmor=(s,p,q,ch,c)=>{give(s,p,c);armor(s,p,c.cost)};
+ battle('MIS_006',(s,p,q,u)=>cheaper(s,p,classCards(p,c=>minion(c)&&hasType(c,'亡灵')),u.atk));
+ battle('TRL_077',(s,p)=>discover(s,p,classCards(p,c=>minion(c)&&battlecry(c)&&c.code!=='TRL_077'),
+   {mode:'aModified',change:{setAtk:1,setHp:1,setCost:1}}));
+ battle('SW_400',(s,p)=>{if(p.quest||p.sideQuest)discover(s,p,classCards(p,spell))});
+ battle('BT_115 NX2_003',(s,p,q,u)=>{
+   if(p.previousCards.some(i=>spell(card(i))))discover(s,p,classCards(p,is(u,'BT_115')?spell:c=>minion(c)&&hasType(c,'元素')))
+ });
+ regAll('BT_022',{spell:(s,p,q,u,c)=>{if(c.secret)discover(s,p,classCards(p,spell))}});
+ battle('UNG_011 GIL_116 ETC_028',(s,p,q,u)=>{
+   if(!is(u,'ETC_028')||crew(p).length===1)discover(s,p,classCards(p,c=>secret(c)&&canSet(p,c)),{mEffect:'outsideSecret'})
+ });
+ battle('UNG_088',(s,p)=>discover(s,p,classCards(p,spell),{mEffect:'autoSpell'}));
+ handlers.autoSpell=(s,p,q,ch,c)=>playFree(s,p,c);
+ play('TIME_446',(s,p)=>{
+   discover(s,p,generatedCards(p,c=>minion(c)&&c.cost>=5&&hasType(c,'恶魔')));
+   if(!p.deck.some(i=>minion(card(i))))p.rampartDiscount=true
+ });
+ hooks.cost.push((s,p,c,n)=>p.rampartDiscount&&minion(c)?1:n);
+ hooks.play.push((s,p,q,c)=>{if(p.rampartDiscount&&minion(c))delete p.rampartDiscount});
+ battle('JAIL_123',(s,p)=>discover(s,p,classCards(p,c=>spell(c)&&c.cost>=5),{mEffect:'doubleSpell'}));
+ handlers.doubleSpell=(s,p,q,ch,c)=>{
+   if(give(s,p,c))followCard(s,p,p.hand.length-1,{wellSpell:true})
+ };
+ play('TOY_374',(s,p)=>{
+   const options=classCards(p,c=>minion(c)&&c.cost===3);
+   each(p.deck.some(i=>minion(card(i)))?1:2,()=>discover(s,p,options,{mEffect:'summonPick'}))
+ },'space');
+ handlers.summonPick=(s,p,q,ch,c)=>summon(s,p,c);
+ play('AV_333',(s,p)=>discover(s,p,p.deaths.filter(i=>beast(card(i))),{mEffect:'summonPick'}),'space');
+ play('TSC_772',(s,p)=>{
+   discover(s,p,classCards(p,c=>spell(c)&&schoolSet.has(c.spellSchool)));
+   if(p.deck.length<60){p.deck.unshift(C('TSC_772t').id);deckArrival(s,p,1,'bottom','choice')}
+ });
+ play('TSC_772t',(s,p)=>{
+   for(const key of schoolSet)grant(s,p,generatedCards(p,c=>spell(c)&&c.jobs.includes(p.job)&&c.spellSchool===key))
+ });
+ battle('TSC_643',(s,p)=>{if(card(s.source.playedId)?.handActive)discover(s,p,classCards(p,spell))});
+ battle('BOT_419',(s,p)=>{if(crew(p).some(v=>card(v.id).name==='树人'))discover(s,p,classCards(p,spell))});
+ battle('DRG_086',(s,p,q,u)=>discover(s,p,classCards(p,dragon),{mEffect:'mHatch',uid:u.uid}));
+ handlers.mHatch=(s,p,q,ch,c,v)=>{if(alive(v))v.mHatch=c.id};
+ death('DRG_086',(s,p,q,u)=>{if(u.mHatch)summon(s,p,u.mHatch)});
+ play('YOD_023',(s,p)=>{
+   const lackeys=C('YOD_023').links.map(C).filter(c=>c?.name.endsWith('跟班'));
+   const options=[pick(s,lackeys),pick(s,classCards(p,mech)),pick(s,classCards(p,dragon))];
+   discover(s,p,options,{four:true})
+ });
+ battle('ULD_209',(s,p)=>{
+   const known=shuffle(classCards(p,spell),s).slice(0,2);
+   discover(s,p,[...known,C('ULD_209t')],{four:true,mEffect:'mystery'})
+ });
+ handlers.mystery=(s,p,q,ch,c)=>give(s,p,c.code==='ULD_209t'?pick(s,classCards(p,spell)):c);
+ play('UNG_922',(s,p)=>p.deck=p.deck.map(()=>C('UNG_922t1').id));
+ play('UNG_922t1',(s,p)=>discover(s,p,classCards(p,()=>true)));
+ battle('ONY_019',(s,p)=>discover(s,p,classCards(p,c=>c.mechanics?.includes('CHOOSE_ONE')),{mEffect:'chooseBoth'}));
+ handlers.chooseBoth=(s,p,q,ch,c)=>{if(give(s,p,c))followCard(s,p,p.hand.length-1,{twoPaths:true})};
+ const recurring=(s,p)=>discover(s,p,classCards(p,c=>spell(c)&&c.cost>=1),{mEffect:'repeatThisTurn'});
+ battle('SCH_507',(s,p)=>recurring(s,p));
+ handlers.repeatThisTurn=(s,p,q,ch,c)=>{if(give(s,p,c))followCard(s,p,p.hand.length-1,{mRepeat:s.turn})};
+ hooks.play.push((s,p,q,c,u,price,t,index,followed)=>{
+   if(spell(c)&&followed?.some(mark=>mark.kind?.mRepeat===s.turn))recurring(s,p)
+ });
  // 猎人。剩余肢节数属于熔喉本人，沉默、变形和死亡将停止后续补位。
  play('CATA_554',(s,p,q,t)=>{
    oneLife(t);
@@ -123,7 +302,7 @@
    if(rng(s)<.2)damage(s,p,5,{uid:p.uid,side:p.side,id:C('JAIL_319').id});
    if(alive(p))offerKey(s,p)
  };
- battle('CATA_484',(s,p)=>discover(s,p,matching(s,c=>spell(c)&&c.cost===1)));
+ battle('CATA_484',(s,p)=>discover(s,p,generatedCards(p,c=>spell(c)&&c.cost===1)));
  play('CATA_485',(s,p,q,t)=>{damage(s,t,sd(p,2));damage(s,pick(s,crew(q)),sd(p,1))},'any');
  play('JAIL_312',(s,p)=>each(3,()=>give(s,p,C('EX1_277'))));
  const ley=list('MEND_504 MEND_500 MEND_502');
@@ -177,7 +356,7 @@
    discover(s,p,matching(s,c=>localSpell(p,c)&&c.code!=='ETC_206').map(c=>modifyCard(c,{cost:-1})));
    if(!p.mana)add(p,'mFinale')
  });
- battle('RLK_547',(s,p)=>discover(s,p,matching(s,spell).map(c=>modifyCard(c,{cost:-1}))));
+ battle('RLK_547',(s,p)=>discover(s,p,generatedCards(p,spell),{mode:'aModified',change:{cost:-1}}));
  play('BOT_600',(s,p,q)=>{draw(s,p,2);draw(s,q,2)});
  battle('UNG_020',(s,p)=>drawWhere(s,p,secret));
  play('ULD_726',(s,p)=>drawWhere(s,p,secret,{setCost:0}));
