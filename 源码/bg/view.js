@@ -42,7 +42,6 @@ function gate(){
  ${btn('history','','bgRecord','aria-label="完整数据"')}
  ${btn('summary','赛季战绩','bgSeason')}<span class="bgSeasonNum">${profile.top}</span>
  ${btn('tips','玩法','bgRules')}${btn('book','图鉴','bgCatalog')}
- ${btn('tips','','bgHelp','aria-label="帮助"')}
  ${btn('new','','bgStart','aria-label="开始游戏"')}
  ${btn('home','','bgExit','aria-label="返回首页"')}`;
  if(!matching)return `<div class="bgGate">${liveButtons}</div>`;

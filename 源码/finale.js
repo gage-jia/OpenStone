@@ -227,7 +227,7 @@ const ArenaFinale=(()=>{
    const won=s.winner===0,draw=s.winner!==0&&s.winner!==1;
    const crest=part(root,'endCrest '+(won?'winCrest':draw?'tieCrest':'lossCrest'));
    crest.setAttribute('role','img');crest.setAttribute('aria-label',won?'胜利':draw?'平局':'败北');
-   const hero=s.p[0],pic=hero.heroCard?artOf(C(hero.heroCard)):heroImage(hero.job);
+   const hero=s.p[0],pic=hero.heroCard?artOf(C(hero.heroCard)):hero.advPortrait?Adventure.portraitArt(hero):heroImage(hero.job);
    if(won)part(crest,'endSun');
    const fg=part(crest,'endFigure');
    // The left and right halves of Crests.webp share the original 886-unit height.

@@ -2,6 +2,15 @@
 
 [首页](README.md) · [English](#english)
 
+## 2.2 · 构建 22
+
+- 标准、狂野分别记录月度段位。晋级参考[暴雪排位规则](https://hearthstone.blizzard.com/en-us/news/23319441)和[连胜机制](https://hearthstone.wiki.gg/wiki/Ranked_play_mode)。各段每级 3 星，10 级和 5 级保底。钻石 5 之前从三连胜起得星翻倍。传说采用本机模拟排名，从第 500 名起，每天后移 3 名。
+- 传统对战每胜一局得 20 金币。月初按两种模式上月各自最高段位结算。竞技场入场 100 金币，0 到 12 胜分别获得 0、10、25、45、70、100、130、170、210、260、320、400、500 金币。金币、赛季奖励与传说名次均为单机规则。
+- 「其他模式」开放冒险选择、英雄、关卡、牌组预览和路线进度。完整本机资料含 19 个冒险条目、706 个遭遇记录，部分剧情、特殊机制与牌组仍为近似实现。
+- 修复卡图黑底和部分旧版费用显示。修正宇宙牌判断，按卡牌描述区分起始牌组和实时牌库。
+- 按随从稀有度调整登场演出。开局触发效果在换牌后展示，移除对手卡牌和随机连施会依次展示相关卡牌。对战演出为本项目本地实现。敌方奥秘保密，自动施法仅展示实际执行的公开法术。永恒者诺兹多姆的限时回合和暮光头领古加尔的随机畸变暂未实现。
+- 主界面显示金币、时间和设备可用的电量、充电状态。精简大厅按钮，点原套牌的「开始」可恢复中断的对局，换套牌直接开始新局。
+
 ## 2.1 · 构建 21
 
 - 传统对战开放「我的收藏」。可筛选、搜索、组牌、改名、删除、导入或复制套牌代码。酋长的乐队、奇利亚斯模块和奇闻附带牌分别保存。
@@ -41,6 +50,12 @@
 ## English
 
 [Home](README.en.md) · [简体中文](CHANGELOG.md)
+
+### 2.2 · Build 22
+
+- Separate monthly ladders for Standard and Wild, local Legend standings and gold rewards. A traditional win pays 20 gold. Arena entry costs 100 gold, with payouts from 0 to 500.
+- Adventures include chapter and hero selection, deck previews and saved runs. Some encounters and effects use simplified rules.
+- Fixed deck checks and print defects. Revised minion entrance effects, opening reveals, random spell chains, card removal and the home status display.
 
 ### 2.1 · Build 21
 

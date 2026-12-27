@@ -70,7 +70,7 @@ with sync_playwright() as pw, pw.chromium.launch(channel='chrome') as browser:
     assert not tap['layers'] and tap['hp']==[28,30]
     assert page.evaluate("run.s.p[0].hand.length===1 && run.s.p[0].used")
     generic=play('标准','TIME_053')
-    assert generic['layers'][0]==1650
+    assert generic['layers'][0]==688  # common contact and short dust tail
     shot=play('竞技场','CORE_CS2_029')
     assert shot['layers'][0]==lib['scenes'][lib['cards']['竞技场']['CORE_CS2_029']['main']]['d']
     assert shot['hp']==[30,24] and abs(shot['damage'][0]-400)<85

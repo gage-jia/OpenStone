@@ -949,7 +949,7 @@
    if(!building(p)||!q.hand.length)return;
    const prices=q.hand.map((_,i)=>cost(s,q,i)),min=Math.min(...prices);
    const i=pickOne(s,prices.map((v,i)=>v===min?i:-1).filter(i=>i>=0)),id=takeFromHand(q,i);
-   log(s,'burn',q.side,label(q)+'失去「'+card(id).name+'」',{id});
+   publicLoss(s,q,id,'摧毁','手牌');
  });
  play('SC_410',(s,p)=>{repeat(2,()=>drawWhere(s,p,v=>v.terran));bBuild(s,p)});
  play('SC_411',(s,p,q,t)=>{damage(s,t,sd(p,2));armor(s,p,2);bLaunchDiscount(s,p)},'any');

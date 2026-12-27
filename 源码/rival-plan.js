@@ -230,15 +230,12 @@ const rivalPlan=(()=>{
    if(rewards.has(k))v+=16;
    if(p.turns<=4&&r.keep.has(k))v+=.9/(1+depth*.2);
    if(r.pay.has(k))v+=1.1;
-   // The search mask replaces every unknown draw with the same token.
-   // Value a singleton payoff, a tutor or an Eye in the remaining deck by
-   // intent. Never reconstruct the shuffled pile or inspect hidden cards.
-   if(t.has('highlander')&&k==='LOE_011'){
+   // The search can now resolve real highlander payoffs. Do not score a
+   // heal or board clear that did not actually occur in the simulation.
+   if(t.has('highlander')&&(k==='LOE_011'||k==='CORE_LOE_011')){
      const missing=p.maxHp-p.hp;
-     if(missing<10&&!danger)v-=22;
-     else if(gain<missing)v+=Math.min(28,missing*.96)+(danger?7:0);
+     if(!gain||missing<10&&!danger)v-=22;
    }
-   if(t.has('highlander')&&k==='WW_0700'&&before===after)v+=before+2*q.board.length;
    if(t.has('eye')&&(k==='BE_014'||k==='BE_EVENT_106')&&!owns(p,'BE_013')&&!played(p,'BE_013'))v+=5;
    if(t.has('call')&&k==='LOOT_093'&&p.board.length<5&&p.deck.length>8)v+=8;
    if(t.has('big')&&k==='ICC_235'&&p.deck.length>=4)v+=4;

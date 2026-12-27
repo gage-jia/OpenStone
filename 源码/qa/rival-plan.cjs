@@ -69,7 +69,11 @@ assert.ok(styles.every(x=>x>0));assert.equal(tasks,72);
 }
 {
  const s=position('狂野',28,6,'LOE_011');
- assert.notEqual(E.ai(s).type,'play');s.p[1].hp=10;play(s,'LOE_011');assert.equal(s.p[1].hp,40);
+ assert.notEqual(E.ai(s).type,'play');s.p[1].hp=10;
+ const locked=structuredClone(s);
+ locked.p[1].deck.push(id('EX1_116'),id('CORE_EX1_116'));
+ assert.notEqual(E.ai(locked).type,'play');
+ play(s,'LOE_011');assert.equal(s.p[1].hp,40);
 }
 if(process.argv.includes('--full'))for(const [m,{decks}] of Object.entries(sets))for(const d of decks){
  const s=state(m,d.idx,1,d.idx+17);E.mulligan(s);

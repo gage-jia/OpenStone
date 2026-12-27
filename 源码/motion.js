@@ -202,7 +202,7 @@ const Motion=(()=>{
  // The final hand slots are reserved before the first composited frame.
  async function draws(events,speed=1,includeGains=false,source=null,lead=0,origins=null,action=null){
    if(!motion()||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-   const list=events.filter(e=>['draw','burn'].includes(e.type)||includeGains&&e.type==='gain');
+   const list=events.filter(e=>!e.loss&&['draw','burn'].includes(e.type)||includeGains&&e.type==='gain');
    if(!list.length)return;
    const hands=[hand(0),hand(1)],ix=hands.map(a=>a.length);
    const jobs=list.map(e=>({e})).reverse();
@@ -519,7 +519,7 @@ const Motion=(()=>{
    }),duration,0,'linear'));
    if(concealed)SecretUI.announce(SecretUI.jobOf(c),speed);
    if(bank){
-     ExpMotion.bank(k,dest);
+     if(!CardStage.subtle(c))ExpMotion.bank(k,dest);
      if(a.type==='trade'){
        temp(el,[{transform:frame(dest,scale)},{transform:frame(dest,.25,-8,hidden?0:90),opacity:.08}],mul(142,speed));
      }else{
@@ -1299,9 +1299,10 @@ const Motion=(()=>{
      old.set(pos.uid,pos);
    }
    old.set(e.target,dst);
-   if(!k.hidden)EntranceVoice.play(c);
+   if(!k.hidden&&!CardStage.openingOnly(c))EntranceVoice.play(c);
    const settled=arrive(token,dst,k,0,true);
    k.from=dst;
+   if(CardStage.openingOnly(c))return settled;
    // A volley emits its own projectiles from the landed token.
    if(k.volley?.rows.some(r=>r.uid===e.target))return settled;
    // A battlecry beam only reaches pieces affected by the action. The
@@ -1322,7 +1323,7 @@ const Motion=(()=>{
    else await settled;
    if(!motion())return settled;
    const crySpeed=speed*pace.cry;
-   if(ExpMotion.cry({...k,speed:crySpeed},dst,targets)){
+   if(!CardStage.subtle(c)&&ExpMotion.cry({...k,speed:crySpeed},dst,targets)){
      if(targets.size)await Promise.all([settled,wait(mul(213+15*(targets.size-1),crySpeed))]);
      return
    }
@@ -1389,7 +1390,7 @@ const Motion=(()=>{
      const art=el.querySelector('.portrait,.art');
      if(changed&&art){
        const actor=E.entity(k.s,+el.dataset.uid);
-       ExpMotion.event(k,actor?.id,'change',dst,{ms:356*speed,side:actor?.side});
+       if(!CardStage.subtle(actor?.id))ExpMotion.event(k,actor?.id,'change',dst,{ms:356*speed,side:actor?.side});
        art.animate([{transform:'perspective(350px) rotateY(-80deg)',filter:'brightness(2.5)'},
         {transform:'perspective(350px) rotateY(0)',filter:'brightness(1)'}],{duration:mul(250,speed),easing:glide});
      }else if(art&&el.classList.contains('ice')!==origin.el.classList.contains('ice')){
@@ -1542,17 +1543,102 @@ const Motion=(()=>{
    k.countered=stopped.has(primary);
    k.deferredPlay=k.a.type==='play'&&!primary&&k.s.choice?.mode==='rewind';
  }
+ // Build the rail from events that really resolved, including nested casts.
+ // Secret identities on the opposing side never enter the public queue.
+ function publicQueue(k){
+   const out=[];
+   for(const e of k.events){
+     const c=e.id==null?null:C(e.id);
+     if(!c)continue;
+     const who=e.side?'对手':'我方';
+     if(e.autoCast&&!(e.side&&c.secret)){
+       out.push({...e,countered:k.counteredPlays?.has(e),title:who+(k.counteredPlays?.has(e)?' · 被反制':' · 自动施放')});
+     }else if(e.loss||e.type==='discard'){
+       out.push({...e,title:who+(e.zone||'手牌')+' · '+(e.loss||'弃掉')});
+     }
+   }
+   return out;
+ }
+ // Auto-casts already have a dedicated display. A card moving into a
+ // hand should not replay its entrance. Keep the full event list for
+ // damage, playback, game history and the next decision.
+ function secondaryTriggers(k){
+   const events=k.events.filter(e=>!e.autoCast&&!(e.type==='gain'&&CardStage.subtle(e.id)));
+   return ExpMotion.triggers(events.length===k.events.length?k:{...k,events});
+ }
+ async function showPublic(k,queue,opening){
+   if(!queue.length||k.preview)return;
+   const many=queue.length,root=shell.getBoundingClientRect();
+   for(const [i,e] of queue.entries()){
+     if(view!=='match'||run?.s!==k.s||document.hidden||opening?.stopped)break;
+     const c=C(e.id),loss=!!e.loss||e.type==='discard',side=e.side;
+     const target=e.focus&&$('.battle .h'+side+' '+e.focus);
+     const pt=mark(target,root)||k.at?.(e.target)||
+       mark($('.battle .h'+side+' .hero'),root)||center(.5,side?.26:.74);
+     const spot=readingPoint(true),scale=opening?1.05:.95;
+     spot.y=H()*.45;
+     const timing=opening?(many>3?990:1320):many===1?1120:many<=5?803:many<=10?652:473;
+     const ms=timing*Math.max(.84,Math.min(1,k.speed));
+     const sheet=cardEl(e.id);
+     sheet.classList.add('mv-public',opening?'mv-opening':loss?'mv-loss':'mv-cast');
+     sheet.dataset.code=c.code||'';
+     const caption=document.createElement('div');
+     caption.className='mv-caption';
+     const line=document.createElement('b');
+     line.textContent=c.name;
+     const tag=document.createElement('span');
+     tag.textContent=(opening?(side?'对手 · ':'我方 · '):'')+e.title+(many>1?'  '+(i+1)+' / '+many:'');
+     caption.append(line,tag);sheet.append(caption);
+     const stand=frame(spot,scale);
+     sheet.style.transform=stand;
+     try{
+       if(!motion()){
+         if(!opening)await wait(Math.min(707,ms));
+         continue;
+       }
+       const from=loss?mark($('.battle .h'+side+' .pile'),root):null;
+       const initial=from?mix(spot,from,.5):{x:spot.x-H()*.053,y:spot.y+H()*.04};
+       const end=loss?{x:spot.x,y:spot.y+H()*.04}:mix(spot,pt,.29);
+       const steps=[
+         {transform:frame(initial,.41,-8),opacity:0,easing:'cubic-bezier(.14,.61,.27,.98)'},
+         {transform:frame(spot,scale*1.035,1),opacity:1,offset:.18},
+         {transform:stand,opacity:1,offset:.29},
+         {transform:stand,opacity:1,offset:.82,easing:'ease-in'},
+         {transform:frame(end,loss?.52:.63,loss?8:-4),opacity:0}
+       ];
+       if(opening){
+         const spec=CardStage.get(k,e.id);
+         const scene={...spec,kind:spec?.kind==='dust'?'spark':spec?.kind||'spark',d:ms,hit:ms*.52,s:spec?.s||e.id};
+         CardStage.start(k,e.id,pt,scene,{unit:true,opening:true,side,hit:scene.hit});
+         const focus=e.focus==='.manaCount'?$$('.battle .manaCount'):[target];
+         for(const el of focus)if(el)opening.play(el,[
+           {filter:'brightness(1)'},{filter:'brightness(2.6) drop-shadow(0 0 5px #fff7a2)',offset:.47},
+           {filter:'brightness(1)'}],ms*.64,ms*.22);
+         EntranceVoice.play(c);S.fx('summon',.62);
+         await opening.play(sheet,steps,ms,0,'linear');
+       }else{
+         if(e.autoCast&&!e.countered){
+           const spec=CardStage.get(k,e.id);
+           if(spec)CardStage.start(k,e.id,pt,{...spec,d:ms,hit:ms*.53},{side,hit:ms*.53,power:.74});
+         }
+         S.fx(loss?'pick':'spell',.55);
+         await landed(anim(sheet,steps,ms,0,'linear'));
+       }
+     }finally{sheet.remove()}
+   }
+ }
  async function play(k){
    const {n,s,c,a,speed}=k;
    const events=k.events=s.events.slice();
    markCounters(k);
+   const publicCards=publicQueue(k);
    if(!k.hidden&&!k.countered&&!k.deferredPlay&&a.type==='play'&&c){
      const landed=events.some(e=>e.side===n&&(e.type==='summon'||e.type==='weapon'&&e.value)&&E.sameCard(e.id,c.id));
-     if((landed&&(!motion()||c.type==='weapon'))||c.type==='hero')EntranceVoice.play(c);
+     if(!CardStage.openingOnly(c)&&((landed&&(!motion()||c.type==='weapon'))||c.type==='hero'))EntranceVoice.play(c);
    }
    if(!k.hidden&&a.type==='choose')for(const e of events){
      if(e.type==='summon'&&events.some(v=>v.type==='play'&&!k.counteredPlays.has(v)&&v.side===e.side&&E.sameCard(v.id,e.id))){
-       EntranceVoice.play(C(e.id));break
+       if(!CardStage.openingOnly(e.id))EntranceVoice.play(C(e.id));break
      }
    }
    const drawFirst=a.type==='skill'&&k.skill.job==='术士'&&events.findIndex(e=>e.type==='draw')>=0;
@@ -1569,9 +1655,10 @@ const Motion=(()=>{
        const el=cardEl(c.id);el.style.transform=frame(readingPoint(true),1.3);
        await wait(mul(670,speed));el.remove()
      }
+     await showPublic(k,publicCards);
      if(s.phase!=='over')render(k);
      else await ArenaFinale.show(s);
-     for(const e of events)if(e.type==='fatigue'||e.type==='burn')say(e.text);
+     for(const e of events)if(e.type==='fatigue'||e.type==='burn'&&!e.loss)say(e.text);
      return;
    }
    // Resolve damage feedback on the spell's collision frame. impacts()
@@ -1629,7 +1716,8 @@ const Motion=(()=>{
      // Triggered abilities and revealed traps share the attack's public log.
      // The initial exchange already has a dedicated contact animation.
      await strike(k);
-     ExpMotion.triggers(k)
+     await showPublic(k,publicCards);
+     secondaryTriggers(k)
    }
      else{
        if(k.countered||k.deferredPlay){
@@ -1684,7 +1772,8 @@ const Motion=(()=>{
          }
        }
        if(a.type==='play'&&c&&!k.countered&&!k.deferredPlay)await deploy(k);
-       const pause=ExpMotion.triggers(events.some(e=>e.type==='ability')?{...k,speed:speed*pace.unit}:k);
+       await showPublic(k,publicCards);
+       const pause=secondaryTriggers(events.some(e=>e.type==='ability')?{...k,speed:speed*pace.unit}:k);
        if(pause)await wait(pause);
        if(k.volley)await Sorcery.volley(k);
        if(!drawFirst){
@@ -1705,7 +1794,7 @@ const Motion=(()=>{
          const el=$('.h'+e.side+' .blade');
          if(el){ExpMotion.event(k,e.id,'death',mark(el),{ms:407*speed,side:e.side});S.fx('clang');breakApart(el,mark(el),speed);dead.add('blade')}
        }
-       if(e.type==='burn'||e.type==='fatigue')say(e.text)
+       if(e.type==='burn'&&!e.loss||e.type==='fatigue')say(e.text)
      }
      // Death may already have started within the spell timeline. Wait
      // for only the remaining motion, in parallel even for a full wipe.
@@ -1751,5 +1840,5 @@ const Motion=(()=>{
      k.card?.remove();
    }
  }
- return {get pace(){return pace},setPreviewPace,steadyCamera,early,capture,play,draws,rebindDraws,previewContact:impacts,presented:s=>last===s};
+ return {showPublic,publicQueue,get pace(){return pace},setPreviewPace,steadyCamera,early,capture,play,draws,rebindDraws,previewContact:impacts,presented:s=>last===s};
 })();

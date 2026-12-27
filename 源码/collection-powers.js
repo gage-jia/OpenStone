@@ -285,9 +285,17 @@ function installCollectionPowers(){
  // Called by the normal opening sequence, before either side draws.
  prepareCollectionPowers=p=>{
    const opening=(p.constructed?.main||p.startingCards).map(card);
-   if(opening.some(c=>matchesCode(c,'SW_448'))&&opening.every(c=>c.type!=='spell'||c.spellSchool==='SHADOW'))replace(p,'EX1_625t');
-   if(opening.some(c=>matchesCode(c,'GIL_826'))&&opening.every(c=>c.cost%2===1))upgrade(p);
-   if(opening.some(c=>matchesCode(c,'GIL_692'))&&opening.every(c=>c.cost%2===0))p.cpCheapBase=true;
+   const source=k=>opening.find(c=>matchesCode(c,k))?.code;
+   if(source('SW_448')&&opening.every(c=>c.type!=='spell'||c.spellSchool==='SHADOW')){
+     replace(p,'EX1_625t');startSignal(p,source('SW_448'))
+   }
+   if(source('GIL_826')&&opening.every(c=>c.cost%2===1)){
+     const prior=p.powerOverride;upgrade(p);
+     if(p.powerOverride!==prior)startSignal(p,source('GIL_826'))
+   }
+   if(source('GIL_692')&&opening.every(c=>c.cost%2===0)){
+     p.cpCheapBase=true;startSignal(p,source('GIL_692'))
+   }
  };
  patch('OG_118',{play(s,p){
    const job=pickOne(s,classes.filter(j=>j!=='术士'));
@@ -300,7 +308,7 @@ function installCollectionPowers(){
  }});
  patch('BAR_323',{play:(s,p)=>choose(s,p,basic.filter((k,i)=>classes[i]!==p.job).map(id),'study','发现一个英雄技能')});
  patch('ULD_500',{play:(s,p)=>{
-   if(new Set(p.deck.map(coreId)).size===p.deck.length)choose(s,p,basic.map(k=>id(k+'2')),'upgrade','发现一个升级过的英雄技能');
+   if(singletonLibrary(p))choose(s,p,basic.map(k=>id(k+'2')),'upgrade','发现一个升级过的英雄技能');
  }});
  power('EX1_625t2',dmg(3),'any');
  for(const k of ['EX1_625','CORE_EX1_625','VAN_EX1_625'])patch(k,{play:(s,p)=>

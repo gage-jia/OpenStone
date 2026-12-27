@@ -14,6 +14,11 @@ function classPayloadText(c){
    const first=byCode('CAP_405t'+Math.floor(c.payload/10)),next=byCode('CAP_405t'+(c.payload%10));
    const prefix=c.code==='CAP_405tb2'?'1回合后，':c.code==='CAP_405tb3'?'4回合后，':'';
    if(first&&next)c.text=prefix+first.text+next.text
+ }else if(c.payloadKind==='kazakus'){
+   const parts=[Math.floor(c.payload/512)-1,c.payload%512-1];
+   c.components=parts.map(i=>card(c.ingredients[i]));
+   c.text=c.components.map(x=>x.text).join('');
+   c.target=parts.includes(0)?'any':null;
  }else if(c.payloadKind==='zPotion'){
    const extra=['随机对一个敌人造成3点伤害。','对所有随从造成2点伤害。','使你的随从获得+2生命值。','随机复活一个友方随从。'];
    c.text=(c.payload%2?'抽一张牌。':'获得4点护甲值。')+extra[Math.floor((c.payload-1)/2)]
@@ -201,13 +206,30 @@ function classPayloadText(c){
    for(const p of s.p){
      const starting=(p.constructed?.main||p.startingCards).map(card);
      prepareCollectionPowers(p);
+     if(initial(p,'EDR_845')&&starting.filter(spell).every(c=>c.spellSchool==='NATURE')){
+       if(imbueJobs.includes(p.job)){p.natureOpening=0;imbue(s,p);startSignal(p,'EDR_845')}
+     }
+     if(initial(p,'KAR_096')){
+       const names=new Set(starting.map(c=>c.name));
+       const legends=constructedPool(s.constructed).filter(c=>c.collectible&&c.hp&&c.rarity===3&&!names.has(c.name)&&
+          (c.jobs.includes('中立')||c.jobs.includes(p.job)));
+       const adds=[];
+       for(const c of shuffle(legends,s)){
+         if(names.has(c.name))continue;
+         names.add(c.name);adds.push(c.id);
+         if(adds.length===5)break
+       }
+       const before=p.deck.length;mix(s,p,adds);p.extraLegends=p.deck.length-before;
+       if(p.extraLegends)startSignal(p,'KAR_096');
+     }
      if(initial(p,'JAIL_800')){
        if(starting.every(c=>!c.hp||c.code==='JAIL_800'))setPower(p,'JAIL_800hp1');
-       else if(!starting.some(spell))setPower(p,'JAIL_800hp2')
+       else if(!starting.some(spell))setPower(p,'JAIL_800hp2');
+       if(/^JAIL_800hp/.test(code(p.powerOverride)))startSignal(p,'JAIL_800');
      }
      if(initial(p,'SW_448')&&starting.filter(spell).every(shadow))setPower(p,'EX1_625t');
-     if(initial(p,'JAIL_860')&&starting.every(c=>c.cost<=3))p.zChef=true;
-     if(initial(p,'JAIL_509'))p.zOver=[];
+     if(initial(p,'JAIL_860')&&starting.every(c=>c.cost<=3)){p.zChef=true;startSignal(p,'JAIL_860')}
+     if(initial(p,'JAIL_509')){p.zOver=[];startSignal(p,'JAIL_509')}
      for(const k of Object.keys(splitMap))for(let i=p.hand.findIndex(j=>same(j,k));i>=0&&p.hand.length<10;i=p.hand.findIndex(j=>same(j,k))){
        if(!splitMap[k].every(I))break;splitCard(s,p,k,i)
      }
@@ -215,6 +237,18 @@ function classPayloadText(c){
    }
  };
 
+
+ hooks.play.push((s,p,q,c)=>{
+   if(p.natureOpening!=null&&c.type==='spell'&&++p.natureOpening%3===0)imbue(s,p);
+ });
+
+ play('RLK_214t',(s,p)=>{
+   if(p.boundSouls?.length)choose(s,p,p.boundSouls.slice(),'boundSoul','发现一张被吞食的随从牌');
+ });
+ handlers.boundSoul=(s,p,q,ch,c)=>{
+   const i=p.boundSouls?.indexOf(c.id);
+   if(i>=0)give(s,p,p.boundSouls.splice(i,1)[0]);
+ };
 
  // The remaining questlines share the quest slot with the expansion quests.
  const lines={
@@ -264,7 +298,7 @@ function classPayloadText(c){
  death('CATA_150t CATA_150t1 CATA_580t',(s,p,q,u)=>damage(s,pick(s,enemies(q)),2*(u.zSign||1),u));
  end('CATA_726t CATA_726t1 CATA_725t',(s,p,q,u)=>{
    const t=p.board[p.board.indexOf(u)+1];
-   if(has(p,'CATA_726')?randomTake(s,q):alive(t)){if(!has(p,'CATA_726'))destroy(s,t);const n=2*(u.zSign||1);buff(s,u,n,n)}
+   if(has(p,'CATA_726')?publicLoss(s,q,randomTake(s,q)):alive(t)){if(!has(p,'CATA_726'))destroy(s,t);const n=2*(u.zSign||1);buff(s,u,n,n)}
  });
  const dragonChoices=ids('CATA_190t10 CATA_190t11 CATA_190t12 CATA_190t13');
  hero('CATA_190h','CATA_190p',(s,p)=>tempAttack(s,p,5),null,2,(s,p)=>choose(s,p,dragonChoices,'disaster','选择灾变',{left:Math.min(4,1+Math.floor((p.zSigns||0)/2))}));
@@ -296,7 +330,7 @@ function classPayloadText(c){
  battle('RLK_706',(s,p)=>forever(p,'zAsh'));
  hero('SC_004','SC_004hp',(s,p,q)=>split(s,q,3+crew(p).filter(v=>zerg(card(v.id))).length),null,2,(s,p,q)=>{many(s,p,'SC_003',2);mass(s,enemies(q),3)});
  end('SC_003',(s,p)=>giveN(s,p,'SC_003t'));
- battle('LEG_RLK_071',(s,p,q)=>{randomTake(s,q,minion,true);randomTake(s,q);destroy(s,pick(s,crew(q)))});
+ battle('LEG_RLK_071',(s,p,q)=>{publicLoss(s,q,randomTake(s,q,minion,true),'摧毁','手牌');publicLoss(s,q,randomTake(s,q));destroy(s,pick(s,crew(q)))});
  death('WW_373',controlEnemy);
  play('CATA_528',(s,p)=>delayed(p,'naga',1));
  play('JAIL_892',(s,p,q,t,b,u,i)=>each(edge(p,i)?2:1,()=>{hit(s,p,t,2);mix(s,p,[from(s,c=>spell(c)&&c.jobs.includes('恶魔猎手'))?.id])}),'any');
@@ -490,7 +524,7 @@ function classPayloadText(c){
  battle('DED_509',(s,p,q,u)=>replayCry(s,p,q,u,p.history.filter(i=>cry(card(i))).pop()));
  battle('GIL_820',(s,p,q,u)=>sample(s,p.history.filter(i=>cry(card(i))),30).forEach(id=>replayCry(s,p,q,u,id)));
  battle('JAM_014',(s,p,q,u,t)=>{if(t)transform(s,t,card(u.id))},'ally');
- battle('WW_010',(s,p)=>{if(new Set(p.deck.map(i=>card(i).name)).size===p.deck.length)equipWeapon(s,p,C('WW_010t'))});
+ battle('WW_010',(s,p)=>{if(singletonList(p))equipWeapon(s,p,C('WW_010t'))});
  battle('LOOT_358',(s,p,q,u)=>crew(p).filter(v=>v!==u).forEach(v=>bounce(s,p,v,{setCost:1})));
  battle('AV_255',(s,p,q,u)=>both(p,q).filter(v=>v!==u).forEach(v=>freeze(s,v)));
 
@@ -562,7 +596,7 @@ function classPayloadText(c){
  play('JAIL_514',(s,p)=>draw(s,p,3));
  play('CS3_002',(s,p,q,t)=>{const n=crew(p).length;destroy(s,t);if(n>=5){settle(s);many(s,p,'CS3_002t')}},'ally');
  play('ULD_717',(s,p,q)=>crew(p).forEach(t=>{destroy(s,t);destroy(s,pick(s,crew(q)))}));
- const mill=(s,p,n)=>each(n,()=>{if(p.deck.length){const id=p.deck.pop();log(s,'burn',p.side,'摧毁了「'+card(id).name+'」',{id})}});
+ const mill=(s,p,n)=>each(n,()=>publicLoss(s,p,p.deck.pop()));
  play('BAR_913',(s,p,q)=>[p,q].forEach(v=>mill(s,v,3)));
  play('BOT_222',(s,p,q,t)=>mass(s,[t,p],sd(p,4)),'unit');
  play('BAR_910',(s,p,q,t)=>{destroy(s,t);mass(s,crew(q),sd(p,2))},'ally');
@@ -660,14 +694,14 @@ function classPayloadText(c){
  play('JAIL_307',(s,p,q)=>each(2,()=>{mass(s,both(p,q),sd(p,2));settle(s)}));
  play('ETC_417',(s,p)=>pile(p,minion,c=>({atk:c.cost,hp:c.cost})));
  battle('REV_934',(s,p,q,u)=>{const n=both(p,q).filter(v=>v.hp<v.maxHp).length;buff(s,u,n,n);shuffle(enemies(q),s).forEach(t=>strike(s,u,t))});
- end('VAC_340',(s,p,q,u)=>{if(randomTake(s,q))buff(s,u,2,2)});
+ end('VAC_340',(s,p,q,u)=>{if(publicLoss(s,q,randomTake(s,q),'吞噬'))buff(s,u,2,2)});
  battle('CATA_591',(s,p)=>p.zGeddon=true);
  handlers.geddon=(s,p,q,ch,c)=>{
    for(const id of ch.ids)if(id!==c.id){const i=p.deck.indexOf(id);if(i>=0)del(p.deck,i)}
    getDeck(s,p,c,{cost:-3})
  };
  battle('WW_372',(s,p,q)=>mix(s,q,Array(3).fill(I('WW_372t'))));
- register('WW_372t',{castOnDraw:(s,p)=>{const valid=c=>c.code!=='WW_372t';randomTake(s,p,valid,true);randomTake(s,p,valid);destroy(s,pick(s,crew(p)))}});
+ register('WW_372t',{castOnDraw:(s,p)=>{const valid=c=>c.code!=='WW_372t';publicLoss(s,p,randomTake(s,p,valid,true),'摧毁','手牌');publicLoss(s,p,randomTake(s,p,valid));destroy(s,pick(s,crew(p)))}});
  battle('TSC_659',(s,p,q,u)=>sample(s,enemies(q),3).forEach(t=>strike(s,u,t)));
  play('AV_108',(s,p,q)=>mass(s,both(p,q),sd(p,5)));
 

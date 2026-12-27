@@ -15,6 +15,7 @@ const Season=(()=>{
    '恐狼前锋','阿古斯防御者','鱼人猎潮者','海巨人','暮光幼龙','小野猪','冰霜新星','真银圣剑'
  ];
  function rivalName(){
+   if(run?.adventure)return run.adventure.boss;
    if(run?.constructed)return '电脑 · '+run.enemyJobs[0];
    const i=count();
    if(!Array.isArray(run.rivalNames))run.rivalNames=[];
@@ -64,6 +65,7 @@ const Season=(()=>{
   run.logs=[];save();page('match')
  }
  function complete(w){
+  if(run?.adventure)return Adventure.finish(w);
   if(run?.constructed)return globalThis.finishConstructed(w);
   if(run?.stage!=='match'||!run.s)return;
   const heard=ArenaFinale.sounded(run.s);
@@ -126,18 +128,22 @@ const Season=(()=>{
   const sk=E.skillFor(j);
   return '<div class="arBust" aria-label="'+j+'">'+arch(j)+'<b>'+j+'</b><div class="arPower">'+heroImage(j,'Power')+'<i>'+sk.cost+'</i></div></div>'
  }
+ function prizes(){
+   return '<p>选定英雄后支付 100 金币。达成 12 胜、累计 3 负或放弃本轮时，按胜场一次结算。平局不计胜负。</p>'+
+     '<div class="arPrizesGrid">'+Ladder.prizes.map((v,i)=>'<span>'+i+' 胜 <b>'+v+' 金币</b></span>').join('')+'</div>'+
+     '<p>金币不足时，标准或狂野对战每胜一局可得 20 金币。</p>';
+ }
  function lobby(){
   main.className='arena arLobby';
   main.innerHTML=[
-   button('home','arSwap','切换模式',1433,24,280,95,'切换模式'),
+   '<span class="arWallet" style="'+pos(1433,24,280,95)+'">余额　'+Ladder.current().coins+' 金币</span>',
    '<h2>最高战绩</h2><span class="arMark">地下竞技场</span>',
    button('history','arChest','竞技场战绩',277,385,156,108,stamp(data.stats.best)),
    '<div class="arBest"><small>单轮最高胜场</small>'+stamp(data.stats.best)+'</div>',
-   '<div class="arTicket">无限通票</div>',
+   '<div class="arTicket">入场 '+Ladder.fee+' 金币</div>',
    button('history','arStats','查看战绩',1450,468,186,76,'查看战绩'),
-   '<div class="arRules"><strong>欢迎来到竞技模式！</strong><p>选择英雄，从提供的卡牌中构筑套牌！<br>达成12胜或3负后本轮结束，平局不计胜负。</p></div>',
+   '<div class="arRules"><strong>'+b('arenaPrizes','查看胜场奖励 〉','arPrizes')+'</strong><p>选定英雄时扣费，12 胜或 3 负结算。<br>五胜回本，十二胜得 500 金币。</p></div>',
    button('home','arPrev','返回首页',176,755,201,122),
-   button('rules','arHelp','特性大全',1308,760,98,100),
    button('arEnter','arGo','开始',1412,569,279,265)
   ].join('')
  }
@@ -153,6 +159,7 @@ const Season=(()=>{
    '<div class="arRank">'+(done?'本轮战绩':'当前战绩')+'<b>'+score()+'</b></div>',
    button('history','arChest','竞技场战绩',850,206,234,171,stamp(w)),
    '<div class="arLoss" aria-label="'+l+' 负">'+[0,1,2].map(i=>'<i class="'+(i<l?'lost':'')+'"></i>').join('')+'</div>',
+   '<div class="arPrize">'+(done?'获得 '+(run.payout??0):'当前奖励 '+Ladder.prizes[w])+' 金币</div>',
    banner(run.job),
    button(done?'history':'quit','arRetire',done?'战绩':'放弃',437,773,184,80,done?'战绩':'放弃'),
    button('deck','arGraph','查看套牌',819,550,231,173,histogram(run.deck)),
@@ -266,11 +273,12 @@ const Season=(()=>{
   const [a,n]=el.dataset.a?.split(':')||[];
   if(a==='arEnter'||a==='arBack'||a==='arFocus'){
    e.stopPropagation();S.unlock();S.fx('tap');
+   if(a==='arEnter'&&!Ladder.admit())return;
    if(a==='arFocus')focus(jobs[+n],+n);else page(a==='arEnter'?'jobs':'arena')
   }else if((a==='pick'&&run?.deck.length||a==='takeTeam')&&view==='draft'){
    draftFlash(run.choices.indexOf(+n))
   }
  });
  upgrade();enemy=opponent;finish=complete;
- return {mode,name,rivalName,finished,resume,retire,render,start:match,deckPanel,jobs:jobList,bundle,draft};
+ return {mode,name,prizes,rivalName,finished,resume,retire,render,start:match,deckPanel,jobs:jobList,bundle,draft};
 })();

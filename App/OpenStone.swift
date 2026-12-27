@@ -109,6 +109,13 @@ final class GameController: UIViewController, WKNavigationDelegate {
         super.viewDidLoad()
         view.backgroundColor = UIColor(named: "LaunchSea")
         installLoader()
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        for event in [UIDevice.batteryLevelDidChangeNotification,
+                      UIDevice.batteryStateDidChangeNotification,
+                      UIApplication.didBecomeActiveNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(updateStatus),
+                                                   name: event, object: nil)
+        }
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
@@ -211,7 +218,14 @@ final class GameController: UIViewController, WKNavigationDelegate {
         }
         decisionHandler(.allow)
     }
+    @objc private func updateStatus() {
+        guard let web else { return }
+        let device = UIDevice.current
+        let onPower = device.batteryState == .charging || device.batteryState == .full
+        web.evaluateJavaScript("globalThis.Dashboard?.battery(\(device.batteryLevel),\(onPower)); globalThis.Dashboard?.tick();")
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        updateStatus()
         UIView.animate(withDuration: 0.20) {
             self.loading.alpha = 0
             self.web.alpha = 1

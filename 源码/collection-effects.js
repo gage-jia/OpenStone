@@ -4,8 +4,8 @@
 // invent a target or silently turn a conditional effect into a free one.
 function installCollectionEffects(){
  const eligible=c=>(c.constructedOnly||c.priorOnly)&&!c.playable&&c.type!=='hero'&&c.type!=='power';
- const imported=c=>c.extended||c.priorOnly||['BT_011','BT_024'].includes(c.code);
- const missing=library.filter(eligible);
+ const imported=c=>c.adventureOnly||c.extended||c.priorOnly||['BT_011','BT_024'].includes(c.code);
+ const missing=library.filter(eligible).concat(Object.values(codes).filter(c=>c.adventureOnly&&eligible(c)));
  const canonical=k=>k.replace(/^(?:CORE_|LEG_|VAN_)/,'').replace(/_20\d\d$/,'');
  const mark=(c,ef,rule)=>{reg(c.code,ef);c.collectionRule=rule};
  const shared=new Map(),nameKey=c=>c.type+'|'+c.name+'|'+c.text;
@@ -335,7 +335,8 @@ function installCollectionEffects(){
      else if(condition==='你的手牌中没有其他牌'||condition==='你没有其他手牌')gate=(s,p)=>p.hand.length===0;
      else if(condition==='你的英雄在本回合中攻击过')gate=(s,p)=>p.attacks>0;
      else if(condition==='你没有其他随从')gate=(s,p)=>crew(p).length<2;
-     else if(condition==='你的套牌中没有相同的牌')gate=(s,p)=>new Set(p.deck.map(coreId)).size===p.deck.length;
+     else if(/^你的套牌[里中]没有相同的牌$/.test(condition))gate=(s,p)=>singletonList(p);
+     else if(/^你的牌库[里中]没有相同的牌$/.test(condition))gate=(s,p)=>singletonLibrary(p);
      else return;
      text=test[2];
    }
@@ -496,13 +497,24 @@ function installCollectionEffects(){
    const options=allPool(p,c=>c.hp&&test(c));
    for(const v of list)transform(s,v,pickOne(s,options));
  }
- function rollSpells(s,p,n,filter=()=>true){
+ function rollSpells(s,p,n,filter=()=>true,preferEnemy=false){
    // A random spell may itself request another random cast. Nesting is
    // bounded independently of the outer turn and survives no save.
    if(s.commonRoll)return;
-   const options=allPool(p,c=>c.type==='spell'&&filter(c)&&!c.quest&&c.code!=='ULD_216'&&c.code!=='REV_365');
+   const options=allPool(p,c=>c.type==='spell'&&filter(c)&&!c.quest&&!['ULD_216','REV_365','TOY_372'].includes(c.code)&&effects[c.id]?.play);
    s.commonRoll=true;
-   try{repeat(n,()=>{if(alive(p)&&alive(s.p[1-p.side]))playFree(s,p,pickOne(s,options))})}
+   try{
+     for(let i=0;i<n&&alive(p)&&alive(s.p[1-p.side])&&s.phase==='battle';i++){
+       // A targeted spell with no legal target did not cast. Retry from the
+       // remaining pool, without losing that slot or looping on an empty pool.
+       const pool=options.slice();
+       while(pool.length){
+         const j=Math.floor(rng(s)*pool.length);
+         if(playFree(s,p,pool.splice(j,1)[0],preferEnemy))break;
+         if((s.freeDepth||0)>=8)break;
+       }
+     }
+   }
    finally{delete s.commonRoll}
  }
  const special={
@@ -612,6 +624,12 @@ function installCollectionEffects(){
    })},
    TSC_923:{play:(s,p)=>crew(p).forEach(v=>v.spellPower=(v.spellPower||0)+1)},
    ULD_172:{play:(s,p,q)=>morphAll(s,p,units(p,q),v=>hasType(v,'鱼人'))},
+   TOY_372:{play:(s,p)=>rollSpells(s,p,5,p.deck.some(i=>card(i).hp)?()=>true:c=>c.cost>=5)},
+   OG_134:{play:(s,p)=>rollSpells(s,p,Math.min(30,p.history.filter(i=>card(i).type==='spell').length))},
+   OG_087:{play:(s,p)=>rollSpells(s,p,1,c=>c.cost>=5)},
+   WON_036:{play:(s,p)=>rollSpells(s,p,1,c=>c.cost>=5)},
+   BT_028t:{play:(s,p)=>rollSpells(s,p,5,c=>c.jobs.includes('法师'),true)},
+   SCH_537:{end:(s,p)=>rollSpells(s,p,1,c=>c.cost<=3)},
    ULD_216:{play:(s,p)=>rollSpells(s,p,10)},
    CS2_031:{target:'any',play:(s,p,q,t)=>{if(t?.frozen)damage(s,t,sd(p,4));else freeze(s,t)}},
    CS2_073:{target:'unit',play:(s,p,q,t,combo)=>buff(s,t,combo?4:2)},
@@ -803,6 +821,7 @@ function installCollectionEffects(){
    }
    if(strip(c.text)&&!/^法术伤害\+\d+。?$/.test(strip(c.text)))c.collectionRule='unknown';
  }
+ if(typeof installAdventureRules==='function')installAdventureRules(clause);
  // Deferred draws and hero-skill triggers resolve through the normal engine
  // hooks. Avoid stale slots and keep the active side in the saved choice.
  hooks.choose.push((s,p,ch,c)=>{

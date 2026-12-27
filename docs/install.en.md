@@ -14,7 +14,7 @@
 ## Build locally
 
 1. Use matching resources you have the right to use. Check the input list in [the build script](../scripts/prepare.py) for catalogs, `constructed.json`, the handbook, fonts, backgrounds and effects under `源码/`. The build does not download these files.
-2. Keep the full card library, portraits, hero power icons, `bg/`, `Effects/` and interface files under `App/Cards/`. The deck picker and menus require `Standard.png`, `Wild.png`, `DeckFrame.png`, `Options.png` and `GameMenu.png`, `HomeGold.png`. See [local data](development.en.md#data) to regenerate deck data.
+2. Keep the full card library, portraits, hero power icons, `bg/`, `Effects/` and interface files under `App/Cards/`. The deck picker and menus require `Standard.png`, `Wild.png`, `DeckFrame.png`, `Options.png` `GameMenu.png`, `HomeGold.png`, `Ladder/Standard.jpg` and `Ladder/Wild.png`. Adventures also use `App/Cards/Adventure/`, `源码/adventure-data.json`, `源码/adventure-cards.json` and matching local indexes. See [local data](development.en.md#data) to regenerate deck data.
 3. Use Python 3.9 or newer and Node.js 24. In the project root, run the following command.
 
 ```sh

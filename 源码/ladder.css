@@ -1,0 +1,73 @@
+/* The supplied 2556 × 1179 plates are local. Only the right 1354px are used. */
+.ctReady{
+ position:absolute;right:max(7%,var(--side));top:0;height:100%;width:min(114.85cqh,79cqw);
+ --plate:url(Cards/Ladder/Standard.jpg);background:var(--plate) 80% 50%/188.774% 100% no-repeat #57150c;
+ clip-path:polygon(0% 3%,35% 3%,35% 0,100% 0,100% 100%,35% 100%,35% 92%,0% 92%);color:#fff5df;text-align:center;font-family:var(--kai);filter:drop-shadow(-2cqh .8cqh 2.3cqh #15060096)
+}
+.ctReady.wild{--plate:url(Cards/Ladder/Wild.png)}
+.ctReady>*,.rankPanel,.rankPanel>span{position:absolute;display:grid;place-items:center}
+.ctReady .rankButton{left:0;top:0;height:100%;width:35%;display:block;color:inherit;text-shadow:0 .2cqh .35cqh #160704}
+.ctReady .rankPanel{top:0;left:0;width:285.7143%;height:100%;pointer-events:none}
+.rankButton:active{filter:brightness(1.18)}
+.rankName,.rankStars{left:8.1%;width:27.4%;font:600 3.5cqh/1 var(--kai)}
+.rankName{top:12%;height:7.6%;letter-spacing:.12em;color:#ffe19a}
+.rankStars{top:18.2%;height:9.6%;display:flex!important;align-items:center;justify-content:center;gap:.8cqh;isolation:isolate}
+.rankStars:before{content:"";position:absolute;inset:-12% 1% -3%;background:linear-gradient(90deg,#62190e,#842615 45%,#631508);border-radius:25%;filter:blur(.35cqh);z-index:-1}
+.rankStars i{color:#431708;font:normal 7.6cqh/1 Georgia;filter:drop-shadow(0 .26cqh .15cqh #2b0a00);-webkit-text-stroke:.25cqh #b75c2e}
+.rankStars i:nth-of-type(2){transform:translateY(-2.2cqh)}
+.rankStars i.lit{color:#ffcf28;-webkit-text-stroke:.32cqh #fff2a6;text-shadow:0 0 1.7cqh #ffbe03}
+.rankArt{left:10%;top:26%;width:24%;height:23%;background:var(--plate) 49.2% 33.77%/786.56% 434.78%;clip-path:polygon(50% 4%,86% 24%,86% 73%,50% 96%,14% 73%,14% 24%)}
+.rankArt.tier0{filter:sepia(.65) saturate(1.65) hue-rotate(-15deg)}
+.rankArt.tier1{filter:grayscale(.9) brightness(1.3)}
+.rankArt.tier2{filter:sepia(1) saturate(3) brightness(1.16)}
+.rankArt.tier3{filter:hue-rotate(135deg) saturate(.65) brightness(1.2)}
+.rankArt.tier4{filter:hue-rotate(200deg) saturate(1.2) brightness(1.18)}
+.rankArt.tier5{filter:sepia(1) saturate(4) brightness(1.27)}
+.rankNumber,.rankBonus{color:white;font:bold 5.6cqh/1 Georgia;paint-order:stroke fill;-webkit-text-stroke:.59cqh #100a07}
+.rankNumber{left:17.8%;top:41.8%;width:8.5%;height:6.6%;background:radial-gradient(#75401e,#402721);border:.35cqh ridge #efb97c;border-radius:35% 35% 45% 45%;box-shadow:0 .26cqh .5cqh #130401}
+.wild .rankNumber{background:radial-gradient(#2685ae,#13283e);border-color:#83cde1}
+.rankNumber.legend{width:14.5%;left:14.8%;font-size:4.2cqh;color:#ffdc79}
+.rankBonus{left:21.2%;width:7.4%;top:48.7%;height:5.1%;background:linear-gradient(90deg,#273c74,#18356b);font-size:4.1cqh;border-radius:.8cqh}
+.ctReadyWindow{left:55.2%;width:25.2%;top:17.25%;height:28.95%;border-radius:50% 50% 1% 1%;background:#271007;overflow:hidden;box-shadow:0 -.35cqh .35cqh #160900}
+.ctReadyWindow .art{position:relative;display:block;width:100%;height:100%;background-size:cover;background-position:center top;box-shadow:inset 0 .2cqh 1.5cqh .4cqh #150802;border-radius:inherit}
+.ctReady .rankClass{left:54%;top:44.4%;width:6.5%;aspect-ratio:1;background:#230f05;border:.52cqh ridge #ebc779;box-shadow:0 .22cqh .5cqh black;border-radius:50%}
+.rankClass .art{width:100%;height:100%;display:block;position:relative;background-size:cover;border-radius:50%}
+.ctReady h2,.ctReady p{left:50.7%;width:34.6%;margin:0;background:linear-gradient(#360908,#3f0a09);border-radius:1cqh;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.ctReady h2{top:56%;font:600 3.55cqh/6cqh var(--kai);letter-spacing:.04em;color:#fff4d6;text-shadow:0 .2cqh .3cqh black}
+.ctReady p{top:62.3%;font:500 3cqh/5.2cqh var(--kai);color:#efb373;left:53.2%;width:29.6%;background:#2c0909}
+.ctReady .ctGo{left:56.5%;top:71.3%;width:23.5%;height:27.2%;border-radius:50%;background:transparent}
+.ctGo:active,.ctGo:focus-visible{box-shadow:0 0 2.4cqh #71faff,inset 0 0 3cqh white}
+#layer .rankGuide{position:relative;width:min(123cqh,80cqw);height:87cqh;display:grid;grid-template-rows:auto 1fr;color:#ffe8c2;background:radial-gradient(ellipse at 50% 0,#744021,#341907);border:1.4cqh ridge #cd9a55;box-shadow:0 0 3cqh black;border-radius:2.7cqh;padding:2cqh 2.8cqh}
+.rankGuide h2,.rankGuide h3{color:#ffd78a;font:600 4cqh/1.5 var(--kai);text-align:center}
+#layer .rankGuide .sheetbody{overscroll-behavior:contain;overflow:auto;touch-action:pan-y;display:block;min-height:0;padding:1cqh 3cqh;font-size:3cqh;line-height:1.6;color:inherit}
+.rankGuide p{margin:.8cqh 0 1.7cqh}
+.rankGuide ul,.arPrizesGrid{display:grid;grid-template-columns:1fr 1fr;gap:1cqh;padding:0;margin:2cqh 0}
+.rankGuide li,.arPrizesGrid span{background:#1b090657;display:flex;justify-content:space-between;padding:1cqh 3cqh;border-radius:.8cqh}
+.rankGuide b{color:#ffce78}
+.arWallet{display:grid;place-items:center;color:#41210a;font:600 3cqh var(--kai)}
+.arLobby .arRules .arPrizes{font:600 3.45cqh var(--kai);color:#582906}
+.arReady .arPrize{left:37%;width:26%;top:43%;color:#ffdb80;font-size:3cqh;text-shadow:0 .25cqh .3cqh #230d04}
+
+.homeStatus{position:absolute;inset:0;pointer-events:none;--edge:max(4.5%,var(--side));--gear:max(11.4cqh,44px);--icons:calc(var(--edge) + var(--gear) + 2cqh)}
+.homeStatus>*{position:absolute;color:white;text-shadow:0 .25cqh .25cqh #090604;font-family:Georgia,serif;line-height:1}
+.homeFriends{left:var(--edge);top:0;width:14.6cqh;height:7.7cqh;background:url(Cards/HomeGold.png) 4.87% 0 / 1485% 1298% no-repeat;clip-path:polygon(8% 0,93% 0,100% 23%,100% 75%,93% 100%,7% 100%,0 75%,0 23%)}
+.homeTime{bottom:1.2%;left:var(--edge);font-weight:bold;font-size:2.55cqh;font-variant-numeric:tabular-nums}
+.homeWallet{top:0;right:var(--icons);width:29.2cqh;height:6.9cqh;background:url(Cards/HomeGold.png) 83.02% 0/743% 1449%;clip-path:polygon(5% 0,96% 0,100% 22%,100% 75%,95% 98%,5% 98%,0 77%,0 28%);display:grid;align-items:center}
+.homeBalance{display:block;margin:1% 21% 0 11%;padding-right:.6cqh;background:#363334;text-align:right;font-size:4cqh}
+.homeStatus>i{display:none;background-image:url(Cards/HomeGold.png);-webkit-mask-image:radial-gradient(ellipse,black 47%,transparent 73%);mask-image:radial-gradient(ellipse,black 47%,transparent 73%)}
+.sunlit .homeStatus>i{display:block}
+.arLobby .arRules .arPrizes{display:block;margin:auto;min-height:6cqh;font-weight:600;text-shadow:none}
+.arLobby .arRules strong{margin-bottom:2cqh}
+#layer .panel-arenaPrizes{background:linear-gradient(#72462c,#39200f);border:.8cqh ridge #be9054;color:#fff1cc}
+#layer .panel-arenaPrizes .sheetbody{color:#fff1cc}
+#layer .panel-arenaPrizes h2{color:#ffd477}
+.arPrizesGrid b{color:#ffe19a}
+.ctReady:after{content:"";position:absolute;bottom:2.3%;left:35%;width:14%;height:2%;background:var(--plate) 60.72% 95.4% / 1348% 5000%;pointer-events:none}
+.homeStatus:has(.homeBattery:not([hidden])) .homeWallet{right:calc(var(--icons) + 10cqh)}
+.homeBattery{top:2.55%;right:var(--icons);width:6cqh;height:3cqh;border:.3cqh solid #fff;border-radius:.3cqh;padding:.23cqh;box-shadow:0 .18cqh .42cqh #160800}
+.homeBattery:after{content:"";position:absolute;left:104%;top:26%;width:8%;height:48%;background:#fff}
+.homeBattery i{display:block;width:var(--remaining);height:100%;background:white}
+.homeBattery.low i{background:#ff574a}
+.homeBattery.charging i{background:#75ed91}
+.homeBattery svg{display:none;position:absolute;height:175%;top:-38%;left:18%;fill:white;stroke:#100902;stroke-width:1.8}
+.homeBattery.charging svg{display:block}

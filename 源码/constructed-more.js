@@ -218,9 +218,10 @@
  });
  hooks.start.push((s,p)=>{if(s.constructed){p.zReduce=false;p.mSpellDamage=0}});
  hooks.end.push((s,p)=>{
+   if(p.mFreeSpell)p.mFreeSpell=false;
    if(!s.constructed)return;
    each(p.mFinale||0,()=>give(s,p,C('ETC_206')));
-   p.mFinale=0;p.mFreeSpell=false;p.mSpellDamage=0
+   p.mFinale=0;p.mSpellDamage=0
  });
  hooks.skill.push((s,p)=>{if(s.constructed&&has(p,'AT_008')){p.used=false;p.mDrake=true}});
  hooks.damage.push((s,t,n,cause)=>{
@@ -232,15 +233,16 @@
    if(has(q,'AT_063')||has(q,'WON_024')||n===1&&s.p.some(v=>has(v,'ETC_534')))destroy(s,t)
  });
  hooks.cost.push((s,p,c,n)=>{
+   if(p.mFreeSpell&&spell(c))return 0;
    if(!s.constructed)return n;
    if(ley.some(o=>o.code===c.code))n-=p.mLeyCost||0;
    if(c.code==='CATA_452')n-=p.mSpellDamage||0;
-   if(p.mFreeSpell&&spell(c))return 0;
    return n
  });
  hooks.play.push((s,p,q,c,u,price,t,index,followed,casts)=>{
-   if(!s.constructed||!spell(c))return;
-   p.mFreeSpell=false;
+   if(!spell(c))return;
+   if(p.mFreeSpell)p.mFreeSpell=false;
+   if(!s.constructed)return;
    for(const i of slots(p,x=>x.code==='TSC_087')){
      let a=p.follow?.find(r=>r.slot===i&&r.kind?.mSivara)?.kind.mSivara;
      if(!a){a=[];followCard(s,p,i,{mSivara:a})}

@@ -4,8 +4,9 @@ const PlayHistory=(()=>{
  function append(logs,events){
   const index=new Map();
   for(const e of logs)if(e.playRef&&e.side===0)index.set(e.playRef,e);
-  for(const {text,type,id,side,playRef,producedBy,secretClass} of events){
+  for(const {text,type,id,side,playRef,producedBy,secretClass,loss} of events){
    const item={text,type,id,side};
+   if(loss)item.loss=loss;
    if(side&&type==='secret'&&secretClass)item.secretClass=secretClass;
    if(side===0&&id){
     if(playRef){item.playRef=playRef;index.set(playRef,item)}
@@ -17,7 +18,7 @@ const PlayHistory=(()=>{
   return logs.slice(-350)
  }
  const masked=e=>e?.type==='secret'&&e.side===1&&!!e.secretClass;
- const visible=e=>masked(e)||e?.id&&C(e.id)&&(e.type==='reveal'||e.type==='play'&&!(e.side&&C(e.id).secret));
+ const visible=e=>masked(e)||e?.id&&C(e.id)&&(e.loss||e.type==='discard'||e.type==='reveal'||e.type==='play'&&!(e.side&&C(e.id).secret));
  function track(logs){
   const icons=[];
   for(let i=logs.length-1;i>=0&&icons.length<8;i--){
@@ -28,7 +29,7 @@ const PlayHistory=(()=>{
      continue;
    }
    const c=C(e.id);
-   icons.push(b('noop',artOf(c),'recent team'+e.side,'data-history="'+i+'" aria-label="'+(e.side?'敌方':'我方')+' · '+c.name+'"'))
+   icons.push(b('noop',artOf(c),'recent team'+e.side,'data-history="'+i+'" aria-label="'+(e.side?'敌方':'我方')+' · '+(e.loss||(e.type==='discard'?'弃掉':''))+c.name+'"'))
   }
   return '<div class="track">'+icons.join('')+'</div>'
  }

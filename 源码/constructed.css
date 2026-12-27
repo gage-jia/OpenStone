@@ -110,12 +110,6 @@
 .ctGameMenu button:focus-visible {outline:.65cqw solid #ffe087;outline-offset:.4cqw}
 .ctGameMenu button:active:not(:disabled) {transform:none;box-shadow:inset 0 0 4cqw #11070584}
 @media (hover:hover) {.ctGameMenu button:hover {box-shadow:0 0 2.2cqw .25cqw #ffe690ac}}
-.ctResume {
-  position:absolute;left:19%;top:7%;min-height:7.1cqh;padding:.6cqh 2cqh;gap:1.4cqh;
-  font:600 min(2.45cqh,1.38cqw) var(--kai);border:.28cqh solid #be904b;border-radius:1cqh;
-  color:#fff7dc;background:linear-gradient(#6a4930,#2b1d13);box-shadow:0 .4cqh .5cqh #1908038a
-}
-.ctResume b {color:#ffda81}
 #layer .ctDim {background:#0c040255;backdrop-filter:blur(.27cqh);-webkit-backdrop-filter:blur(.27cqh)}
 #layer .ctDialog,#layer .sheet.ctSettings {
   --options:url(Cards/Options.png);--paper:#f6e6d1;

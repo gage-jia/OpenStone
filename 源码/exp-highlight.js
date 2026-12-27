@@ -13,7 +13,6 @@ const handHighlight=(()=>{
  reg('TIME_019',{play:(s,p,q,t,combo,u)=>{
    if(activeAura(p))for(const v of enemies(q))damage(s,v,3,u)
  }});
- const highlander=ids=>new Set(ids.map(i=>card(i).name)).size===ids.length;
  const sisters=['TIME_609','TIME_609t1','TIME_609t2'];
  const gods=new Set(['BE_009','BE_013','BE_017','BE_784']);
  const other=(p,i,test)=>p.hand.some((n,j)=>i!==j&&test(card(n)));
@@ -46,10 +45,14 @@ const handHighlight=(()=>{
      case 'BE_EVENT_105':return p.history.some(k=>gods.has(card(k).code));
      case 'TTN_712':return p.deck.some(k=>!isStarting(p,card(k)));
      case 'LOOT_537':return other(p,i,h=>!isStarting(p,h));
-     case 'WW_337':case 'WW_824':case 'WW_815':case 'WW_392':
-     case 'WW_401':case 'DEEP_020':case 'DEEP_037':
-       return highlander(p.startingCards||p.deck);
-     case 'LOE_011':return highlander(p.deck);
+     case 'WW_337':case 'WW_824':case 'WW_815':case 'WW_392':case 'WW_0700':
+     case 'WW_401':case 'DEEP_020':case 'DEEP_037':case 'WW_010':
+       return singletonList(p);
+     case 'LOE_011':case 'CORE_LOE_011':case 'ULD_003':case 'ULD_500':
+     case 'ULD_139':case 'ULD_156':case 'ULD_238':case 'UNG_851':
+     case 'CFM_020':case 'CFM_621':case 'CFM_687':case 'CFM_750':
+     case 'DRG_089':case 'WON_066':case 'WON_324':
+       return singletonLibrary(p);
      case 'TIME_006':case 'TIME_062':case 'CORE_KAR_062':case 'WW_819':
      case 'WW_826':case 'WW_822':case 'TIME_EVENT_301':
        return other(p,i,dragon);

@@ -12,6 +12,7 @@ const powerIcon=(()=>{
  return sk=>{
    if(sk.hero||sk.imbued){
      const id=sk.powerCode||overrides[sk.name]||prints.get(sk.name);
+     if(id&&E.byCode(id)?.adventureOnly)return artOf(E.byCode(id));
      if(id&&E.byCode(id))return '<span class="art heroart" aria-hidden="true" style="background-image:url(Cards/A'+id+'.webp);filter:none"></span>';
    }
    return heroImage(sk.job,'Power');

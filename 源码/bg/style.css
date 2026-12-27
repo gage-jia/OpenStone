@@ -101,7 +101,6 @@ main.tavern:not(.home){--stroke:.08em #1a1010;--num:900 5.2cqh/1 Georgia,serif;-
 .tavern .bgSeason{left:70.9%;top:50%;width:16%;height:14%;color:white;padding-left:4.4%;text-shadow:var(--ink)}
 .tavern .bgRules,.tavern .bgCatalog{top:63%;height:12%;width:17%;left:11%;padding-left:6%}
 .tavern .bgCatalog{left:45.6%;padding:0 4.3% 0 0;width:17.4%}
-.tavern .bgHelp{left:60.7%;top:82%;width:5%;height:10%}
 .tavern .bgStart{left:73.5%;top:73%;width:10.4%;height:23%;border-radius:50%;animation:bgBeacon 2.5s ease-in-out infinite alternate}
 @keyframes bgBeacon{to{box-shadow:0 0 4cqh #38dcff8c,inset 0 0 4cqh #22daff70}}
 .tavern .bgExit{position:absolute;left:10%;top:86.8%;width:8.5%;height:11.7%}

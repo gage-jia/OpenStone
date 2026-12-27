@@ -62,7 +62,7 @@ globalThis.Collection=(()=>{
    const prints=all.slice(s.leaf*8,s.leaf*8+8).map(c=>{
      const count=rows.find(r=>B.key(get(r[0]))===B.key(c))?.[1]||0;
      const max=s.host||c.rarity===3?1:2;
-     return btn('Card:'+c.id,face(c)+(note(c)?'<small>'+note(c)+'</small>':'')+'<span>'+(d?(count===max?'满编':count+' / '+max):max===1?'★':'×2')+'</span>',
+     return btn('Card:'+c.id,face(c)+'<span>'+(d?(count===max?'满编':count+' / '+max):max===1?'★':'×2')+'</span>',
        'cbCard'+(count>=max?' cbFull':''),c.name+'，'+c.cost+'费');
    });
    return '<div class="cbGrid">'+(prints.join('')||'<p>没有符合条件的卡牌</p>')+'</div>'+
@@ -70,7 +70,6 @@ globalThis.Collection=(()=>{
      (s.leaf+1<n?btn('Leaf:1','➜','cbArrow cbNext','下一页'):'')+
      '<div class="cbPage">'+(s.leaf+1)+' / '+n+'</div>';
  }
- const note=c=>c.collectionRule==='unknown'?'仅基础效果':c.collectionRule==='partial'?'部分效果':'';
  const orderRows=rows=>rows.slice().sort(([a],[b])=>B.compare(get(a),get(b)));
  function entry([k,n]){
    const c=get(k),name=B.parent[k]?'↳ '+c.name:c.name;

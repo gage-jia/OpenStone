@@ -41,7 +41,7 @@ if(location.protocol==='file:'){
 <main>
   <header>
     <img src="design/icon-192.png" width="60" height="60" alt="">
-    <div><h1>OpenStone</h1><p>离线单机版 · 2.1</p></div>
+    <div><h1>OpenStone</h1><p>离线单机版 · 2.2</p></div>
   </header>
   <nav aria-label="游戏模式">
     <button data-mode="standard" aria-pressed="true">标准对战</button>
@@ -53,7 +53,7 @@ if(location.protocol==='file:'){
     <img id="shot" src="docs/screenshots/standard.jpg" width="1704" height="786" alt="标准对战的金框套牌">
     <figcaption aria-live="polite">
       <h2>传统对战 · 标准模式</h2>
-      <p id="description">进入传统对战，点右上角徽章切换到标准。在「我的收藏」组牌或导入代码，选择套牌开始匹配。图为旧版预组示例。</p>
+      <p id="description">进入传统对战，点右上角徽章切换到标准。在「我的收藏」组牌或导入代码，选择套牌开始匹配。标准和狂野分开排位，每胜 20 金币。图为旧版套牌示例。</p>
     </figcaption>
   </figure>
   <aside>
@@ -68,9 +68,9 @@ const modes=document.querySelectorAll('[data-mode]');
 const title=document.querySelector('h2'), shot=document.querySelector('#shot'), description=document.querySelector('#description');
 const details={
   standard:[title.textContent,shot.alt,description.textContent],
-  wild:['传统对战 · 狂野模式','狂野对战的藤蔓套牌','进入传统对战默认打开狂野。可为乐队经理精英牛头人酋长选择三张备选牌。对手使用 33 套人机牌组，图为旧版预组示例。'],
+  wild:['传统对战 · 狂野模式','狂野对战的藤蔓套牌','进入传统对战默认打开狂野。可为乐队经理精英牛头人酋长选择三张备选牌。对手使用 33 套人机牌组，标准和狂野分开排位，每胜 20 金币。图为旧版套牌示例。'],
   tavern:['酒馆战棋','酒馆战棋招募阶段','挑选英雄，招募随从，再调整阵容和站位。战斗自动进行，回到酒馆后继续招募和升级。'],
-  arena:['地下竞技场','竞技场对局中的手牌与双方场面','选择竞技模式，选定英雄和传说团队，再从每组三张牌中选一张，组满 30 张牌后开始对战。取得 12 胜或累计 3 负后，本轮结束。平局不计胜负。']
+  arena:['地下竞技场','竞技场对局中的手牌与双方场面','选择竞技模式，支付 100 金币选定英雄，再选传说团队，再从每组三张牌中选一张，组满 30 张牌后开始对战。取得 12 胜或累计 3 负后，本轮结束。五胜奖励 100 金币，十二胜奖励 500 金币。']
 };
 function select(key){
   const [heading,alt,summary]=details[key];

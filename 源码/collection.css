@@ -4,17 +4,9 @@
 .ctBlank span {font:600 5cqh Georgia;vertical-align:middle}
 .ctSlot strong,.cbBanner strong {overflow:hidden;text-overflow:ellipsis}
 .ctSlot em {position:absolute;right:7%;top:8%;font:bold 3cqh Georgia;background:#8b2317;color:#fff1b6;padding:.2cqh 1cqh;border:1px solid #cf9a48;border-radius:.8cqh}
-.ctReady {position:absolute;right:max(6%,var(--side));top:-1%;height:102%;width:min(74cqh,51cqw);text-align:center;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:2cqh;
- background:linear-gradient(90deg,#280d06b0,transparent 15%,transparent 85%,#280d06b0),radial-gradient(ellipse at 50% 24%,#bc3a1ba8,#470704ee),repeating-linear-gradient(91deg,#a13520 0,#872617 4%,#9e331a 9%);
- border-inline:2cqh ridge #a57443;box-shadow:inset 0 0 0 1cqh #38200f,inset 0 0 2cqh 2cqh #170803,0 1cqh 4cqh 1cqh #100400d9;font-family:var(--kai)}
-.ctReadyWindow {position:relative;height:35cqh;width:32cqh;padding:1.2cqh;background:linear-gradient(126deg,#3d342f,#f1ecd7,#485674,#d9f4ff,#433b3b);border-radius:50% 50% 1% 1%;box-shadow:0 0 0 .5cqh #210e06,0 .4cqh 1.4cqh #190703}
-.ctReadyWindow>.art,.cbHero>.art {display:block;position:relative;width:100%;height:100%;background-size:cover;background-position:center top;border-radius:inherit;box-shadow:inset 0 0 1cqh .65cqh #140706}
-.ctReadyWindow>span:last-child {position:absolute;left:-1.5cqh;bottom:-1cqh;width:9cqh;height:9cqh}
-.ctReadyWindow>span:last-child .art,.cbSkill .art,.cbJobs .art {display:block;position:relative;border-radius:50%;width:100%;height:100%;background-size:cover;background-position:center;border:.5cqh ridge #d29841;box-shadow:0 0 .35cqh .36cqh #1f0f07,inset 0 0 .95cqh #050201}
-.ctReady h2 {background:linear-gradient(90deg,transparent,#290503ad 13% 87%,transparent);width:92%;padding:.7cqh;font:600 4.5cqh var(--kai);text-shadow:0 1px 2px #100;color:#fff7e9;margin:1cqh 0 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.ctReady p {margin:0 0 1.7cqh;font-size:3.35cqh;color:#e0a474}
-.ctGo {height:24cqh;width:24cqh;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 55% 47%,#35e7ff 0%,#0049c9 45%,#061938 55%,#928674 58%,#28211a 67%,#00efff 69%,#004bff 71%);box-shadow:0 0 1cqh .5cqh #16e9ff,0 0 3cqh 1.3cqh #1769ff,inset 0 0 2cqh #09bbff;font:900 7.4cqh var(--kai);color:white;text-shadow:0 .48cqh .35cqh #02050b;paint-order:stroke fill;-webkit-text-stroke:.9cqh #090806}
-.ctGo:active,.cbArrow:active,.cbCard:active,.cbHero:active {transform:scale(.95)}
+.cbHero>.art {display:block;position:relative;width:100%;height:100%;background-size:cover;background-position:center top;border-radius:inherit;box-shadow:inset 0 0 1cqh .65cqh #140706}
+.cbSkill .art,.cbJobs .art {display:block;position:relative;border-radius:50%;width:100%;height:100%;background-size:cover;background-position:center;border:.5cqh ridge #d29841;box-shadow:0 0 .35cqh .36cqh #1f0f07,inset 0 0 .95cqh #050201}
+.cbArrow:active,.cbCard:active,.cbHero:active {transform:scale(.95)}
 /* The work surface uses the same gilded fittings as the local options panel. */
 .cbBook {
  --plank:linear-gradient(92deg,#10060088,transparent 28%,#35130244 72%,#170804aa),repeating-linear-gradient(89deg,#381709 0,#562510 3%,#371606 4%,#662e14 9%,#471d0c 10%);
@@ -110,9 +102,3 @@
 
 
 #shell:has(>main.constructed) .arReel {--room:min(216.704cqh,115cqw);--ar-light:#bffcff;--ar-ink:0 .21cqh .28cqh #211316cc}
-.ctReady:before {content:"";position:absolute;inset:4% 6%;border:.6cqh ridge #8e381b;border-radius:4cqh;box-shadow:inset 0 0 1.3cqh #250403,0 0 1cqh #220700;pointer-events:none}
-.ctReady>* {position:relative}
-.ctGo:before {content:"";position:absolute;inset:17%;border-radius:50%;border:1.3cqh solid #80faff;border-left-color:#0b5bb1;border-bottom-color:#092c74;transform:rotate(-38deg);box-shadow:0 0 1.5cqh #3ce9ff,inset 0 0 1cqh #0bf}
-.ctGo span {position:relative}
-
-.cbCard small {position:absolute;top:5%;right:3%;font:650 2.05cqh/1.5 var(--kai);color:#ffeab5;background:#3a1f15eb;border:.22cqh solid #deb980;padding:0 .56cqh;border-radius:.7cqh}

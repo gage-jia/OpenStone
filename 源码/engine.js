@@ -125,7 +125,7 @@ function skillFor(p){
  }
  if(base.passive&&p.xPassive)return {...base,text:'被动。'+card(p.xPassive).text.replaceAll('本随从','你的英雄')};
  if(base.name==='坍缩之星')base.text=base.text.replace('2点',(p.starDamage||2)+'点');
- if(typeof p==='object'&&p&&(p.nextSkillFree||p.board&&(has(p,'TOY_381')||p.hand?.length<=3&&has(p,'TIME_606'))))return {...base,cost:0};
+ if(typeof p==='object'&&p&&(p.nextSkillFree||p.raza||p.board&&(has(p,'TOY_381')||p.hand?.length<=3&&has(p,'TIME_606'))))return {...base,cost:0};
  if(p?.xSkillTax)return {...base,cost:base.cost+p.xSkillTax};
 
  return base;
@@ -153,7 +153,9 @@ const extendedPrint=id=>id>=8192&&id%8192===0;
 function collectionCopy(base,fee,atk,hp,gift,flags,fromRival=false){
  // New prints and stolen cards share a portable encoding. A provenance
  // bit follows just this copy into a shuffled deck or a future draw.
- const slot=extendedPrint(base)?base/8192:16384+printId(base)+(catalog[base]?.golden?5000:0);
+ // Independent print slots keep saved hand buffs and stolen cards portable.
+ // Adventure foils share their base print, without borrowing the provenance bit.
+ const slot=extendedPrint(base)?(base>=32768*8192?26384+(base/8192)%8192:base/8192):16384+printId(base)+(catalog[base]?.golden?5000:0);
  const cost=fee>=256?32+Math.min(31,fee-256):fee>=128?32+Math.max(-16,fee-256):Math.min(15,fee);
  const body=slot+(fromRival?32768:0)+65536*(cost+64*(Math.min(63,atk)+64*(Math.min(63,hp)+64*(gift+16*flags))));
  return -(768+body%256+1024*Math.floor(body/256));
@@ -169,6 +171,7 @@ const originalId=value=>{
  if(extendedPrint(id))return id;
  if(isCollectionCopy(id)){
    const slot=copyFields(id)%32768;
+   if(slot>=26384)return (slot-26384+32768)*8192;
    return slot<16384?slot*8192:slot>=21384?foilId(slot-21384):slot-16384;
  }
  if(id<0)return assemblyBodies[(-id)%1024]?.id;
@@ -187,6 +190,22 @@ const coreId=c=>{
  if(id<0&&card(id)?.xNatural)return card(id).xNatural;
  const k=printId(originalId(c));return catalog[k]?.sourceId||k};
 const sameCard=(a,b)=>a!=null&&b!=null&&coreId(a)===coreId(b);
+// CORE and expansion reprints can have different print ids. Ignore cost,
+// buffs, foil and ownership when testing copies of the same card.
+function singletonDeck(ids,distinctBack){
+ const seen=new Set();
+ for(const id of ids){
+   if(id===distinctBack)continue;
+   const c=card(coreId(id))||card(id),key=c?.name||coreId(id);
+   if(seen.has(key))return false;
+   seen.add(key);
+ }
+ return true;
+}
+// The submitted main deck excludes sideboards and precedes Hogger, C'Thun,
+// etc. startingCards is the already transformed pile used for other rules.
+const singletonList=p=>singletonDeck(p.constructed?.main??p.startingCards??p.deck);
+const singletonLibrary=p=>singletonDeck(p.deck,p.distinctBack);
 const variantCache=new Map();
 const sirenSchools=['ARCANE','FIRE','NATURE','HOLY','SHADOW','FEL','FROST'];
 const sirenNames=['抽两张牌','对敌方英雄造成6点伤害','获得+2/+2和嘲讽','为你的英雄恢复6点生命值','随机消灭两个敌方随从','对所有敌方随从造成2点伤害','随机冻结三个敌方随从'];
@@ -393,6 +412,14 @@ function followCard(s,p,slot,kind){
  const n=s.track=(s.track||0)+1;
  p.follow=[...(p.follow||[]),{n,slot,id,kind}];return n;
 }
+// Only public destruction is revealed. Stealing, copying and moving a
+// hidden card between zones must not expose it to the other player.
+function publicLoss(s,p,id,loss='摧毁',zone='牌库'){
+ if(id==null)return;
+ const c=card(id);
+ if(c)log(s,'burn',p.side,label(p)+zone+'中的「'+c.name+'」被'+loss,{id,loss,zone});
+ return id;
+}
 function discardAt(s,p,i){
  if(!Number.isInteger(i)||i<0||i>=p.hand.length)return null;
  const id=takeFromHand(p,i),c=card(id);
@@ -424,7 +451,7 @@ for(const [code,src] of Object.entries(raw)){
   else if(src.mechanics?.includes('ECHO'))c.echo=true;
   if(/^SC_4\d\d$/.test(code))c.terran=true;
   if(/^SC_7\d\d$/.test(code))c.protoss=true;
-  catalog[id]=codes[code]=c;if(!src.legacy)library.push(c);
+  catalog[id]=codes[code]=c;if(!src.legacy&&!src.adventureOnly)library.push(c);
 }
 for(const c of library.filter(c=>c.formats&&c.id>1185).sort((a,b)=>a.id-b.id)){
  giftIndices.set(c.id,giftPrints.length);giftPrints.push(c.id);
@@ -432,7 +459,7 @@ for(const c of library.filter(c=>c.formats&&c.id>1185).sort((a,b)=>a.id-b.id)){
 if(giftPrints.length>8*192)throw Error('黑暗之赐编号空间不足');
 function reg(code,ef={}){
  const c=byCode(code); if(!c)throw Error('卡面目录中没有 '+code);
- if(!c.playable)cards.push(c);
+ if(!c.playable&&!c.adventureOnly)cards.push(c);
  c.playable=true;Object.assign(c,ef.flags||{});c.target=ef.target||null;effects[c.id]=ef;return c;
 }
 function token(id,name,atk,hp,tribes=[],flags={},cost=1,ef={}){
@@ -527,7 +554,7 @@ function awaken(s,u){
  for(const fn of hooks.awaken)fn(s,s.p[u.side],s.p[1-u.side],u);
 }
 function spellDamage(p,spell){
- let raw=(p.nextSpellPower||0)+(p.tempPower||0),mult=1;
+ let raw=(p.nextSpellPower||0)+(p.tempPower||0)+(p.advSpell||0),mult=1;
  if(spell?.payloadKind==='spellBonus')raw+=spell.payload||0;
  for(const u of p.board)if(alive(u)){
    raw+=u.spellPower||0;
@@ -738,6 +765,7 @@ function damage(s,u,n,source=null){
  if(u.uid<2&&is(u.weapon,'CORE_BT_781')){spendWeapon(s,u);return 0}
  if(u.uid>=2&&has(s.p[u.side],'TTN_858'))n=Math.min(n,2);
  const cause=!source?s.source:source.uid==null&&s.source?{...s.source,...source}:source;
+ if(s.adventure){n=adventureDamage(s,u,n,cause);if(!(n>0))return 0}
  const face=card(cause?.id),actor=s.p[cause?.side];
  if(face?.type==='spell'&&is(actor?.weapon,'TIME_890t'))n*=2;
  if(u.uid<2&&s.tripling!=null&&s.tripling!==u.side&&cause?.side===s.tripling&&cause?.uid===s.triplingUnit)return 0;
@@ -897,6 +925,7 @@ function take(s,p,id){
  return c;
 }
 function draw(s,p,n=1,patch){
+ if(p.advNoDeck)return;
  for(let i=0;i<n&&alive(p);i++){
    if(p.portal!=null)fillPortal(s,p);
    if(!p.deck.length){
@@ -1156,6 +1185,7 @@ function settle(s){
    log(s,'reborn',p.side,label(p)+'英雄消耗'+spent+'份残骸复活',{target:p.uid,value:p.hp,id:byCode('TIME_618').id});
    for(const fn of hooks.step)fn(s);
  }
+ if(s.adventure)adventurePhase(s);
  const a=alive(s.p[0]),b=alive(s.p[1]);
  if((!a||!b)&&s.phase!=='over'){
    s.phase='over';s.winner=a?0:b?1:-1;s.choice=null;s.pending=[];
@@ -1820,7 +1850,7 @@ hooks.start.push((s,p)=>{
  play('EDR_000',(s,p)=>{const n=Math.min(3,p.cap-p.maxMana);p.maxMana+=n;p.mana+=n});
  play('WC_030',(s,p,q,t,c,u)=>{
    const i=pickOne(s,q.hand.map((id,i)=>card(id).hp?i:-1).filter(i=>i>=0));
-   if(i!=null){const meal=card(takeFromHand(q,i));buff(s,u,meal.atk,meal.hp);log(s,'burn',q.side,nameOf(u)+'吞噬了「'+meal.name+'」',{id:meal.id})}
+   if(i!=null){const meal=card(takeFromHand(q,i));buff(s,u,meal.atk,meal.hp);publicLoss(s,q,meal.id,'吞噬','手牌')}
  });
  end('TLC_480',(s,p,q)=>crew(q).forEach(v=>{v.enraged=false;v.hp=v.maxHp=v.atk=1}));
  play('RLK_590',(s,p)=>{const options=pool(p,c=>c.type==='spell'&&c.code!=='RLK_590');if(options.length)bound(10-p.hand.length,()=>give(s,p,pickOne(s,options)))});
@@ -2522,7 +2552,7 @@ if(tourModest.length===21&&tourHectic.length===19){
    discover(s,p,chosen.map(v=>v.id),{title:'许下愿望 · 选择一张牌'});
  };
  reg('TOY_700t9t2',{play:wish});
- if(byCode('ULD_003'))reg('ULD_003',{play:(s,p,q)=>{if(new Set(p.deck.map(coreId)).size===p.deck.length)wish(s,p,q)}});
+ if(byCode('ULD_003'))reg('ULD_003',{play:(s,p,q)=>{if(singletonLibrary(p))wish(s,p,q)}});
 }
 for(const c of cards)if(c.spellSchool==='FIRE'&&!c.payloadKind)c.payloadKind='spellBonus';
 if(!card(2200))token(2200,'白银之手新兵',1,1);
@@ -2959,6 +2989,14 @@ function rivalDeck(style=0,rand=null,job='法师'){
  while(a.length<30)a.push(take(a));
  return a;
 }
+// The opening presenter receives only the cards whose effects actually
+// fired. Neither hand contents nor failed deck checks are presentation data.
+function startSignal(p,code){
+ const id=byCode(code)?.id;
+ if(!id)return;
+ const ids=p.startSignals??=[];
+ if(!ids.includes(id))ids.push(id);
+}
 function create(playerDeckIds,aiDeckIds,options={}){
  const seed=options.seed==null?(Math.random()*4294967296)>>>0:options.seed>>>0;
  const s={seed,next:2,active:0,turn:1,phase:'mulligan',winner:null,style:options.style||0,events:[],p:[],choice:null,pending:[]};
@@ -2967,13 +3005,28 @@ function create(playerDeckIds,aiDeckIds,options={}){
  for(const side of [0,1]){
   const chosen=side?aiDeckIds:playerDeckIds,job=side?(options.enemyJob||'猎人'):(options.job||'法师');
   const pile=shuffle(chosen?chosen.slice():side?rivalDeck(s.style,s,job):deck(0,s,job),s);
-  if(typeof expSplitSoul==='function')expSplitSoul(s,pile);
+  const opening={};
+  if(typeof expSplitSoul==='function'&&pile.includes(byCode('CATA_EVENT_110')?.id)){
+    expSplitSoul(s,pile);startSignal(opening,'CATA_EVENT_110');
+  }
   if(pile.some(id=>!card(id)?.playable))throw Error('牌组含有未实装卡牌');
-  if(pile.includes(byCode('EDR_000').id))cap+=5;
+  if(pile.includes(byCode('EDR_000').id)){cap+=5;startSignal(opening,'EDR_000')}
+  const startingCards=pile.slice();
+  // Reserve distinct minions before the mulligan. Souls only enter the
+  // library after the replacements so neither can be offered as an opener.
+  if(pile.includes(byCode('RLK_214')?.id)&&byCode('RLK_214t')?.playable){
+    const names=new Set(),bound=[];
+    for(let j=pile.length-1;j>=0&&bound.length<3;j--){
+      const c=card(pile[j]);
+      if(c.type!=='unit'||names.has(c.name))continue;
+      names.add(c.name);bound.push(pile.splice(j,1)[0]);
+    }
+    if(bound.length)opening.boundSouls=bound;
+  }
   const quest=pile.findIndex(id=>card(id).quest);
   if(quest>=0)pile.unshift(...pile.splice(quest,1));
   s.p.push({side,uid:side,job,hp:30,maxHp:30,armor:0,atk:0,weapon:null,ready:false,attacks:0,turns:0,drawn:0,corpses:0,deaths:[],hurt:0,hits:0,overload:0,mana:0,maxMana:0,
-    imbues:0,launched:[],launchDiscount:0,locationCount:0,secrets:[],startingCards:pile.slice(),
+    imbues:0,launched:[],launchDiscount:0,locationCount:0,secrets:[],startingCards,...opening,
     hand:pile.splice(0,side===s.first?3:4),deck:pile,board:[],used:false,nextSkillFree:false,skillCount:0,discoveries:0,fatigue:0,played:0,dragonPlayed:false,graves:[],history:[],turnCards:[],previousCards:[],lastCard:null,drawTurn:0});
  }
  for(const p of s.p)p.cap=cap;
@@ -3014,8 +3067,13 @@ function mulligan(s,indices=[]){
  s.events=[];replace(s,s.p[0],indices);replace(s,s.p[1],opening(s.p[1]));
  for(const p of s.p){
    p.opening=p.hand.slice();
+   if(p.boundSouls?.length){
+     p.deck.push(...Array(p.boundSouls.length).fill(byCode('RLK_214t').id));
+     shuffle(p.deck,s);shuffled(s,p,p.boundSouls.length);startSignal(p,'RLK_214');
+   }
    const copies=p.startingCards?.filter(id=>sameCard(id,byCode('GDB_234'))).length||0;
    if(copies){
+     startSignal(p,'GDB_234');
      p.deck.push(...Array(copies*7).fill(2972));shuffle(p.deck,s);shuffled(s,p,copies*7);
      log(s,'shuffle',p.side,label(p)+'将'+(copies*7)+'张复制孢子洗入牌库',{id:byCode('GDB_234').id});
    }
@@ -3062,6 +3120,7 @@ function skillBlocked(p){
  if(p.used)return '本回合已用过';
  if(p.mana<skill.cost)return '法力值不足';
  if(skill.passive)return '被动技能';
+ if(p.advShielded)return '随从在场时禁止使用';
  if(skill.target==='space'&&!openSlots(p))return '随从已满';
  if(skill.target==='ally'&&!crew(p).some(u=>!u.elusive))return '没有合适的友方随从';
  if(skill.powerCode==='UNG_917t1'&&!crew(p).some(u=>!u.elusive&&belongs(u,'野兽')))return '没有可选的野兽';
@@ -3191,6 +3250,7 @@ function positions(s,index){
 // Dragging one attacker should not price every card or simulate its
 // battlecry. Both the full move list and input use exactly the same rules.
 function attackDefenders(q){
+ if(q.advGuard)return [q];
  return hasGuard(q)?crew(q).filter(u=>u.guard&&!u.stealth):[q,...crew(q).filter(u=>!u.stealth)]
 }
 function addAttacks(list,u,defenders){
@@ -3247,7 +3307,9 @@ function actions(s){
  }
  if(!skillBlocked(p)){
    const {target,powerCode}=skillFor(p);
-   if(target!=='any'&&target!=='ally')list.push({type:'skill',target:null});
+   if(s.adventure&&['enemy','unit','foe','friendly'].includes(target)){
+     for(const v of legalTargets(s,p,q,{target,type:'spell'})||[])list.push({type:'skill',target:v.uid});
+   }else if(target!=='any'&&target!=='ally')list.push({type:'skill',target:null});
    else for(const u of target==='ally'?p.board:[q,...q.board,p,...p.board])if(validTarget(p,u,true)&&(powerCode!=='UNG_917t1'||belongs(u,'野兽')))list.push({type:'skill',target:u.uid});
  }
  if(s.constructed&&p.zBlood&&p.zBloodUsed!==s.turn&&p.corpses>=3){
@@ -3473,7 +3535,7 @@ function run(s,a,noRewind=false){
    if(hasType(c,'龙'))p.dragonPlayed=true;
    let playRef;
    if(c.secret&&p.side)log(s,'secret',p.side,'敌方使用了一张奥秘牌',{secretClass:c.jobs[0]});
-   else playRef=log(s,'play',p.side,label(p)+'打出「'+c.name+'」'+(combo&&c.text.includes('连击')?'（连击）':'')+(t?' → '+nameOf(t):''),{id,target:a.target});
+   else playRef=log(s,'play',p.side,label(p)+(a.freeId&&c.type==='spell'?'自动施放':'打出')+'「'+c.name+'」'+(combo&&c.text.includes('连击')?'（连击）':'')+(t?' → '+nameOf(t):''),{id,target:a.target,...(a.freeId&&c.type==='spell'?{autoCast:true}:{})});
    const watchers=crew(p),opponents=crew(q);
    // Annotate the public play only when a passive really produced an event.
    // No synthetic log entries: adjacency still determines counters and volleys.
@@ -3622,7 +3684,7 @@ function run(s,a,noRewind=false){
      for(const u of crew(p))if(is(u,'TTN_729'))give(s,p,id);
      log(s,'forge',p.side,label(p)+'锻造了「'+c.name+'」',{id});
    }else{
-     p.mana--;takeFromHand(p,a.index);draw(s,p);
+     p.mana--;takeFromHand(p,a.index);draw(s,p,s.adventure&&advPower(p)==='BOM_05_EllingTrias_005p'?2:1);
      p.deck.splice(Math.floor(rng(s)*(p.deck.length+1)),0,id);
      if(c.code==='DED_004'){
        const index=pickOne(s,p.hand.map((i,j)=>card(i).type==='spell'?j:null).filter(j=>j!==null));
@@ -3724,9 +3786,11 @@ const ai=(()=>{
          let n=0;
          for(const id of s.choice.ids)if(n<deck.length)deck[n++]=id;
        }
-       return {...v,deck,rps:[]};
+       // Preserve the controller's visible battlecry condition, without
+       // exposing card identities or draw order to the search.
+       return {...v,deck,rps:[],distinctBack:singletonLibrary(v)?(v.portal==null?unknown:demonBack):null};
      }
-     return {...v,deck:hiddenDeck(v),opening:maskList(v.opening),
+     return {...v,deck:hiddenDeck(v),opening:maskList(v.opening),boundSouls:v.boundSouls&&maskList(v.boundSouls),
        constructed:v.constructed?{mode:v.constructed.mode,side:{},main:[]}:undefined,
        board:v.board.map(u=>u.tCounter?{...u,tCounter:undefined}:u),hand:maskList(v.hand),
        startingCards:maskList(v.startingCards),history:v.history.map(hideSecrets),
@@ -3966,7 +4030,7 @@ const ai=(()=>{
    let key=x.p[x.active].hand.join(',')+'|'+x.choice?.ids.join(',');
    for(const p of x.p){
      key+='|'+[p.hp,p.armor,p.atk,p.mana,p.used,p.attacks,p.shield,p.weapon?.durability,p.deck.length,p.corpses,p.lastCard,p.played,
-       p.heroCard,p.skillJob,p.powerOverride,p.imbues,p.secrets?.join('.'),p.quest?.n,p.nextSkillFree,p.overload].join(',');
+       p.heroCard,p.skillJob,p.powerOverride,p.imbues,p.secrets?.join('.'),p.quest?.n,p.nextSkillFree,p.raza,p.mFreeSpell,p.overload].join(',');
      for(const u of p.board)key+=';'+u.id+','+u.atk+','+u.hp+','+(u.attacks||0)+','+(
        !!u.ready+2*!!u.shield+4*!!u.guard+8*!!u.stealth+16*!!u.poison+32*!!u.frozen+64*!!u.silenced+128*!!u.windfury+256*!!u.cooldown);
    }
@@ -4205,5 +4269,5 @@ const ai=(()=>{
  }
  return search;
 })();
-globalThis.Engine={constructedMatch,constructedMech,traceHand,isElusive,attackActions,boardTargets,expTargets,cancelChoice,canCancelChoice,handHighlight,assembledRule,assemblyPreview,expAbilities,rewindResults,cards,library,card,byCode,tribes,jobs,rules,styles,skill:skills.法师,skillFor,skillBlocked,offer,bundle,runes,launchCost,positions,pick,deck,rivalDeck,create,mulligan,actions,ai,act,entity,cost,payment,locked,hasRattle,spellDamage,boardLimit,originalId,sameCard};
+globalThis.Engine={adventureRelics:Object.keys(relicRules),adventureSetup,constructedMatch,constructedMech,traceHand,isElusive,attackActions,boardTargets,expTargets,cancelChoice,canCancelChoice,handHighlight,assembledRule,assemblyPreview,expAbilities,rewindResults,cards,library,card,byCode,tribes,jobs,rules,styles,skill:skills.法师,skillFor,skillBlocked,offer,bundle,runes,launchCost,positions,pick,deck,rivalDeck,create,mulligan,actions,ai,act,entity,cost,payment,locked,hasRattle,spellDamage,boardLimit,originalId,sameCard};
 })();

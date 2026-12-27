@@ -23,11 +23,18 @@ function constructedMatch(mode,own,rival,options={}){
  });
  const hasAt=(side,k)=>lists[side].main.some(i=>card(i).code===k);
  const random={seed:options.seed==null?(Math.random()*4294967296)>>>0:options.seed>>>0};
+ const triggered=[[],[]];
  const piles=lists.map((spec,i)=>{
    const ids=spec.main.slice();
    if(hasAt(i,'JAIL_430'))ids.push(...shuffle(lists[1-i].main.slice(),random).slice(0,20).map(id=>opponentCopy(id)));
-   if(spec.side.JAIL_397?.length)ids.push(...Array(10).fill(spec.side.JAIL_397[0]));
-   if(hasAt(i,'JAIL_384'))ids.push(...ids.filter(j=>card(j).rarity===3&&card(j).code!=='JAIL_384'));
+   if(spec.side.JAIL_397?.length&&hasAt(i,'JAIL_397')){
+     ids.push(...Array(10).fill(spec.side.JAIL_397[0]));triggered[i].push('JAIL_397');
+   }
+   if(hasAt(i,'JAIL_384')){
+     const copies=ids.filter(j=>card(j).rarity===3&&card(j).code!=='JAIL_384');
+     if(copies.length){ids.push(...copies);triggered[i].push('JAIL_384')}
+   }
+   if(ids.some(j=>card(j).code==='DMF_254'))triggered[i].push('DMF_254');
    return ids.flatMap(j=>card(j).code==='DMF_254'?[3,4,5,7].map(n=>resolve('DMF_254t'+n)):[j]);
  });
  const first=hasAt(0,'JAIL_504')!==hasAt(1,'JAIL_504')?Number(hasAt(0,'JAIL_504')):options.first;
@@ -35,7 +42,11 @@ function constructedMatch(mode,own,rival,options={}){
  s.constructed=mode;
  s.p.forEach((p,i)=>{
    p.constructed=lists[i];
-   if(hasAt(i,'REV_018')||hasAt(i,'JAIL_430'))p.hp=p.maxHp=40;
+   for(const code of ['REV_018','CORE_REV_018','JAIL_430'])if(hasAt(i,code)){
+     p.hp=p.maxHp=40;startSignal(p,code)
+   }
+   if(hasAt(i,'JAIL_504')&&!hasAt(1-i,'JAIL_504'))startSignal(p,'JAIL_504');
+   for(const code of triggered[i])startSignal(p,code);
    if(hasAt(i,'JAIL_430')&&lists[1-i].side.ETC_080&&!p.constructed.side.ETC_080)p.constructed.side.ETC_080=lists[1-i].side.ETC_080.slice();
  });
  s.style=rivalPlan.get(s.p[1])?.style??s.style;
@@ -119,6 +130,19 @@ function traditionalOrb(s,p){
    if(!ch.tPick)return false;
    const q=s.p[1-p.side],u=entity(s,ch.owner);
    switch(ch.tPick){
+     case 'dragonqueen':
+       give(s,p,c);
+       for(const v of others(p,q))if(v.uid!==ch.owner)damage(s,v,c.cost);
+       break;
+     case 'bottle':pickIngredient(s,p,bottles.indexOf(c.id));break;
+     case 'ingredient':{
+       const i=recipes[ch.grade].ingredients.indexOf(c.id);
+       if(ch.first==null)pickIngredient(s,p,ch.grade,i);
+       // Use a small index per stat field, so price changes, copies,
+       // save/load and the AI worker all preserve both choices.
+       else give(s,p,modifyCard(recipes[ch.grade],{payload:(ch.first+1)*512+i+1}));
+       break;
+     }
      case 'band':give(s,p,c);break;
      case 'counter':if(u)u.tCounter=c.code==='TSC_032t'?'unit':'spell';break;
      case 'frog':give(s,p,c);if(c.id===ch.answer&&u)buff(s,u,1,1);break;
@@ -232,12 +256,74 @@ function traditionalOrb(s,p){
  play('LOOT_541',(s,p,q)=>{swapDeck(s,p,q);give(s,q,C('LOOT_541t'))});
  play('LOOT_541t',swapDeck);
  play('EX1_561',(s,p,q,t)=>{if(t)t.hp=Math.min(15,t.maxHp)},(s,p,q)=>[p,q]);
+ // Legacy highlander battlecries re-evaluate the remaining pile every time.
+ const liveBattle=(k,fn)=>play(k,(s,p,q,t,b,u)=>{if(singletonLibrary(p))fn(s,p,q,u)});
+ liveBattle('CFM_020',(s,p)=>p.raza=true);
+ liveBattle('CFM_687',(s,p)=>p.mFreeSpell=true);
+ for(const k of ['CFM_750','WON_324'])liveBattle(k,(s,p)=>{
+   for(let i=0;i<p.hand.length&&openSlots(p);){
+     const c=card(p.hand[i]);
+     if(c.hp&&hasType(c,'恶魔'))summon(s,p,takeFromHand(p,i));
+     else i++;
+   }
+ });
+ const dragon=c=>c.hp&&hasType(c,'龙');
+ liveBattle('DRG_089',(s,p)=>{
+   const dragons=matching(s,p,c=>dragon(c)&&c.name!==C('DRG_089').name);
+   for(let i=0;i<2&&dragons.length;i++)give(s,p,modifyCard(pick(s,dragons),{setCost:0}));
+ });
+ liveBattle('WON_066',(s,p,q,u)=>choice(s,p,matching(s,p,dragon),'dragonqueen','发现一张龙牌',{owner:u?.uid}));
+ liveBattle('ULD_139',(s,p)=>p.hand.slice().forEach(n=>give(s,p,n)));
+ liveBattle('ULD_156',(s,p)=>summon(s,p,C('ULD_156t3')));
+ liveBattle('ULD_238',(s,p,q)=>{
+   for(let i=0;i<10;i++){
+     const v=pick(s,crew(q));if(!v)break;
+     damage(s,v,1);
+   }
+ });
+ play('UNG_851',(s,p)=>{
+   shuffleIn(s,p,id('UNG_851t1'));
+   if(singletonLibrary(p))drawWhere(s,p,c=>c.code==='UNG_851t1');
+ });
+ play('UNG_851t1',(s,p)=>{
+   const pack=constructedPool('狂野').filter(c=>c.code.startsWith('UNG_'));
+   for(let i=0;i<5;i++)give(s,p,pick(s,pack));
+ });
+ // Kazakus offers one mana tier and two different ingredients in that tier.
+ // Rows use common effect order, since the original token ids are irregular.
+ const bottles=[11,12,13].map(n=>id('CFM_621t'+n));
+ const recipes=['CFM_621t','CFM_621t14','CFM_621t15'].map((k,grade)=>{
+   if(!C(k))return;
+   const ingredients=[[2,3,4,5,6,8,9,10,37],[16,17,18,19,24,22,23,20,38,21],[25,26,33,27,32,30,31,28,39,29]][grade].map(n=>id('CFM_621t'+n));
+   const n=grade+1,hit=[3,5,8][grade],shield=[4,7,10][grade];
+   const parts=[
+     (s,p,q,t)=>damage(s,t,sd(p,hit)),
+     (s,p)=>armor(s,p,shield),
+     (s,p,q)=>others(p,q).forEach(v=>damage(s,v,sd(p,2*n))),
+     (s,p,q)=>shuffle(crew(q),s).slice(0,n).forEach(v=>freeze(s,v)),
+     (s,p)=>crew(p).forEach(v=>buff(s,v,0,2*n)),
+     (s,p)=>draw(s,p,n),
+     (s,p)=>{for(let i=0;i<n;i++)give(s,p,rand(s,p,c=>c.hp&&hasType(c,'恶魔')))},
+     (s,p)=>summon(s,p,C('CFM_621_m'+[4,2,3][grade])),
+     (s,p)=>shuffle(p.deaths.slice(),s).slice(0,n).forEach(v=>summon(s,p,v)),
+     (s,p,q)=>(n===3?others(p,q):[pick(s,crew(q))]).forEach(v=>transform(s,v,C('CFM_621_m5')))
+   ];
+   set(k,{flags:{payloadKind:'kazakus',ingredients},play:(s,p,q,t)=>{
+     for(const part of card(s.source.id)?.components||[])parts[ingredients.indexOf(part.id)](s,p,q,t);
+   }});
+   return C(k);
+ });
+ function pickIngredient(s,p,grade,first){
+   const choices=recipes[grade].ingredients.filter((_,i)=>i!==first);
+   choice(s,p,choices,'ingredient','选择第'+(first==null?'一':'二')+'种药材',{mode:'buff',grade,first});
+ }
+ liveBattle('CFM_621',(s,p)=>choice(s,p,bottles,'bottle','选择药水强度',{mode:'buff',four:true}));
  // The hero power changes independently on each friendly turn.
  const bullets=Array.from({length:7},(_,n)=>'WW_0700p'+(1+n));
  const reload=(s,p)=>p.powerOverride=id(pick(s,bullets.filter(k=>id(k)!==p.powerOverride)));
  play('WW_0700',(s,p,q)=>{
    reload(s,p);
-   if(new Set(p.deck.map(coreId)).size===p.deck.length)for(const v of q.board.slice())if(!v.location&&!v.building)vanish(s,v);
+   if(singletonList(p))for(const v of crew(q))vanish(s,v);
  });
  bullets.forEach((k,n)=>set(k,{flags:{heroSkill:{name:C(k)?.name,text:C(k)?.text,cost:2,target:'any'}},skill(s,p,q,t){
    damage(s,t,2);

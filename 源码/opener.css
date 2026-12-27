@@ -5,7 +5,6 @@
 .mullscene.battle .hero{z-index:6}
 .mullscene.battle .hero .arch{transform-origin:center}
 .mullscene.battle .skill{display:grid;place-items:center}
-.mulligan .ic[data-a=home]{left:max(5%,env(safe-area-inset-left));z-index:4}
 /* Preserve the same layout when the cards move from main to the effects layer. */
 .opFlights{position:absolute;inset:0;pointer-events:none}
 .opFlights>*{position:absolute}

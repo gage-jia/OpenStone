@@ -41,7 +41,6 @@
  const grab=(s,p,pred,patch)=>{const c=pickOne(s,pool(p,pred));if(c)give(s,p,patch?modifyCard(c,patch):c)};
  const discoverIn=(s,p,pred,extra={})=>discover(s,p,pool(p,pred),extra);
  const hasDeath=c=>unit(c)&&!!(effects[c.id]?.death||c.text.includes('亡语：'));
- const highlander=(p,deck=p.startingCards||p.deck)=>new Set(deck.map(i=>card(i)?.name)).size===deck.length;
  const spend=(p,n)=>{if(p.corpses<n)return false;p.corpses-=n;p.usedCorpses=(p.usedCorpses||0)+n;return true};
  const refill=(p,n)=>p.mana=Math.min(p.maxMana,p.mana+n);
  const copy=(s,p,u)=>{
@@ -209,7 +208,7 @@
  play('TTN_857',(s,p)=>[2,3,4].forEach(n=>summon(s,p,pickOne(s,p.deaths.filter(i=>card(i)?.atk===n&&card(i).jobs.includes(p.job))))));
  death('TTN_906',(s,p,q,u)=>(u.magnets||[]).forEach(i=>give(s,p,i)));
  regUnit('WW_337t',{can:()=>false});
- play('WW_337',(s,p)=>{if(highlander(p)&&give(s,p,C('WW_337t')))followCard(s,p,p.hand.length-1,{xMirage:true})});
+ play('WW_337',(s,p)=>{if(singletonList(p)&&give(s,p,C('WW_337t')))followCard(s,p,p.hand.length-1,{xMirage:true})});
  body('WW_342',(s,p,q,u)=>buff(s,u,p.hand.length,0));
  death('WW_344',(s,p)=>drawWhere(s,p,holy));
  death('YOG_510',(s,p)=>drawWhere(s,p,c=>unit(c)&&c.code!=='YOG_510',{setCost:5,setAtk:5,setHp:5}));
@@ -238,7 +237,7 @@
  play('WW_819',(s,p)=>{if(holds(p,dragon))p.maxMana=Math.min(p.cap,p.maxMana+1)});
  play('WW_820',(s,p,q,t)=>{if(holds(p,dragon))damage(s,t,5)},condTarget((s,p,q,i)=>p.hand.some((k,j)=>i!==j&&dragon(card(k))),'enemy'));
  body('WW_822',(s,p,q,u)=>repeated(p.hand.filter(i=>dragon(card(i))).length,()=>copy(s,p,u)));
- play('WW_824',(s,p)=>{if(highlander(p)){const nest=summon(s,p,C('WW_824t'),-1);if(nest)nest.xNest=true}});
+ play('WW_824',(s,p)=>{if(singletonList(p)){const nest=summon(s,p,C('WW_824t'),-1);if(nest)nest.xNest=true}});
  play('WW_826',(s,p)=>{if(holds(p,dragon))refill(p,4)});
  twice('YOG_403',(s,p)=>summon(s,p,C('TTN_950t2')));
  play('YOG_528',(s,p)=>{if(spellCount(p)>=5)refill(p,4)});
@@ -269,8 +268,8 @@
    const a=1+Math.floor(rng(s)*6),b=1+Math.floor(rng(s)*6);
    for(const n of a===b?[a,b,a]:[a,b])discoverIn(s,p,c=>c.cost===n,{title:'蛇眼 · '+n+' 费'})
  });
- play('WW_401',(s,p,q)=>{if(highlander(p))repeated(6,()=>{
-   const i=slot(s,q,unit);if(i!=null){if(card(q.hand[i]).hp<=2)takeFromHand(q,i);else modifyHand(s,q,i,{hp:-2})}
+ play('WW_401',(s,p,q)=>{if(singletonList(p))repeated(6,()=>{
+   const i=slot(s,q,unit);if(i!=null){if(card(q.hand[i]).hp<=2)publicLoss(s,q,takeFromHand(q,i),'消灭','手牌');else modifyHand(s,q,i,{hp:-2})}
  })});
  body('WW_406',(s,p,q,u,t,combo,i)=>{if(edge(p,i))copy(s,p,u)});
  play('WW_407',(s,p)=>{if(handFlag('xSpells')(s))tempAttack(s,p,3)});
@@ -294,7 +293,7 @@
  body('CORE_BT_120',(s,p,q,u,t)=>{for(let i=0;i<100&&alive(t)&&alive(u);i++)strike(s,u,t)},'enemy');
  play('CORE_DRG_024',(s,p)=>grab(s,p,type('海盗')));
  body('CORE_OG_149',(s,p,q,u)=>hits(s,other(p,q,u),1));
- play('DEEP_020',(s,p)=>{if(highlander(p))p.deepBrann=true});
+ play('DEEP_020',(s,p)=>{if(singletonList(p))p.deepBrann=true});
  play('END_021',(s,p)=>adjust(s,p,c=>unit(c)||c.type==='weapon',{atk:2}));
  death('TIME_850 TIME_850t TIME_850t1',(s,p,q,u)=>{
    const v=pull(s,p,c=>c.code.startsWith('TIME_850'),true);if(!v)return;
@@ -320,7 +319,7 @@
  const discard=(s,p,pred=()=>true)=>discardAt(s,p,slot(s,p,pred));
  play('CORE_EX1_310',(s,p)=>repeated(2,()=>discard(s,p)));
  play('CORE_EX1_319',(s,p)=>damage(s,p,3));
- play('CORE_ICC_407',(s,p,q)=>q.deck.pop());
+ play('CORE_ICC_407',(s,p,q)=>publicLoss(s,q,q.deck.pop(),'移除'));
  play('CORE_LOOT_013',(s,p)=>damage(s,p,2));
  death('CORE_LOOT_368',(s,p)=>summonN(s,p,'CS2_065',3));
  play('CORE_ULD_165',(s,p,q,t)=>{if(t){const n=t.hp;destroy(s,t);damage(s,p,n)}},'unit');
@@ -385,7 +384,7 @@
  death('TTN_450',(s,p)=>expPlague(s,p,2));
  play('TTN_455',(s,p,q)=>{
    const i=q.deck.findIndex(k=>card(k).code.startsWith('TTN_450t'));
-   if(i>=0){q.deck.splice(i,1);hits(s,crew(q),3)}
+   if(i>=0){publicLoss(s,q,q.deck.splice(i,1)[0]);hits(s,crew(q),3)}
  });
  play('TTN_457',(s,p,q,t)=>{if(t&&spend(p,3))damage(s,t,3)},condTarget((s,p)=>p.corpses>=3));
  play('TTN_457t',(s,p,q,t)=>{gainCorpses(s,p,3);damage(s,t,3)},'any');
@@ -509,7 +508,7 @@
  regUnit('VAC_341',{target:(s,p,q,i)=>crew(q).filter(v=>v.atk<=(card(p.hand[i])?.atk??C('VAC_341').atk))});
  body('WW_381',(s,p,q,u)=>damage(s,u,4));
  play('WW_384',(s,p,q)=>discover(s,p,(expQuick(s,p)?q:p).deck.filter(i=>spell(card(i)))));
- play('WW_392',(s,p)=>{if(highlander(p))mixed(s,p.deck.filter(i=>unit(card(i))),4).forEach(i=>summon(s,p,modifyCard(i,{setAtk:5,setHp:5})))});
+ play('WW_392',(s,p)=>{if(singletonList(p))mixed(s,p.deck.filter(i=>unit(card(i))),4).forEach(i=>summon(s,p,modifyCard(i,{setAtk:5,setHp:5})))});
  play('WW_394',(s,p)=>p.hand.filter(i=>card(i).cost===1).forEach(i=>give(s,p,i)));
  play('YOG_300',(s,p)=>p.xConvertHeal=true);
  end('DEEP_023',(s,p)=>healAll(s,p,2));
@@ -569,7 +568,7 @@
  body('WW_808',(s,p,q,u)=>{if(expQuick(s,p))u.immune=u.tempImmune=true});
  death('WW_809',(s,p,q,u)=>{if(u.atk>=4)summon(s,p,u.id)});
  twice('WW_814',(s,p,q,u)=>summon(s,p,roll(s,u.atk,beast)));
- body('WW_815',(s,p,q,u)=>{if(highlander(p)){u.immune=u.tempImmune=true;enemies(q).forEach(v=>strike(s,u,v))}});
+ body('WW_815',(s,p,q,u)=>{if(singletonList(p)){u.immune=u.tempImmune=true;enemies(q).forEach(v=>strike(s,u,v))}});
  death('YOG_506',(s,p,q,u)=>{if(u.atk)summon(s,p,modifyCard(C('YOG_506t'),{setAtk:u.atk,setHp:u.atk}))});
  play('END_013',(s,p)=>darkDiscover(s,p,pool(p,c=>unit(c)&&c.cost===1)));
  body('BE_171',(s,p,q,u)=>{if((s.source?.followed||[]).some(x=>x.kind?.xSchools?.length>=2))copy(s,p,u)});
@@ -596,10 +595,10 @@
  death('AV_143',(s,p,q,u)=>{if(!u.xHonored)summon(s,p,u.id)});
  body('BAR_069',(s,p,q,u)=>damage(s,u,6));
  play('CS3_031',(s,p,q,t)=>{if(t?.side===p.side)heal(s,t,8);else damage(s,t,8)},'any');
- play('DEEP_037',(s,p)=>{if(highlander(p))discoverIn(s,p,elem,{xChoice:'marut'})});
+ play('DEEP_037',(s,p)=>{if(singletonList(p))discoverIn(s,p,elem,{xChoice:'marut'})});
  play('ETC_102',(s,p)=>{if(p.weapon)p.weapon.durability++});
  end('EX1_298',(s,p,q,u)=>missiles(s,q,1,8,u));
- play('LOE_011',(s,p)=>{if(highlander(p,p.deck))heal(s,p,p.maxHp)});
+ play('LOE_011',(s,p)=>{if(singletonLibrary(p))heal(s,p,p.maxHp)});
  play('TOT_332',(s,p)=>{
    const c=random(s,c=>unit(c)&&c.text.includes('奇闻')&&c.code!=='TOT_332');
    if(c){give(s,p,c);for(const key of c.links||[])if(!key.endsWith('tt')&&/^TIME_\d+t\d?$/.test(key)&&C(key)?.cost>0)gain(s,p,key)}
@@ -1028,6 +1027,7 @@
      }
    }
    for(const [p,held,c] of swaps){
+     startSignal(p,c.code);
      if(held)draw(s,p);
      if(c.code==='TIME_020')gain(s,p,'TIME_020t2');
      else put(s,s.p[1-p.side],c.id)

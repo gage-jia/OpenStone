@@ -8,8 +8,23 @@ const heroIcon=(job,kind='Hero')=>'<div class="arch"><div>'+heroImage(job,kind)+
 const heroColors=['#255d9a','#2a572a','#78151c','#915f19','#373633','#112564','#9c490d','#4b1c67','#80745f','#38521e','#323649'];
 const labelType=c=>({unit:'随从',spell:'法术',weapon:'武器',hero:'英雄',location:'地标',power:'英雄技能'})[c.type]||'随从';
 const prints=new Set(E.library.map(c=>c.code)), printCode=c=>c.extraFace||c.faceCode||c.code;
-const fullFaceURL=c=>c.extraFace?'Cards/TokenFaces/'+c.extraFace+'.png':'Cards/F'+printCode(c)+'.webp';
-const printed=c=>!!(c.extraFace||c.faceCode||c.legacy||prints.has(c.code));
+const localPrint=(c,prefix)=>'Cards/'+(c.adventureOnly?'Adventure/':'')+prefix+printCode(c)+'.webp';
+const faceRepairs=/*FACE_REPAIRS*/{};
+const repairedURLs=new Map();
+function fullFaceURL(c){
+ if(c.adventureOnly)return localPrint(c,'F');
+ if(c.extraFace)return 'Cards/TokenFaces/'+c.extraFace+'.png';
+ const code=printCode(c),source=faceRepairs.alpha?.[code];
+ if(!source)return 'Cards/F'+(faceRepairs.aliases?.[code]||code)+'.webp';
+ // One decoded print per affected card, shared across the hand, book,
+ // animations and zoom. Object URLs keep the base64 out of the live DOM.
+ if(!repairedURLs.has(code)){
+   const bytes=Uint8Array.from(atob(source),ch=>ch.charCodeAt(0));
+   repairedURLs.set(code,URL.createObjectURL(new Blob([bytes],{type:'image/webp'})));
+ }
+ return repairedURLs.get(code);
+}
+const printed=c=>!!(c.adventureOnly||c.extraFace||c.faceCode||c.legacy||prints.has(c.code));
 // A matched name may be a different card type or another stage of a spell.
 // Prefer the explicit identity and only reuse unambiguous illustrations.
 const miniatures=new Map(E.library.filter(c=>c.miniId).map(c=>[c.miniId,c]));
@@ -20,6 +35,7 @@ for(const c of E.library){
 }
 function artOf(c){
  const base=E.originalId(c)%5000;
+ if(c.adventureOnly)return '<span class="art source" style="background-image:url('+localPrint(c,'A')+')"></span>';
  if(c.portrait)return heroImage(c.portrait,c.skill?'Power':'Hero');
  // Supplemental prints are packaged losslessly from the supplied 512×776
  // PNG. The hand and history icon share the same decoded image.
@@ -45,6 +61,10 @@ function artOf(c){
  return art(number??(c.art||pool[base%pool.length]))
 }
 function face(c){
+ const gem=!c.adventureOnly&&!c.extraFace&&faceRepairs.gems?.[printCode(c)];
+ if(gem)return '<svg class="face" role="img" aria-label="'+c.name+'" viewBox="0 0 512 776">'+
+   '<image href="'+fullFaceURL(c)+'" width="512" height="776"/>'+
+   '<image href="Cards/F'+gem+'.webp" width="512" height="776" style="clip-path:polygon(59px 80px,109px 79px,136px 134px,113px 181px,63px 182px,33px 137px)"/></svg>';
  if(!c.tMech)return '<img draggable="false" class="face" alt="'+c.name+'" src="'+fullFaceURL(c)+'">';
  // The deck-builder print has empty dice. Draw the assembled modules on the
  // same surface in the opening hand, fan, zoom view and play animations.
@@ -103,7 +123,7 @@ const win=()=>run.results.filter(x=>x===0).length,loss=()=>run.results.filter(x=
 const count=()=>run.results.length;
 const isMatch=()=>view==='match'&&run&&run.s&&run.s.phase==='battle';
 const say=t=>{clearTimeout(tm);$('#message').innerText=t;$('#message').className='show';tm=setTimeout(()=>$('#message').className='',1700)};
-function save(){if(run?.constructed)data.constructedRun=run;else data.run=run;try{localStorage.setItem(key,JSON.stringify(data));return true}catch{say('设备无法保存，请勿关闭游戏');return false}}
+function save(){if(run?.adventure)data.adventureRun=run;else if(run?.constructed)data.constructedRun=run;else data.run=run;try{localStorage.setItem(key,JSON.stringify(data));return true}catch{say('设备无法保存，请勿关闭游戏');return false}}
 function options(){S.setup(data.opt);shell.classList.toggle('still',!data.opt.motion)}
 options();
 const glyphs={
@@ -169,17 +189,25 @@ return b(action,'<div class="photo">'+artOf(c)+mana(c.cost)+stats(c)+'</div><div
 const section=(t,l,r)=>'<header>'+(l||ib('home','back','回到首页'))+'<h2>'+t+'</h2>'+(r||'<span></span>')+'</header>';
 const score=()=>win()+' 胜　'+loss()+' 负'+(count()-win()-loss()?'　'+(count()-win()-loss())+' 平':'');
 function newRun(job){
+ if(!Ladder.admit()||run&&!run.closed)return;
+ const old=run,offered=data.offered,wallet=data.ladder;
  data.offered=null;
  run={mode:'underground',job,enemyJobs:[],deck:[],choices:E.offer([],null,job),results:[],s:null,logs:[],stage:'draft',opponents:[]};
- save();page('draft')
+ wallet.coins-=Ladder.fee;
+ if(!save()){
+   wallet.coins+=Ladder.fee;run=data.run=old;data.offered=offered;return;
+ }
+ page('draft')
 }
 function page(v){
+ if(v!=='home')Dashboard.stop();
  EntranceVoice.stop();ExpMotion.end();
  // Draft trails live outside main. Stop them when the player leaves the run.
  if(v==='home')for(const el of shell.querySelectorAll('.arFlare'))el.remove();
  PowerRead.finish();if(v!=='match')RivalPlanner.stop();endPress();clearTimeout(aiTimer);sel=null;swap=[];view=v;panels=[];layer.innerHTML='';fx.innerHTML='';S.scene(v==='match'?'battle':v==='home'?'home':'draft');draw()}
 function draw(){
  main.className=view;
+ if(view==='adventure')return Adventure.render();
  if(view==='tavern')return BGView.draw();
  if(view==='constructed')return Constructed.render();
  if(view==='arena'||view==='port'||view==='result')return Season.render();
@@ -193,8 +221,9 @@ function home(){
  const tabs=['传统对战','酒馆战棋','竞技模式','其他模式'];
  main.classList.remove('sunlit');
  main.innerHTML=tabs.map((title,i)=>i===0?b('constructed','<span>'+title+'</span>','lobbyTab enabled tab1','aria-label="传统对战"'):i===1?b('tavern','<span>'+title+'</span>','lobbyTab enabled tab2','aria-label="酒馆战棋"'):i===2?b('arena' ,'<span>'+title+'</span>','lobbyTab enabled tab3','aria-label="竞技模式"'):
-   '<button type="button" class="lobbyTab tab'+(i+1)+'" disabled><span>'+title+'</span></button>').join('')+
+   b('adventure','<span>'+title+'</span>','lobbyTab tab4 enabled','aria-label="其他模式"')).join('')+
    b('settings','<span>'+icon('gear',32)+'</span>','lobbyGear','aria-label="设置"');
+ Dashboard.mount();
  const wood=new Image();
  wood.className='homeWood';wood.alt='';
  wood.onload=()=>{if(wood.isConnected)main.classList.add('sunlit')};
@@ -214,8 +243,8 @@ function pick(id,confirmed=false){
  else{run.choices=E.offer(run.deck,null,run.job);save();draft()}
 }
 let enemy,finish;
-function archive(){if(run.archived)return;run.archived=true;data.stats.runs++;data.history.unshift({job:run.job,mode:'underground',w:win(),l:loss(),n:count(),id:run.deck[0],date:new Date().toLocaleDateString('zh-CN')});data.history=data.history.slice(0,50)}
-function row(id,n=0,action='inspect:'+id){const c=C(id);return b(action,mana(c.cost)+(printed(c)&&!c.extraFace?'<img loading="lazy" class="art" alt="" src="Cards/A'+printCode(c)+'.webp">':artOf(c))+'<div><b>'+c.name+'</b><small>'+(c.playable?'':'仅图鉴 · ')+typeOf(c)+'</small></div>'+rarity(c)+(n?'<b>×'+n+'</b>':icon('arrow',15)),'listrow')}
+function archive(){if(run.archived)return;Ladder.pay(run,win());run.archived=true;data.stats.runs++;data.history.unshift({job:run.job,mode:'underground',coins:run.payout,w:win(),l:loss(),n:count(),id:run.deck[0],date:new Date().toLocaleDateString('zh-CN')});data.history=data.history.slice(0,50)}
+function row(id,n=0,action='inspect:'+id){const c=C(id);return b(action,mana(c.cost)+(printed(c)&&!c.extraFace?'<img loading="lazy" class="art" alt="" src="'+localPrint(c,'A')+'">':artOf(c))+'<div><b>'+c.name+'</b><small>'+(c.playable?'':'仅图鉴 · ')+typeOf(c)+'</small></div>'+rarity(c)+(n?'<b>×'+n+'</b>':icon('arrow',15)),'listrow')}
 function details(c){if(printed(c))return '<div class="facedetail">'+face(c)+'<div><h2>'+c.name+'</h2><div class="detailhead">'+rarity(c)+'　'+typeOf(c)+'</div><b class="gold">'+c.jobs.join(' / ')+'　·　'+(c.draft||'衍生牌')+(runeLabel(c.runes)?' · '+runeLabel(c.runes):'')+modifier(c)+'</b><p>'+(c.playable?prose(c):'此卡暂不加入选牌池。')+'</p>'+ruleLinks(c)+'</div></div>';return '<div class="facedetail tokenpage"><div class="tokenpicture">'+artOf(c)+mana(c.cost)+stats(c)+'</div><div><h2>'+c.name+'</h2>'+rarity(c)+'　'+typeOf(c)+modifier(c)+'<p>'+prose(c)+'</p>'+ruleLinks(c)+'</div></div>'}
 function panel(a){
  if(panels.length)panels.at(-1).scroll=layer.querySelector('.sheetbody')?.scrollTop||0;
@@ -235,7 +264,8 @@ function modal(){
  clearTimeout(aiTimer);
  let [a,n]=obj.a.split(':'),title='',body='',bottom='',top='';
  switch(a){
- case 'ctDeck':case 'ctReplace':case 'ctRelated':return Constructed.dialog(obj);
+ case 'ctDeck':case 'ctRank':case 'ctRelated':return Constructed.dialog(obj);
+ case 'arenaPrizes':title='竞技场奖励';body=Season.prizes();break;
  case 'bundle':return Season.bundle(+n);
  case 'book':{
   title='卡牌图鉴 · '+E.library.length+' 张';
@@ -292,10 +322,12 @@ function click(a){
  if(['state','status','inspect','who','class'].includes(cmd))return;
  if(cmd!=='pick'&&cmd!=='target')S.fx('tap');
  if(cmd==='tavern')return BGView.enter();
+ if(cmd==='adventure')return Adventure.open();
+ if(view==='adventure'&&cmd.startsWith('av'))return Adventure.action(cmd,val);
  if(cmd==='constructed')return Constructed.open();
  if(view==='constructed'&&cmd.startsWith('ct'))return Constructed.action(cmd,val);
  if(ruleAction(a))return;
- if(['memory','forget','pause','deck','settings','book','history','quit','remain','heroes'].includes(cmd)){if(cmd==='book')filter={type:'全部类型',rarity:'全部稀有度'};panel(a);return}
+ if(['arenaPrizes','memory','forget','pause','deck','settings','book','history','quit','remain','heroes'].includes(cmd)){if(cmd==='book')filter={type:'全部类型',rarity:'全部稀有度'};panel(a);return}
  switch(cmd){
  case 'close':close();break;
  case 'dismiss':panels.splice(1);close();break;
@@ -322,9 +354,9 @@ function click(a){
    if(isMatch()&&panels.at(-1)?.a==='pause')return ArenaFinale.concede();
    break;
  case 'home':
-   if(run?.constructed||isMatch()){
+   if(run?.adventure||run?.constructed||isMatch()){
      if(!save())break;
-     if(run.constructed)run=data.run;
+     if(run.constructed||run.adventure)run=data.run;
    }else if(run?.archived){run.closed=true;save()}
    page('home');break;
  case 'job':if(view==='jobs'&&data.offered?.includes(jobs[v]))newRun(jobs[v]);break;
@@ -407,4 +439,4 @@ document.addEventListener('click',e=>{
  if(el){click(el.dataset.a);return}
  if(!panels.length&&sel&&isMatch())battleInput('cancel');
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy){if(view==='tavern')return BGView.back();if(panels.length)close();else if(view==='constructed'&&Collection.active())Collection.back();else if(sel)battleInput('cancel');else if(isMatch())panel('pause');else if(run?.constructed)click('home');else page('home')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy){if(view==='adventure'&&!panels.length)return Adventure.action('avBack');if(view==='tavern')return BGView.back();if(panels.length)close();else if(view==='constructed'&&Collection.active())Collection.back();else if(sel)battleInput('cancel');else if(isMatch())panel('pause');else if(run?.constructed)click('home');else page('home')}});

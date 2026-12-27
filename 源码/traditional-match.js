@@ -3,7 +3,9 @@
 globalThis.CONSTRUCTED=/*BUILTIN_DECKS*/{};
 globalThis.startConstructed=function(mode,idx){
  if(busy||view!=='constructed')return;
- if(mode==null){
+ const saved=data.constructedRun?.constructed;
+ const selected=data.userDecks?.find(d=>d.mode===mode&&d.idx===idx);
+ if(mode==null||saved?.mode===mode&&saved.idx===idx&&data.constructedRun.s&&saved.list===JSON.stringify(selected)){
    if(!data.constructedRun?.s)return;
    run=data.constructedRun;
  }else{
@@ -15,7 +17,7 @@ globalThis.startConstructed=function(mode,idx){
    const style=/海盗|快攻|激怒|走A|号角|机械|光环/.test(rival.name)?1:/宇宙|控制|血DK|护甲|百甲|冰箱/.test(rival.name)?2:/奇迹|任务|战吼|野猪|爆牌/.test(rival.name)?3:0;
    const next=E.constructedMatch(mode,deck,rival,{style});
    (data.lastConstructed??={})[mode]=rival.idx;
-   run={mode:'constructed',constructed:{mode,idx,enemyIdx:rival.idx,name:deck.name,job:deck.cl},job:deck.cl,
+   run={mode:'constructed',constructed:{mode,idx,enemyIdx:rival.idx,name:deck.name,job:deck.cl,list:JSON.stringify(deck)},job:deck.cl,
      deck:next.p[0].constructed.main,enemyJobs:[rival.cl],opponents:[style],stage:'match',
      results:[],logs:[],choices:[],s:next};
    save();
@@ -29,11 +31,12 @@ globalThis.finishConstructed=function(winner){
  const decks=CONSTRUCTED[mode].decks;
  const history=data.constructedHistory??=[];
  const name=run.constructed.name||decks[idx]?.name||run.job;
- history.unshift({mode,idx,enemyIdx,name,job:run.job,winner,turn:run.s.turn,at:Date.now()});
+ const earned=Ladder.settle(Ladder.current(),mode,winner);
+ history.unshift({mode,idx,enemyIdx,name,job:run.job,winner,...earned,turn:run.s.turn,at:Date.now()});
  data.constructedHistory=history.slice(0,50);
  data.constructedRun=null;
  run=data.run;
  save();
  Constructed.open(mode,idx);
- say((winner===0?'胜利':winner===1?'败北':'平局')+' · '+name+' 对阵 '+decks[enemyIdx].name);
+ say((winner===0?'胜利':winner===1?'败北':'平局')+' · '+earned.rank+(earned.coins?'　+'+earned.coins+' 金币':''));
 };

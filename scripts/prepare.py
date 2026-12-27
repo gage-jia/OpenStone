@@ -17,7 +17,7 @@ INPUTS = (
     "tribes.jpg", "desk.jpg", "playroom.jpg", "draftroom.jpg",
 )
 LOGO = "OpenStone.png"
-FRAMES = ("Wild.png", "Standard.png", "Options.png", "DeckFrame.png", "GameMenu.png", "HomeGold.png")
+FRAMES = ("Wild.png", "Standard.png", "Options.png", "DeckFrame.png", "GameMenu.png", "HomeGold.png", "Ladder/Wild.png", "Ladder/Standard.jpg")
 
 
 def check_assets(missing=()):
@@ -64,7 +64,7 @@ a{color:#ffe0a1;font:600 22px system-ui;text-decoration:none}</style>
     (ROOT / "OpenStone.html").write_text(launcher, encoding="utf-8")
     # Keep the tracked entry identical on a clean checkout and a personal build.
     (ROOT / "OpenStone.local.js").write_text(
-        "location.replace('App/index.html' + (['#arena','#tavern'].includes(location.hash) ? location.hash : ''));\n",
+        "location.replace('App/index.html' + (['#arena','#tavern','#adventure'].includes(location.hash) ? location.hash : ''));\n",
         encoding="utf-8",
     )
     print("OpenStone local edition ready. Open OpenStone.html.")

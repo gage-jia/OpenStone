@@ -1153,7 +1153,10 @@
  hooks.start.push((s,p)=>{
    p.hand.forEach((id,i)=>{
      const c=card(id),front=aFlyerCodes.indexOf(c.code);
-     const back=c.code?.endsWith('t')?aFlyerCodes.indexOf(c.code.slice(0,-1)):originalId(c)%5000-2416;
+     // Only the three legacy flyer tokens and their gold variants flip by ID.
+     // Extended prints can have the same remainder modulo 5000.
+     const base=originalId(c);
+     const back=c.code?.endsWith('t')?aFlyerCodes.indexOf(c.code.slice(0,-1)):base<8192?base%5000-2416:-1;
      if(front>=0)p.hand[i]=aFace(c,2416+front);
      else if(back>=0&&back<3)p.hand[i]=aFace(c,byCode(aFlyerCodes[back]).id);
    });

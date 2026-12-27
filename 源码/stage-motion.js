@@ -16,6 +16,18 @@ const CardStage=(()=>{
    const c=typeof id==='object'?id:C(id);
    return c?.code||(c?.originalId!=null?C(c.originalId)?.code:undefined);
  }
+ // Printed rarity, including generated / modified cards. Gold foil is not a tier.
+ function unitTier(id){
+   if(id==null)return;
+   const c=typeof id==='string'?E.byCode(id):typeof id==='object'?id:C(id);
+   return c?.type==='unit'?c.rarity:undefined;
+ }
+ const openingOnly=id=>/^(?:REV_018|JAIL_430|JAIL_504|JAIL_397)$/.test(codeOf(id)?.replace(/^CORE_/,''))||
+   /对战开始时[：:]/.test((typeof id==='string'?E.byCode(id):typeof id==='object'?id:C(id))?.text);
+ function subtle(id){
+   const tier=unitTier(id);
+   return tier!=null&&(tier<3||openingOnly(id));
+ }
  function get(k,id,channel='main'){
    const code=codeOf(id);
    if(!code||k.preview)return;
@@ -86,9 +98,52 @@ const CardStage=(()=>{
    }
  }
  function minSpan(hit){return Math.min(546,hit*.46)}
- function start(k,id,point,p,{unit=false,side=k.n,delay=0,scale=1,power=1,hit=contact(p,unit),secondary=false,batch}={}){
+ // Commons settle with a small, warm puff. Rares get a cool pair of swept
+ // arcs, epics a half-width amethyst corona. Draw inside the local footprint
+ // so a screen-space painter cannot accidentally undo a scale transform.
+ function glint(k,p,at,tier,delay,hit,power,scale){
+   const radius=[47,105,208][tier]*scale;
+   const tint=['#ffe8bd','#52b6ff','#bc67ff'][tier];
+   const ms=hit+[260,462,683][tier],lead=Math.min(hit,[66,177,320][tier]);
+   const glow=kernel(tint),bright=kernel('#fff8ef');
+   ExpMotion.layer(k,p,ms,delay,(g,h,t,detail)=>{
+     const age=t*ms-hit;
+     if(age< -lead)return;
+     const v=sat(age/(ms-hit)),s=smooth((age+lead)/lead),alpha=(1-v)**1.6*s*power;
+     const spread=.18+.31*s+.51*(1-(1-v)**3);
+     const r=radius*spread;
+     g.save();g.translate(at.x,at.y+(!tier?at.h*.37||0:0));g.scale(h/393,h/393);
+     g.globalCompositeOperation='lighter';g.lineCap='round';
+     if(tier){
+       g.globalAlpha=alpha*.49;g.drawImage(glow,-r,-r*.65,2*r,1.3*r);
+       for(let j=0;j<tier*2;j++){
+         const a=(j%2)*Math.PI+(.42+.8*v-.57*(1-s))*(j<2?1:-1);
+         const rx=r*(j<2?.98:.71),ry=r*(j<2?.61:.46);
+         g.beginPath();g.ellipse(0,0,rx,ry,.22*(j<2?1:-1),a-.88*(1-v),a+.34);
+         g.strokeStyle=tint;g.globalAlpha=alpha*.33;g.lineWidth=6;g.stroke();
+         g.strokeStyle='#fcf0ff';g.globalAlpha=alpha*.85;g.lineWidth=1.3;g.stroke();
+       }
+     }
+     for(let i=0;i<[6,15,36][tier];i++){
+       if(i%2&&detail<.5)continue;
+       const angle=i*2.4+(p.s||0)*.125+v*.39;
+       const x=Math.cos(angle)*r*(.56+i%4*.115),y=Math.sin(angle)*r*(tier?.57:.23)-v*r*.21;
+       const a=6+4*tier+i%5;
+       g.globalAlpha=alpha*(tier?.98:.65);g.drawImage(glow,x-a,y-a,a*2,a*2);
+       g.drawImage(bright,x-a*.35,y-a*.35,a*.7,a*.7);
+     }
+     g.restore();
+   },at,at,Math.ceil(radius+35));
+   return true;
+ }
+ function start(k,id,point,p,{unit=false,side=k.n,delay=0,scale=1,power=1,hit=contact(p,unit),secondary=false,batch,opening=false}={}){
    if(!point||!p||k.preview||k.hidden||!Number.isFinite(point.x+point.y))return;
    const code=codeOf(id);
+   const tier=unitTier(id);
+   if(!opening&&openingOnly(id))return true;
+   if(tier!=null&&!opening){
+     if(tier<3)return glint(k,p,point,tier,delay,hit,power,scale);
+   }
    const style=StageFields.get(code);
    const custom=unit&&style?.motif==='special';
    const kind=StagePanorama.role(code,p,unit,secondary,batch);
@@ -134,6 +189,13 @@ const CardStage=(()=>{
    const p=(played?get(k,id):get(k,id,'spawn')||get(k,id,'enter'))||
      (c?.type==='unit'?generic[+!!played]:null);
    if(!p)return;
+   if(c?.type==='unit'&&(openingOnly(c)||c.rarity<3)){
+     const silent=openingOnly(c);
+     const hit=played?(silent?424:[428,518,671][c.rarity]):262;
+     const begin=played?hit-239:62;
+     if(!silent)start(k,id,point,p,{hit,unit:true,delay,side,scale:played?1:.72,power:played?1:.74});
+     return {ms:hit+149,stage:{begin,hit}};
+   }
    const hit=contact(p,true);
    // Reveal the actual token on its own track. A late appearance cue
    // can hide the portrait, never the contact shadow or the play surface.
@@ -154,7 +216,7 @@ const CardStage=(()=>{
    if(!point||!id||k.hidden||k.preview)return;
    const recorded=get(k,id,'trigger');
    const main=get(k,id);
-   if(!recorded&&!main)return;
+   if(!recorded&&!main)return subtle(id)&&event(k,id,'trigger',point,opts);
    if(main&&['EX1_559','CORE_EX1_559','LOE_077'].includes(codeOf(id))){
      return start(k,id,point,{...main,d:1080,hit:522},{...opts,unit:true,power:.84,secondary:true})
    }
@@ -165,7 +227,14 @@ const CardStage=(()=>{
  }
  function event(k,id,channel,point,opts={}){
    const p=get(k,id,channel);
+   // The fallback for a printed minion is always a small tier-specific
+   // response. Never look up a full field track for a secondary event.
+   if(!p&&subtle(id)&&!opts.opening){
+     if(point&&!openingOnly(id)&&['trigger','death','main'].includes(channel))
+       start(k,id,point,generic[0],{...opts,hit:98,unit:true,secondary:true,scale:(opts.scale??1)*.72});
+     return true;
+   }
    return !!p&&start(k,id,point,p,{...opts,secondary:channel!=='main'})
  }
- return {arrive,contact,get,event,start,paint,react};
+ return {arrive,contact,get,event,start,paint,react,unitTier,openingOnly,subtle};
 })();

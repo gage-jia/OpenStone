@@ -139,7 +139,9 @@ def band(browser):
     saved = page.evaluate('JSON.stringify(data.constructedRun.s)')
     page.reload()
     click('constructed')
-    click('ctResume')
+    assert not page.locator('.ctResume').count()
+    click('ctDeck:1000')
+    click('ctStart:1000')
     page.wait_for_function("view==='match' && !busy")
     assert page.evaluate('JSON.stringify(run.s)') == saved
     click('pause')

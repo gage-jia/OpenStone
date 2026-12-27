@@ -190,7 +190,7 @@ function drawBattle(underlay=false,selectionChange=false){
   const n=pl.side,sk=E.skillFor(pl),wp=pl.weapon;
   const wep=wp?b(wp.id?'inspect:'+wp.id:'who:'+n,(wp.id?artOf(C(wp.id)):heroImage('潜行者','Power'))+Pieces.statsFor(wp,true),'blade'):'';
   let classInfo=[pl.job,pl.job==='死亡骑士'?'残骸 '+pl.corpses:'',pl.overload?'过载 '+pl.overload:'',E.spellDamage(pl)?'法伤 +'+E.spellDamage(pl):''].filter(Boolean).join(' · ');
-  const pic=pl.heroCard?'<div class="arch"><div>'+artOf(C(pl.heroCard))+'</div></div>':heroIcon(pl.job);
+  const pic=pl.heroCard?'<div class="arch"><div>'+artOf(C(pl.heroCard))+'</div></div>':pl.advPortrait?Adventure.portrait(pl):heroIcon(pl.job);
   const elusive=E.isElusive(pl);
   const portrait=b('target:'+n,pic+(elusive?Pieces.veil(n):'')+(pl.armor?'<i class="armor">'+pl.armor+'</i>':'')+(pl.atk?'<i class="power">'+showStat(pl.atk)+'</i>':'')+'<i class="life'+(pl.hp<pl.maxHp?' hurtLife':'')+'">'+pl.hp+'</i>','hero'+highlight(n)+(pl.frozen?' ice':'')+(pl.shield?' shield':'')+(pl.immuneUntilStart||pl.immune?' immune':'')+(sel?.type==='attack'&&sel.k===n?' selected':!sel&&scope('attack',n).length?' can':''),'data-uid="'+n+'" aria-label="'+(n?'敌方':'我方')+'英雄 '+pl.hp+' 生命值'+(elusive?' 扰魔':'')+'"');
   const power=b(n?'who:1':'skill',powerIcon(sk)+mana(sk.cost)+(sk.imbued?'<i class="blessing">'+pl.imbues+'</i>':''),'skill'+(pl.used?' spent':'')+(!n?(sel?.type==='skill'?' selected':scope('skill').length?' can':''):''),'aria-label="'+sk.name+' '+sk.cost+' 费"');
@@ -212,7 +212,7 @@ function drawBattle(underlay=false,selectionChange=false){
    return b(mark.cmd,mark.icon||'','conditionToken '+mark.kind,
     'aria-label="'+mark.label+'" style="--charm-x:'+x+'cqh;--charm-y:'+y+'cqh"');
   }).join('')+'</div>':'';
-  return '<div class="heroRow h'+n+'">'+portrait+power+second+wep+states+b('who:'+n,'<b>'+(n?Season.rivalName():pl.heroCard?C(pl.heroCard).name:heroData[pl.job].name)+'</b><small>'+classInfo+'</small>','nameplate')+Harbor.pile(pl)+Harbor.bank(pl)+'</div>'
+  return '<div class="heroRow h'+n+'">'+portrait+power+second+wep+states+b('who:'+n,'<b>'+(n?Season.rivalName():pl.heroCard?C(pl.heroCard).name:pl.advName||heroData[pl.job].name)+'</b><small>'+classInfo+'</small>','nameplate')+Harbor.pile(pl)+Harbor.bank(pl)+'</div>'
  }
  function hand(){
    if(sel){

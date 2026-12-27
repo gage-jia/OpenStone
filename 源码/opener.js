@@ -60,8 +60,6 @@ const Opener=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden)skipAll()});
  window.addEventListener('pagehide',skipAll);
  reduced.addEventListener?.('change',()=>{if(reduced.matches)skipAll()});
- // Leave the skip surface in place through pointerup to avoid selecting a card underneath.
- main.addEventListener('pointerdown',e=>{if(e.target.closest('[data-a=home]'))skipIntro()},true);
  const back=()=>'<span class="opBack" aria-hidden="true">'+rose()+'</span>';
  const streak='<span class="opShine" aria-hidden="true"><i></i></span>';
  const coinArt='<span class="opCoinArt" aria-hidden="true"></span>';
@@ -84,14 +82,14 @@ const Opener=(()=>{
  function board(s){
    const backs=s.p[1].hand.map((_,i,h)=>'<i style="--a:'+((i-(h.length-1)/2)*9)+'deg">'+rose()+'</i>').join('');
    return '<div class="mullscene battle" aria-hidden="true" inert><div class="backs" style="--cards:'+s.p[1].hand.length+'">'+backs+'</div>'+
-    s.p.map(p=>'<div class="heroRow h'+p.side+'"><div class="hero">'+heroIcon(p.job)+'</div>'+
-     '<div class="skill">'+heroImage(p.job,'Power')+mana(E.skillFor(p).cost)+'</div>'+
+    s.p.map(p=>'<div class="heroRow h'+p.side+'"><div class="hero">'+(p.advPortrait?Adventure.portrait(p):heroIcon(p.job))+'</div>'+
+     '<div class="skill">'+(p.advPortrait?powerIcon(E.skillFor(p)):heroImage(p.job,'Power'))+mana(E.skillFor(p).cost)+'</div>'+
      Harbor.pile(p)+Harbor.bank(p)+'</div>').join('')+
     '<div class="middle"><div class="end">结束回合</div></div></div>';
  }
  const ready=()=>swap.length?'确认替换 '+swap.length+' 张':'确认全部保留';
  function role(h,s){
-   const name=h.side?Season.rivalName():heroData[h.job].name;
+   const name=h.side?Season.rivalName():h.advName||heroData[h.job].name;
    const emblem='';
    return '<div class="opRole"><b>'+name+'</b><small>'+h.job+' · '+(s.first===h.side?'先手':'后手')+'</small>'+emblem+'</div>';
  }
@@ -100,7 +98,6 @@ const Opener=(()=>{
    main.classList.add('mulligan');
    const [p,q]=s.p;
    main.innerHTML=board(s)+'<div class="opShade"></div>'+
-    ib('home','back','保存退出')+
     '<div class="mullRibbon"><strong>起始手牌</strong><small>保留或替换卡牌</small></div>'+
     '<div class="opening"></div><div class="openingFoot">'+role(q,s)+
     b('ready','确认','confirm','aria-label="'+ready()+'"')+role(p,s)+'</div>';
@@ -117,8 +114,8 @@ const Opener=(()=>{
    lead.setAttribute('aria-hidden','true');
    const coin=s.first?'你获得了幸运币':'你获得了先手';
    lead.innerHTML='<div class="versusMark"><i>V</i><i>S</i></div>'+
-     [q,p].map(h=>'<section class="versusHero v'+h.side+'">'+heroIcon(h.job)+
-       '<b>'+heroData[h.job].name+'</b><small>'+h.job+'</small></section>').join('')+
+     [q,p].map(h=>'<section class="versusHero v'+h.side+'">'+(h.advPortrait?Adventure.portrait(h):heroIcon(h.job))+
+       '<b>'+(h.advName||heroData[h.job].name)+'</b><small>'+h.job+'</small></section>').join('')+
      '<div class="firstMedal"><div>'+(s.first?coinArt:'<b>1</b>')+'</div><strong>'+coin+'</strong></div>';
    const skip=document.createElement('button');
    skip.type='button';skip.className='dealSkip';skip.setAttribute('aria-label','跳过开场动画');
@@ -333,6 +330,30 @@ const Opener=(()=>{
    target.style.visibility='';
    token.remove();
  }
+ // Run once, after the mulligan is committed. Only successful public effects
+ // qualify. Never infer a trigger from just the words on an opponent's card.
+ const openingTitles={
+   REV_018:'初始生命值 40',JAIL_430:'初始生命值 40',EDR_000:'双方法力值上限 +5',
+   GIL_692:'英雄技能变为 1 费',GIL_826:'升级英雄技能',SW_448:'暗影形态',
+   EDR_845:'灌注英雄技能',JAIL_800:'替换英雄技能',JAIL_509:'保留过量抽取的牌',
+   JAIL_860:'五回合后提升法力值',JAIL_397:'加入十张复制',JAIL_384:'复制其他传说牌',
+   JAIL_504:'后手出战',DMF_254:'破碎成片',CATA_EVENT_110:'灵魂分裂',GDB_234:'洗入复制孢子',
+   TIME_020:'消失',TIME_875t:'藏进敌方牌库',RLK_214:'吞食随从，留下灵魂'
+ };
+ function openingQueue(s){
+   const queue=[];
+   for(const side of [s.first,1-s.first]){
+     const p=s.p[side];
+     for(const id of p.startSignals||[]){
+       const code=C(id)?.code?.replace(/^CORE_/,'');
+       const title=code==='KAR_096'?'加入 '+p.extraLegends+' 张传说随从':openingTitles[code];
+       const focus=code==='EDR_000'?'.manaCount':/^(REV_018|JAIL_430)$/.test(code)?'.hero .life':
+         /^(GIL_692|GIL_826|SW_448|EDR_845|JAIL_800)$/.test(code)?'.skill':'.pile';
+       if(title)queue.push({id,side,title,focus});
+     }
+   }
+   return queue;
+ }
  async function confirm(s){
    if(busy||!visible(s)||s.phase!=='mulligan'||panels.length)return;
    busy=true;clearTimeout(aiTimer);endPress();skipIntro();
@@ -402,6 +423,8 @@ const Opener=(()=>{
      if(!visible(s))return;
      if(!drawn){drawBattle();drawn=true}
      if(!t.stopped&&motion()){
+       await Motion.showPublic({s,speed:1},openingQueue(s),t);
+       if(!visible(s)||t.stopped||!motion())return;
        banner(s.active?'对手先手':'你的回合');
        dealing=s;
        await HandUI.untilInput(s,Motion.draws(s.events,1,false,null,s.active?0:802),true);
@@ -414,5 +437,5 @@ const Opener=(()=>{
    }
  }
  let dealing=null;
- return {draw,toggle,confirm,approach,drawing:s=>s===dealing};
+ return {draw,toggle,confirm,approach,openingQueue,drawing:s=>s===dealing};
 })();
