@@ -1,70 +1,116 @@
-# 安装与离线使用
+# OpenStone 安装与第一局
 
-[首页](../README.md) · **简体中文** · [English](install.en.md) · [开发指南](development.md)
+[返回首页](../README.md) · **简体中文** · [English](install.en.md)　｜　2.2 · 构建 23
 
-## 选择入口
+[电脑启动](#pack) · [导入第一副套牌](#first) · [继续游戏](#save) · [本机构建](#local) · [iPhone](#ios) · [Android](#android)
 
-| 手头的文件 | 打开方式 |
-| --- | --- |
-| GitHub 下载包和 `.ospack` 文件 | 在电脑上[一键加载资源包](#pack)。 |
-| 已构建的本机目录 | 双击 `OpenStone.html` 或直接打开 `App/index.html`。保留完整的 `App/Cards/` 目录。 |
-| 仅有 [GitHub 源码包](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip) | 解压后用浏览器打开根目录 `index.html`，切换查看标准、狂野、酒馆战棋和竞技场的实机截图。 |
-| 源码和匹配的本机资源 | 按[本机版步骤](#local)构建，完成后即可离线运行。 |
+**先看手里有哪些文件。** [GitHub 下载包](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip)提供源码、启动页和几张实机截图。项目不公开分发《炉石传说》的卡图、卡库、字体、效果数据、完整游戏资源包或已签名的应用。没有配套文件时，可以预览界面和阅读源码，暂时无法开局。
 
 <a id="pack"></a>
-## 一键加载资源包
+## 在电脑上打开游戏
 
-把 GitHub 下载的 ZIP 完整解压，用电脑浏览器打开根目录的 `index.html`。选择 `OpenStone-2.2.ospack`，也可以把它拖到启动页。校验完成就会进入游戏。全程在本机运行，无需搭建服务器，也不用安装 Python 或 Node.js。
+### 我有配套的 .ospack 文件
 
-- **版本与来源**　资源包内含可执行的游戏页面和图片，请使用可信来源的启动器和配套包。GitHub 压缩包不含资源包。校验失败时，请检查版本和文件是否下载完整。
-- **下次直接玩**　保存缓存需要额外约 1.53 GB 空间。浏览器空间不足或不允许缓存时，下次重新选择即可。请保留原文件，并使用相同的浏览器、用户配置和文件路径读取存档。
-- **管理缓存**　在地址栏的 `index.html` 后加上 `#packs` 并刷新。移除资源缓存会保留原文件、套牌和战绩。清除浏览器的全部站点数据可能丢失存档。
-- **手机安装**　这里的启动页供电脑浏览器使用。原生应用请看 [iPhone 与 iPad](#ios) 或 [Android](#android)。
+1. 将 GitHub ZIP **完整解压**到一个准备长期保留的文件夹。根目录应当能同时看到 `index.html`、`design/` 和 `docs/`。
+2. 用电脑浏览器打开根目录的 `index.html`。本版已在 Chrome 离线环境验证。看到「欢迎来到酒馆」后，点 **选择资源包**，选择与构建 23 配套的 `OpenStone-2.2.ospack`。也可以把文件拖进页面。
+3. 想下次直接进入游戏，就保留 **保存到本机，下次直接启动** 的勾选。文件约 1.53 GB，缓存另需约 1.53 GB。只体验一次可以取消勾选。
+4. 等进度条走完。看到 **传统对战、酒馆战棋、竞技模式、其他模式** 四个入口，就能离线玩了。这个流程无需安装 Python、Node.js 或启动服务器。
+
+资源包内含可执行的游戏页面，请只使用自己有权使用、来源可信的文件。启动页会校验文件大小、清单和各个数据块。文件名相同也可能来自不同构建，改名无法解决版本不匹配。
+
+### 我有完整本机目录
+
+确认 `App/index.html` 和 `App/Cards/` 在同一目录下。双击根目录的 `OpenStone.html`，也可直接打开 `App/index.html`。保留整套目录，单独复制网页会导致卡面和界面缺图。
+
+<a id="first"></a>
+## 用一副现成的牌开第一局
+
+第一次进入 **传统对战** 默认显示狂野。玩家套牌栏为空是正常的。可以点 **新套牌** 自己选职业，也可以从下方挑一副，复制框内的两行文本。
+
+**标准 · 直伤法**　前期用低费牌争取场面，后面留意手牌里能直接打到对方英雄的伤害。准备交解牌时，先算一遍下回合还差多少伤害。
+
+```text
+### 标准直伤法
+AAECAf0EBLKHB7OHB4i+B+H2Bw35mwfopQeLsQfWsgfWvAeSxAesxgeqyQed2QeT2get2gf79Qe/jAgAAA==
+```
+
+**狂野 · 海盗战**　起手找低费海盗。手里有船载火炮和多个海盗时，试试先下火炮再铺随从，观察出牌顺序对伤害的影响。
+
+```text
+### 狂野海盗战
+AAEBAQcGkbwC3a0D69YHstgHp+AHq+AHDPsPgrAC6bADpLYDlaoFtNEF/KgGrcUGpuAHqOAHqeAH++AHAAA=
+```
+
+1. 打开 **传统对战 → 我的收藏 → 导入代码**，粘贴上述一组文本，点 **导入**。只粘贴以 `AAE` 开头的整行也可以。
+2. 编辑器会按代码识别职业和赛制。确认右下角显示 **30 / 30**，点 **完成**，再点右下角弯箭头。
+3. 在对应赛制的套牌栏中点选刚导入的套牌，点 **开始**。进入起手换牌画面后，点选要换掉的牌，再确认留牌。
+
+这两副牌来自本版的电脑套牌库。其他版本的套牌代码如果含有本版尚未收录的牌，或不符合本版组牌规则，导入时会给出提示。要复制自己组好的牌，进入编辑器，点 **套牌名 → 复制套牌**。
+
+**不想先组牌也能玩。** 想自己挑牌，进 **竞技模式 → 开始**，选定英雄时扣 100 金币。想直接选英雄招募随从，进 **酒馆战棋 → 开始游戏**。想先打一场剧情战，进 **其他模式 → 佣兵之书 → 选择 → 洛卡拉 → 开始**。
+
+<a id="save"></a>
+## 下次从哪里继续
+
+| 模式 | 回到上次进度 |
+| --- | --- |
+| 传统对战 | 选回原赛制、原套牌，点 **开始**。要续局请先别改名或换牌。两种赛制共用一个未完成对局位置，开新局会替换它。 |
+| 竞技场 | 再进 **竞技模式**，回到上次选牌或对战的位置。继续同一轮不重复收费。 |
+| 酒馆战棋 | 局内点 **齿轮 → 保存并返回首页**，再从 **酒馆战棋** 进入。 |
+| 冒险模式 | 回到上次选的冒险和英雄或章节。挑战失败可以重试。 |
+
+传统对战、竞技场和冒险对局中的 **认输** 会立即结束本局。想保留对局进度时请勿点认输。
+
+浏览器版、iPhone 版和 Android 版各自保存进度。请尽量沿用同一浏览器、用户配置和文件路径。**资源包不含个人存档**，重新导入不会把另一台设备上的套牌、金币或段位带过来。
+
+- **要清理资源缓存**　在浏览器地址栏把文件名末尾的 `index.html` 改为 `index.html#packs`，回车后刷新，点 **移除资源缓存**。这会保留原文件、套牌和战绩。清空浏览器全部站点数据可能丢失存档。
+- **每次打开都要选包**　检查是否开启了无痕浏览、禁用了网站存储或磁盘空间不足。即使保存失败，本次通过校验后仍可游玩。
+- **导入后找不到套牌或卡牌**　先点右上角徽章，检查另一个赛制。查看收藏时可以清除费用、职业和系列筛选。
+- **资源包校验失败**　重新核对启动器和资源包是否为同一构建，并检查文件是否完整。请勿关闭校验或替换校验值来强行加载。
 
 <a id="local"></a>
-## 构建本机版
+## 用自己的本机资源构建
 
-1. 在项目目录准备好你有权使用的配套文件。对照 [构建脚本](../scripts/prepare.py) 检查 `源码/` 下的卡表、`constructed.json`、图鉴、字体、背景和效果数据。资源不会自动下载。
-2. 保留 `App/Cards/` 下的完整卡面、头像、技能图标、`bg/`、`Effects/` 和界面文件。传统对战需要 `Standard.png`、`Wild.png`、`DeckFrame.png`、`Options.png` 和 `GameMenu.png`、`HomeGold.png`、`Ladder/Standard.jpg` 和 `Ladder/Wild.png`。冒险另需 `App/Cards/Adventure/`、`源码/adventure-data.json`、`源码/adventure-cards.json` 与匹配的本机索引。若需要重新生成套牌数据，参阅[本地数据说明](development.md#data)。
-3. 准备 Python 3.9 或更高版本及 Node.js 24，在包含 `scripts` 的目录运行以下命令。
+这一步供已有完整源数据、准备本地编译或安装到手机的读者使用。浏览器导入的 `.ospack` 不会生成 Xcode 或 Android 工程所需的源文件。
+
+1. 根据[构建脚本](../scripts/prepare.py)的 `INPUTS` 和 `FRAMES` 核对 `源码/` 下的卡表、套牌、战棋数据、字体、背景和效果文件，以及 `App/Cards/` 下的图片。脚本不会下载缺少的资源。
+2. 要运行冒险，还需 `源码/adventure-data.json`、`源码/adventure-cards.json` 和 `App/Cards/Adventure/`。原始数据整理方式见[本地数据说明](development.md#data)。
+3. 准备 Python 3.9 或更高版本和 Node.js 24，在项目根目录执行下面的命令。
 
 ```sh
 python3 scripts/prepare.py personal
 ```
 
-出现 `OpenStone local edition ready` 后，双击 `OpenStone.html`。保留一份完整资源备份，Git 只能恢复源码和文档。
+看到 `OpenStone local edition ready` 后，双击 `OpenStone.html`。先确认卡面、对局和各模式都能打开，再继续安装到手机。
 
-## 开始游戏
+<a id="ios"></a>
+## 在 iPhone 或 iPad 上安装
 
-- **传统对战**　默认狂野，点右上角徽章切换标准。进入「我的收藏」，点「新套牌」选职业，或点「导入代码」粘贴完整套牌文本。按费用、职业或系列筛选，左右滑动翻页。点右上方的套牌名管理套牌。完成后返回对战页，点套牌和「开始」。未组满的套牌会重新打开编辑器。
+我使用 Mac 和 Xcode 直接编译到真机，**无需安装模拟器**。需要完整本机工程、自己的 Apple 账号和开发签名。首次配置账号或更新签名可能需要联网。
 
-- **酒馆战棋**　选择「开始游戏」并确认英雄。将商店随从拖到己方英雄处购买，从手牌拖到战场，再排好站位。点「开始战斗」进入自动战斗。
-- **竞技场**　选择「竞技模式 → 开始」，支付 100 金币选定英雄和传说团队，再从每组三张牌中选一张。组满 30 张牌后点「开始对战」。取得 12 胜或累计 3 负时本轮结束，平局不计胜负。
+1. 在 Mac 上完成[本机构建](#local)，用 Xcode 打开 `OpenStone.xcodeproj` 并登录自己的 Apple 账号。
+2. 复制 `Config/Signing.example.xcconfig` 为 `Config/Signing.local.xcconfig`，按模板填写自己团队的 `DEVELOPMENT_TEAM` 和唯一的 `PRODUCT_BUNDLE_IDENTIFIER`。保留该本机配置，不要上传。
+3. 用数据线连接并解锁手机，按系统提示信任这台 Mac，按 [Apple 的开发者模式说明](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)完成设置。
+4. 在 Xcode 里选中连接的手机运行，或从项目根目录执行下面两条命令。第一条只检查设备，第二条构建、签名并覆盖安装。
 
-对局中点齿轮可选「认输」或「选项」。认输立即生效。游戏自动保存，在传统对战选择原套牌并点「开始」，在冒险选择原路线，或返回竞技模式可恢复进度。桌面版请使用同一浏览器和文件路径，清除站点数据可能丢失套牌和进度。
+```sh
+./续签安装.command --check
+./续签安装.command
+```
+
+签名到期后，保留手机上的应用，用相同账号、团队和应用标识再次安装。安装期间保持手机解锁。如果脚本已提示安装完成，只有自动启动超时，可以从主屏幕打开 OpenStone。
 
 <a id="android"></a>
-## Android
+## 在 Android 上安装
 
-先完成本机版构建。在 macOS 或 Linux 准备 JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0，配置 `JAVA_HOME` 与 `ANDROID_HOME`，再运行以下命令。
+完成[本机构建](#local)后，在 macOS 或 Linux 准备 JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0，配置 `JAVA_HOME` 和 `ANDROID_HOME`。在项目根目录执行以下命令。
 
 ```sh
 python3 scripts/build-android.py
 ```
 
-默认输出 `dist/OpenStone.apk`，应用标识为 `dev.openstone.game`，最低 Android 8.0。把构建好的 APK 传到自己的设备安装。升级时保留相同签名和应用标识。
+把 `dist/OpenStone.apk` 传到自己的 Android 8.0 或更高版本设备安装。应用标识为 `dev.openstone.game`。更新时保留原有签名和应用标识。签名目录默认在 macOS 的 `~/Library/Application Support/OpenStone/android/` 或 Linux 的 `~/.local/share/OpenStone/android/`，可用 `OPENSTONE_SIGNING_DIR` 指定其他目录。请妥善备份签名文件，不要提交到 Git。
 
-签名目录可通过 `OPENSTONE_SIGNING_DIR` 指定。默认在 macOS 的 `~/Library/Application Support/OpenStone/android/` 或 Linux 的 `~/.local/share/OpenStone/android/`。妥善保管签名与密码，勿提交至 Git。
+---
 
-<a id="ios"></a>
-## iPhone 与 iPad
-
-在 Mac 上构建本机版，打开 `OpenStone.xcodeproj`，选择模拟器或连接的设备运行。真机需要先在 Xcode 配置自己的账号，将 `Config/Signing.example.xcconfig` 复制为 `Config/Signing.local.xcconfig`，填写 Team ID 与唯一应用标识。使用原有安装的账号与标识可保留更新路径。
-
-连接并解锁设备后可以运行 `./续签安装.command --check` 检查连接，再用 Xcode 或双击脚本安装。
-
-## 常见问题
-
-- **停留在启动页**　完整解压 ZIP 并选择配套资源包。已经构建本机版可以直接打开 `App/index.html`。
-- **提示缺少输入或图片空白**　逐项检查报错中的名称、扩展名、大小写和相对路径。旧版文件夹需要补齐 2.1 的收藏、套牌数据和界面文件。
-- **找不到进度**　先检查是否更换了浏览器、文件夹位置或设备。浏览器与独立 App 分别存储进度。
+仅供个人学习与研究，禁止传播。游戏原作版权归暴雪娱乐所有。详见[权利声明](../NOTICE.md)。
