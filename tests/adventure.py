@@ -25,8 +25,11 @@ def smoke(browser, root):
 
     try:
         page.goto((root / 'OpenStone.html').as_uri())
+        page.evaluate("data.adventureMode=18;data.adventureTrip={mid:19};data.adventureRun={adventure:{route:{mid:18}}}")
         tap('adventure')
-        assert page.locator('.avMode').count() == 19
+        assert page.locator('.avMode').count() == 17
+        assert not page.locator('[data-a="avMode:18"],[data-a="avMode:19"]').count()
+        assert page.evaluate("data.adventureMode===16&&!data.adventureTrip&&!data.adventureRun")
         assert page.locator('.avNav').evaluate('n=>n.scrollHeight>n.clientHeight')
         tap('avSelect')
         assert page.locator('.avMerc').count() == 10

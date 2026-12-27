@@ -6,7 +6,7 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `index.html` | 展示标准、狂野、酒馆战棋和竞技场截图。本机构建后，通过 `OpenStone.local.js` 进入游戏。 |
+| `index.html` | 加载离线资源包、预览截图。本机构建后通过 `OpenStone.local.js` 进入游戏。 |
 | `源码/constructed-ui.js`、`源码/constructed.css` | 标准与狂野的套牌列表、卡面、备选牌和对局菜单。 |
 | `源码/traditional-match.js`、`源码/traditional-engine.js` | 选择同模式对手、记录进度、组装套牌和处理专属备选。 |
 | `源码/constructed-rules.js`、`源码/constructed-more.js` | 职业牌效果与连锁结算。 |
@@ -99,3 +99,13 @@ python3 tests/constructed.py
 - 酒馆战棋检查购买、站位、自动战斗和排名。真实设备帧率与签名安装需另行验证。
 
 更多测试见[人机复测](../源码/qa/ai/README.md)。
+
+## 导出个人资源包
+
+仅在已完成构建并确认来源可信的本机版中执行。输出位置要在 `App/` 之外，且文件不能已存在。
+
+```sh
+python3 scripts/export-pack.py ~/Desktop/OpenStone-2.2.ospack
+```
+
+脚本将构建好的游戏页面和 `App/Cards/` 下的图片封装成一个文件，并将大小及清单的 SHA-256 写入 `design/pack-pin.js`。每次更新校验值前请先审核构建内容，资源包只保留在本机。首次导入会核对清单和每个 8 MiB 数据块，每次启动都会在运行前校验游戏页面。使用 Playwright 和 Chrome 时，可在干净的源码目录执行 `python3 tests/portable.py ~/Desktop/OpenStone-2.2.ospack` 验证完整流程。

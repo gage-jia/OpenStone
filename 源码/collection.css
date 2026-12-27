@@ -46,7 +46,10 @@
 .cbRail>footer {height:11cqh;flex:none}
 .cbRail>footer b {font:bold 3.4cqh Georgia,var(--kai);white-space:nowrap;text-shadow:0 .36cqh .25cqh #170b0b}
 .cbRail>footer .ctPlated {width:58%;font-size:3.55cqh}
-.cbRail>footer .cbReturn {font-size:5.5cqh}
+.cbRail>footer .cbReturn {height:10.5cqh;min-height:40px}
+.cbRail>footer .cbReturn span {pointer-events:none;background:linear-gradient(#ffe6bd,#fff1d7 28%,#efd0ad 83%,#dab590);box-shadow:inset 0 .3cqh .35cqh #fffbdb,inset 0 -.3cqh .45cqh #b98663}
+.cbReturn svg {display:block;position:absolute;width:51%;height:82%;inset:9% 24.5%;filter:drop-shadow(0 .22cqh .1cqh #fff1cd)}
+.cbReturn:active {transform:translateY(.22cqh) scale(.97);filter:brightness(.9)}
 .cbList {flex:1;overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:1.25cqh 1.15cqh;border-radius:1cqh;box-shadow:var(--edge),inset 0 0 1.5cqh .6cqh #0d070b;background:linear-gradient(98deg,#1b0d17,#3a273c 58%,#1c0e1b);scrollbar-width:none}
 .cbList::-webkit-scrollbar {display:none}
 .cbList,.cbList button {touch-action:pan-y}

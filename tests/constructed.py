@@ -40,6 +40,12 @@ def mobile_shelf(browser):
         assert not board.locator('[data-deck],.ctPager,.ctHelp').count()
         tap('ctBook')
         assert page.locator('.cbCard').count() == 8
+        back = page.locator('.cbReturn')
+        assert back.locator('svg path').count() and not back.inner_text().strip()
+        assert back.get_attribute('aria-label') == '返回套牌列表'
+        back.tap()
+        board.wait_for()
+        tap('ctBook')
         tap('ctFilter')
         tap('ctCost:3')
         assert page.evaluate("$$('.cbCard').every(v=>C(+v.dataset.a.split(':')[1]).cost===3)")

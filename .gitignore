@@ -88,3 +88,6 @@ __pycache__/
 coverage/
 test-results/
 playwright-report/
+
+# Personal offline game packs
+*.ospack

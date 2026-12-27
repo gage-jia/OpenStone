@@ -15,14 +15,29 @@ for(const k in JSON.parse(src('adventure-cards.json'))){
  for(const prefix of ['A','F'])box.localPrint(c,prefix);
 }
 box.jobs=E.jobs;
-vm.runInContext(src('heroes.js')+'\n'+src('adventure.js').replace('/*ADVENTURE_DATA*/{}',()=>src('adventure-data.json')).replace('return {open,action,render,finish,portrait,portraitArt}',[
+vm.runInContext(src('heroes.js')+'\n'+src('adventure.js').replace('/*ADVENTURE_DATA*/{}',()=>require('../源码/adventure-catalog.cjs')(src('adventure-data.json'))).replace('return {open,action,render,finish,portrait,portraitArt}',[
  'return {build,lists,groups,readyPage,modes,',
  'set(x,i=0){m=x;mid=m.id;roster=groups(m);pos=i;route=null},',
  'readyFor(r){route=r;return readyPage()},',
  'trip(a,z){pos=roster.findIndex(x=>x.name===a.hero);zone=z;pickStart=starters().indexOf(a);journey();return route},',
  '}'].join('\n')),box);
 const A=box.Adventure;
-assert.equal(A.modes.length,19);
+assert.equal(A.modes.length,17);
+assert.ok(A.modes.every(m=>m.id!==18&&m.id!==19));
+// Random generation can give a ten-health adventure boss this battlecry.
+for (const cap of [10,30]) {
+ const deck=Array(30).fill(E.byCode('MIS_703').id);
+ const state=E.create(deck.slice(),deck.slice(),{first:1,seed:12,job:'术士',enemyJob:'术士'});
+ E.mulligan(state,[]);
+ const player=state.p[1];
+ player.hp=4;player.maxHp=cap;player.mana=player.maxMana=10;
+ player.hand=[deck[0]];
+ const action=E.actions(state).find(x=>x.type==='play'&&x.index===0);
+ assert.ok(action);
+ E.act(state,action);
+ assert.equal(player.hp,Math.min(15,cap));
+ assert.equal(player.maxHp,cap);
+}
 let runs=0,steps=0,failures=0,starts=0;
 const bad=(e,...info)=>{console.log('FAIL',...info,e.message,e.stack.split('\n').slice(1,4).join(' '));failures++};
 const fast=process.argv.includes('--fast');

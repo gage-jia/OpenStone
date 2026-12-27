@@ -6,9 +6,20 @@
 
 | Files available | How to open them |
 | --- | --- |
+| GitHub ZIP + `.ospack` | [Load the pack](#pack) in a desktop browser. |
 | Complete local build | Open `OpenStone.html` or `App/index.html`. Keep the entire `App/Cards/` tree in place. |
 | [GitHub ZIP](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip) alone | Extract the ZIP. Open the root `index.html` to browse the Standard, Wild, Battlegrounds and Arena screenshots. |
-| Source plus matching local resources | Follow the steps below to build the offline game. |
+| Source plus matching local resources | Follow the [local build steps](#local). |
+
+<a id="pack"></a>
+## Load a local resource pack
+
+Extract the full GitHub ZIP and open the root `index.html` in a desktop browser. Select `OpenStone-2.2.ospack` or drag it onto the launcher. The launcher checks the file locally and starts the game automatically. No server, Python or Node.js is needed.
+
+- **Trust and version**　The pack includes an executable game page and images. Get the launcher and the matching pack from trusted sources. The public ZIP does not contain the pack. If verification fails, check the download and version.
+- **Offline use**　Caching needs about 1.53 GB of additional space. Keep the original file. If storage is unavailable, choose the pack again next time. Use the same browser profile and file location to keep your saves.
+- **Manage storage**　Open `index.html#packs` by adding `#packs` to the file URL and reloading. Removing the cached pack keeps the original file and game progress. Clearing all browser data may delete saves.
+- **Mobile**　This launcher is for desktop browsers. For a native app, follow the [iOS](#ios) or [Android](#android) instructions below.
 
 <a id="local"></a>
 ## Build locally
@@ -30,7 +41,7 @@ After `OpenStone local edition ready`, open `OpenStone.html`. Back up the comple
 - **Battlegrounds**　Choose 酒馆战棋 → 开始游戏 and confirm a hero. Drag a shop recruit to your hero to buy it. Play it from hand, adjust its position and tap 开始战斗 for automatic combat.
 - **Arena**　Choose 竞技模式 → 开始, select a hero and a Legendary package, then take one card from each set of three. With 30 cards, tap 开始对战. The run ends at 12 wins or 3 losses. Draws count toward neither total.
 
-The gear opens a menu with 认输 (concede immediately) and 选项 (settings). Games save automatically. To resume, select 继续对战 on the shelf. Use the same browser and file path. Clearing site data can erase decks and progress.
+The gear opens a menu with 认输 (concede immediately) and 选项 (settings). Games save automatically. To resume, return to the same deck, adventure route or Arena run. Use the same browser and file path. Clearing site data can erase decks and progress.
 
 <a id="android"></a>
 ## Android
@@ -54,6 +65,6 @@ Connect and unlock the device. Run `./续签安装.command --check` to check the
 
 ## Troubleshooting
 
-- **Only screenshots appear**　Check the local build and open `App/index.html` directly. Keep the development workspace off public servers.
+- **The launcher stays open**　Extract the entire ZIP and choose a matching pack. For a complete build, open `App/index.html` directly.
 - **Missing inputs or blank images**　Check paths, extensions and capitalization. Older installations require the 2.1 collection, deck data and interface files.
 - **Progress is missing**　Check the browser, folder and device. Browsers and native apps have separate storage. Clearing site data can erase progress.

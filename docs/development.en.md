@@ -6,7 +6,7 @@
 
 | Files | Purpose |
 | --- | --- |
-| `index.html` | Preview Standard, Wild, Battlegrounds and Arena. A local build uses `OpenStone.local.js` to enter the game. |
+| `index.html` | Offline pack launcher, screenshot gallery and local build shortcut via `OpenStone.local.js`. |
 | `源码/constructed-ui.js`, `源码/constructed.css` | Standard and Wild decks, card details, sideboards and the match menu. |
 | `源码/traditional-match.js`, `源码/traditional-engine.js` | Same-format opponents, saved matches, deck setup and sideboards. |
 | `源码/constructed-rules.js`, `源码/constructed-more.js` | Class effects and chained actions. |
@@ -99,3 +99,13 @@ python3 tests/constructed.py
 - For Battlegrounds, check purchases, positioning, combat and final placement. Verify device performance and signed installation separately.
 
 Additional [opponent tests](../源码/qa/ai/README.md) are documented in Chinese.
+
+## Export a personal pack
+
+Run this only on a trusted, complete local build. The destination must be new and outside `App/`.
+
+```sh
+python3 scripts/export-pack.py ~/Desktop/OpenStone-2.2.ospack
+```
+
+The exporter packages the assembled game page and images under `App/Cards/`. It writes a matching size and manifest SHA-256 to `design/pack-pin.js`. Review the build before updating the pin. Keep the pack private. Import checks the manifest and each 8 MiB block. Every launch verifies the game page before execution. To test a clean checkout with Playwright and Chrome, run `python3 tests/portable.py ~/Desktop/OpenStone-2.2.ospack`.

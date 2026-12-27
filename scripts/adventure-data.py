@@ -6,7 +6,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1];src=root/'源码'
 base=Path(sys.argv[1]) if len(sys.argv)>1 else Path.home()/'Desktop/炉石冒险/数据表'
 read=lambda f:json.loads(f.read_text(encoding='utf-8'))
-modes=read(base/'冒险数据.json')['modes'][:19]
+modes=read(base/'冒险数据.json')['modes'][:17]
 more=read(base/'选牌与机制.json');meta=read(src/'adventure-map.local.json')
 cards={**read(src/'compat.json'),**read(src/'catalog.json'),**read(src/'adventure-cards.json')}
 jobs='DEATHKNIGHT DEMONHUNTER DRUID HUNTER MAGE PALADIN PRIEST ROGUE SHAMAN WARLOCK WARRIOR'.split()
@@ -29,11 +29,9 @@ def convert(z):
  if z['kind'] in ('未列全','数量下限','数量待补'):a['note']=z['sizeText']
  return a
 intro=['踏入漂浮的死亡堡垒，挑战五个区域的守卫。','穿过熔岩与黑翼之巢，向黑石山顶进发。','循着远古遗迹，闯过机关和埋伏。','夜宴将至，先找回失踪的主人。','从冰冠堡垒的序章出发，迎战冰封王座上的强敌。','选一个职业，从十张牌出发。每场胜利都能补充下一战的牌库。','四名猎人各有绝技。穿过女巫森林，迎接最后的挑战。','斩杀、镜像、清场与生存，按正确的顺序完成每一道题。','选择神龛，在八轮交锋中组建你的队伍。','选一名怪盗，搭配起始牌和技能，穿过达拉然的五个区域。','跟随四位探险者穿越沙海，迎战隐匿于古墓的灾祸领主。','从两个阵营的视角，体验不同的交锋与抉择。','跟随伊利丹跨越四场战斗，掌握手中的战刃。','陪伴阿兰娜踏上旅途，或带着自己的牌组迎战外域首领。','选一位英雄，翻开旅途中最重要的篇章。','从贫瘠之地到奥特兰克山谷，十名佣兵的旅程在此交汇。','四场战斗，见证阿尔萨斯走向冰封王座。']
-intro.extend(['选一位对手，用自己的套牌练习开局和交换。','由浅入深完成三次法师练习，熟悉随从、法术和技能。'])
 result=[]
 for i,m in enumerate(modes,1):
  a={'id':i,'name':m['name'],'about':intro[i-1],'guide':m['player']+m['play'],'fights':[],'starts':[]}
- if i==19:a['guide']='三场法师教学演练依次练习随从、法术和场面交换。可自由选择目标和出牌顺序。'
  result.append(a);extras=more.get(m['name'],{});groups={}
  for row in extras.get('宝藏与机制',[]):
   kind=row['类别']
@@ -45,27 +43,6 @@ for i,m in enumerate(modes,1):
   groups.setdefault(h,{}).setdefault(key,[]).append(row['ID'])
  if groups:a['buckets']=groups
  for x in m['entries']:
-  if i in (18,19):
-   tutorial=i==19
-   j=len(a['fights'])
-   enemy=['猎人','战士','死亡骑士'][j] if tutorial else x['name']
-   group='教学' if tutorial else enemy
-   bd=['TUTR_Rexxar','TUTR_Garrosh','TUTR_Uther'][j] if tutorial else ''
-   me=[convert(x['decks'][0])] if tutorial else []
-   if tutorial:
-    # Tutorial opponents lack a fixed published list. Use short local exercises.
-    sequences=['CS2_171t2 DS1_185s2 CS2_171t2 CS2_121 DS1_185s2 EX1_543',
-     'CS2_121 EX1_603 CS2_114 EX1_390 AT_064 EX1_408 AT_066 EX1_414',
-     'RLK_503 RLK_753 RLK_061 RLK_503 RLK_060 RLK_707 RLK_086 RLK_506 RLK_063 RLK_744 TheScourge_003s']
-    opp=[dict(t='本机练习',k='演练',ids=['TUTR_'+k for k in sequences[j].split()],note='敌方牌表采用本机教学卡搭配，保留自由出牌。')]
-    me[0]['note']='按收录顺序发放已知教学牌，可自行换牌。'
-    play=['优先召唤法力浮龙，接着用法术强化它。留好火球术完成最后一击。','铺场后留意交换机会。用变形术处理高攻击随从，尽量让自己的随从存活。','用法术限制对方的场面。留意手牌数量，及时补牌，并计算直伤。'][j]
-    story='教学演练 · '+play
-    skill=['','TUTR_HERO_01bp','TUTR_HERO_11bp'][j]
-   else:
-    opp=[convert(x['decks'][0])];play=x['play'];story=enemy+' · '+x['chapter']+'练习。可在查看套牌中更换我方的出战套牌。';skill=''
-   a['fights'].append(dict(id=x['code'],name=x['name'] if tutorial else enemy+' · '+x['chapter'],group=group,story=story,play=play,note='本机教学可自由出牌。' if tutorial else '',draw='',boss=bd,hero='吉安娜' if tutorial else '',job='法师' if tutorial else enemy,enemy=enemy,hp=[30,cards[bd]['health'] if tutorial else 30],armor=[0,0],own=me,opp=opp,variants=[],grant=[],positions=[],shrines=[],weapons=[],powers=['TUTR_HERO_08bp'] if tutorial else [],heroes=['TUTR_Jaina'] if tutorial else [],skills=[skill] if skill else []))
-   continue
   if 'puzzle' in x:
    p=x['puzzle'];steps=[v.strip() for v in re.split('→|⇒',p['steps']) if v.strip()]
    a['fights'].append(dict(id=x['code'],name=p['name'],group=p['category'],chapter=p['chapter'],story=p['board'],hand=p['hand'],play=p['play'],steps=steps))

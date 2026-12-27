@@ -140,7 +140,7 @@
  play('WORK_009',(s,p,q,t)=>{if(t)bonus(s,t,'lifesteal')},'ally');
  play('TOY_526',(s,p,q,t,c,u)=>strike(s,u,p));
  death('VAC_943',(s,p)=>{if(s.active===p.side)summon(s,p,imp)});
- play('MIS_703',(s,p)=>{p.hp=15;log(s,'buff',p.side,nameOf(p)+'的生命值变为15',{target:p.uid})});
+ play('MIS_703',(s,p)=>{p.hp=Math.min(15,p.maxHp);log(s,'buff',p.side,nameOf(p)+'的生命值变为'+p.hp,{target:p.uid})});
  play('TIME_031',(s,p)=>{const seen=new Set();repeat(3,()=>{const x=drawWhere(s,p,c=>!seen.has(c.cost));if(x)seen.add(x.cost)})});
  play('WORK_008',(s,p,q)=>{const d=sd(p,4);for(const u of allUnits(p,q)){const hp=u.hp,n=damage(s,u,d);if(n>hp)damage(s,p,n-hp)}});
  death('DINO_131',(s,p)=>{const v=fromPile(s,p,x=>hasType(x,'野兽'));if(v)bonus(s,v,'lifesteal')});

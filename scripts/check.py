@@ -23,7 +23,7 @@ SCREENSHOTS = {
     'docs/screenshots/draft.jpg': 'f221155e79bead3d052beda2b2a1a77c33b411db74f0e5d4b1b7b69fd734c0cb',
     'docs/screenshots/arena.jpg': '4b6ffc90a236569527ce8ca3d11aa1c61ae0e8c5df349831ff61beb1b8f80e27',
 }
-BLOCK = {'.apk','.aab','.ipa','.zip','.tar','.gz','.7z','.key','.pem','.p8','.p12',
+BLOCK = {'.ospack','.apk','.aab','.ipa','.zip','.tar','.gz','.7z','.key','.pem','.p8','.p12',
          '.cer','.mobileprovision','.jks','.keystore','.mp4','.mov','.wav','.mp3','.ogg',
          '.m4a','.flac','.ndjson',
          '.gif','.jpg','.jpeg','.avif','.webp','.png','.woff','.woff2','.ttf','.sqlite'}

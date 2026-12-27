@@ -147,7 +147,7 @@ globalThis.Constructed=(()=>{
    layer.innerHTML='<div class="shade ctDim"></div><section class="sheet ctSettings panel-settings" role="dialog" aria-modal="true" aria-label="选项">'+
      '<div class="ctSettingsSurface"><h2 class="ctTopLabel">选项</h2><div class="sheetbody">'+
      '<h3 class="ctItemTitle">'+(touchBridge?'声音与触感':'声音')+'</h3><div class="ctSound">'+controls+'</div>'+
-     plate('history','对战战绩','ctScores')+'</div><span class="ctVersion">OpenStone 2.2（构建 22）</span></div>'+
+     plate('history','对战战绩','ctScores')+'</div><span class="ctVersion">OpenStone 2.2（构建 23）</span></div>'+
      b('dismiss',icon('cross',22),'ctClose',label('关闭'))+plate('close','完成','ctDone')+'</section>';
    layer.querySelector('.sheetbody').scrollTop=obj.scroll;
  }

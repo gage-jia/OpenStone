@@ -8,7 +8,12 @@ OpenStone is an unofficial single-player project modeled on Blizzard’s Hearths
 
 Play **Traditional matches, Battlegrounds, Arena and Adventures** offline. Computer opponents make their decisions on your device.
 
-Open `OpenStone.html` in a complete local build. The [GitHub ZIP](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip) contains the source code and screenshots below. Card data, artwork, fonts and effects require [separate local setup](docs/install.en.md#local). The game interface is in Simplified Chinese.
+## Download and play
+
+1. [Download the ZIP](https://github.com/gage-jia/OpenStone/archive/refs/heads/main.zip), extract the whole folder and open `index.html` at the root.
+2. Drop the matching **`OpenStone-2.2.ospack`** onto the launcher or select it with **选择资源包** (Select pack). The game starts after verification.
+
+The pack is supplied separately and is about 1.53 GB. Enable local caching to play offline next time in the same browser at the same path. Existing complete builds can still open `OpenStone.html`. See [installation and cache management](docs/install.en.md#pack). The game interface is in Simplified Chinese.
 
 ## Traditional matches · Standard and Wild
 
@@ -17,8 +22,6 @@ Choose **传统对战 → 我的收藏** to create a deck or paste a deck string
 Switch Standard and Wild with the upper-right badge. Select your deck and tap **开始**. Each format has 33 offline opponent decks, three per class, with individual plans for aggressive, control, quest and combo play.
 
 **New in 2.2**　Standard and Wild have separate monthly ladders. Tap the badge beside your deck to see your rank and projected reward. A win pays 20 gold. Ranks reset on the first day of each month.
-
-Choose E.T.C.’s band and Zilliax modules separately. Fabled companions follow their main card, and generated cards appear during play. Hold a quest to see progress. Hero Power art and spell effects reflect the action. Some complex effects are approximate. See the [changelog](CHANGELOG.md#english).
 
 | Standard · Sample decks | Wild · Sample decks |
 | :---: | :---: |
@@ -50,6 +53,6 @@ Choose **其他模式**, select a chapter and hero, then inspect your deck or be
 
 ---
 
-**OpenStone 2.2 · Build 22**
+**OpenStone 2.2 · Build 23**
 
 Hearthstone and its characters, artwork and text belong to Blizzard Entertainment, Inc. and the respective rights holders. This personal study project is independent of Blizzard and has no sponsorship or endorsement. See the [rights notice](NOTICE.md#english).

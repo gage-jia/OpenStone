@@ -2,16 +2,17 @@
 globalThis.Adventure=(()=>{
  'use strict';
  const {modes=[]}=/*ADVENTURE_DATA*/{};
- const order=[17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,18,19];
+ const catalog=new Map(modes.map(md=>[md.id,md]));
+ const order=[...catalog.keys()].sort((a,b)=>b-a);
  const cl=['战士','牧师','德鲁伊','恶魔猎手','术士','圣骑士','潜行者','猎人','萨满祭司','法师'];
  const classic=['法师','猎人','战士','圣骑士','牧师','潜行者','萨满祭司','德鲁伊','术士','恶魔猎手','德鲁伊'];
- const badges=[11,1,3,8,11,3,5,8,2,7,4,7,10,10,8,1,11,1,8];
+ const badges=[11,1,3,8,11,3,5,8,2,7,4,7,10,10,8,1,11];
  const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const btn=(a,label,css,inside='')=>b('av'+a,inside,css,'aria-label="'+esc(label)+'"');
  const plate=(a,label,css='')=>btn(a,label,'avPlate '+css,esc(label));
  const pick=a=>a[Math.floor(Math.random()*a.length)];
  function shuffled(seq){const a=seq.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
- const uniq=a=>[...new Set(a)],card=k=>E.byCode(k),getMode=id=>modes[id-1],portraitNum=j=>heroData[j]?.num||'08';
+ const uniq=a=>[...new Set(a)],card=k=>E.byCode(k),getMode=id=>catalog.get(id),portraitNum=j=>heroData[j]?.num||'08';
  const byJob=(j,type='Hero')=>'Cards/'+type+portraitNum(j)+'.png';
  const image=(src,css='')=>'<img draggable="false" alt="" class="'+css+'" src="'+esc(src)+'">';
  const cn='晨拥',longName=x=>x===cn?'瓦尔登':x;
@@ -26,14 +27,18 @@ globalThis.Adventure=(()=>{
  const deckChoices=()=>[...(data.userDecks||[]).filter(d=>!DeckBook.check(d)),...CONSTRUCTED.狂野.decks];
  function open(){
    if(!modes.length)return say('请先配置本机冒险资料');
-   mid=data.adventureMode||16;m=getMode(mid)||getMode(16);mid=m.id;
+   m=getMode(data.adventureMode)||getMode(16)||modes[0];mid=m.id;
+   // A retired route must not hide a valid trip or reopen a missing mode.
+   if(data.adventureRun&&!getMode(data.adventureRun.adventure?.route?.mid))data.adventureRun=null;
+   if(data.adventureTrip&&!getMode(data.adventureTrip.mid))data.adventureTrip=null;
+   data.adventureMode=mid;
    screen='index';overlay='';route=null;scrolled=0;page('adventure');
  }
  function groups(a){
    if(a.starts.length)return uniq(a.starts.map(x=>x.hero)).map(name=>({name,job:a.starts.find(x=>x.hero===name).job,portrait:a.starts.find(x=>x.hero===name).portrait})).concat(a.fights.some(x=>x.last)?[{name:'终局挑战',last:true,job:a.id===7?'萨满祭司':'法师'}]:[]);
    return uniq(a.fights.map(x=>x.group)).map((name,i)=>{
      const first=a.fights.find(x=>x.group===name);
-     const job=a.id===18?name:a.id===16?cl[i]:a.id===15?classic[i]:a.id===8?['潜行者','法师','战士','牧师'][i]:first.own?.length?first.job:jobs[(a.id*3+i)%jobs.length];
+     const job=a.id===16?cl[i]:a.id===15?classic[i]:a.id===8?['潜行者','法师','战士','牧师'][i]:first.own?.length?first.job:jobs[(a.id*3+i)%jobs.length];
      return {name,job}
    })
  }
@@ -111,12 +116,8 @@ globalThis.Adventure=(()=>{
  // The one source of truth for previews, a new battle and a restored journey.
  function build(r){
    const f=fight(r),v=lists(r),a=getMode(r.mid);
-   const s=E.create(keys(v.ids),keys(v.enemies),{first:0,style:r.mid===18&&r.index?2:1,job:v.heroJob,enemyJob:f.enemy});
+   const s=E.create(keys(v.ids),keys(v.enemies),{first:0,style:1,job:v.heroJob,enemyJob:f.enemy});
    s.constructed='狂野';
-   if(r.mid===19)for(const p of s.p){
-     const ordered=keys(p.side?v.enemies:v.ids);
-     p.startingCards=ordered.slice();p.hand=ordered.splice(0,p.side?4:3);p.deck=ordered.reverse();
-   }
    for(const p of s.p){
      const d=p.side?null:v.ownDeck,side={};
      if(d)for(const [k,n,h] of d.side||[])if(card(k))(side[h]??=[]).push(...Array(n).fill(card(k).id));
@@ -155,7 +156,6 @@ globalThis.Adventure=(()=>{
    const heroIndex=r.mid===16?r.pos:-1;
    for(const p of s.p){
      p.advName=p.side?f.name:student;
-     if(r.mid===18||r.mid===19&&(!p.side||r.index!==2))continue;
      p.advPortrait={heroIndex:p.side?heroSlot(f.name):heroIndex,code:p.side?f.boss:spec.playerId};
    }
    return {mode:'adventure',adventure:{route:JSON.parse(JSON.stringify(r)),boss:f.name},job:v.heroJob,deck:s.p[0].startingCards.slice(),
@@ -323,7 +323,7 @@ globalThis.Adventure=(()=>{
    if(mid===16){
      return frame('avHeroes',roster.map((r,i)=>btn('Hero:'+i,longName(r.name),'avMerc avM'+i,done(i)?'<i>'+done(i)+'/8</i>':'')).join(''))
    }
-   const heading=mid===18?'选择对手':mid===8?'选择谜题':m.starts.length||mid===15?'选择英雄':'选择章节';
+   const heading=mid===8?'选择谜题':m.starts.length||mid===15?'选择英雄':'选择章节';
    return frame('avHeroes','<h1 class="avTitle">'+heading+'</h1><div class="avRoster">'+roster.map((r,i)=>{
      const name=mid===9?r.job:r.name.replace(' · 含分支','').replace(/ · (法师|猎人|盗贼|潜行者|牧师|战士|圣骑士|德鲁伊|术士|萨满祭司).*$/,'');
      const portrait=portraitCard(r.portrait,name.split(' · ')[0]);
@@ -344,7 +344,7 @@ globalThis.Adventure=(()=>{
  }
  function readyPage(){
    const f=fight(route),n=route.index,first=!n&&mid===16&&pos===0,real=!f.steps&&!f.event;
-   const stand=heroSlot(f.name),art=mid===19&&n<2?null:portraitCard(f.boss,f.name),spr=stand>=0?sprite(stand):image(art?localPrint(art,'A'):byJob(f.enemy||route.job));
+   const stand=heroSlot(f.name),art=portraitCard(f.boss,f.name),spr=stand>=0?sprite(stand):image(art?localPrint(art,'A'):byJob(f.enemy||route.job));
    const text=f.steps?f.play:f.story||f.play,summary=text.length>51?text.slice(0,50)+'…':text;
    const portrait=first?'':'<div class="avBoss">'+spr+'<strong class="'+(f.name.length>9?'avLong':'')+'">'+esc(f.name)+'</strong></div>';
    const labels=first?'':'<div class="avBio">'+esc(summary)+'</div>';
@@ -444,7 +444,7 @@ globalThis.Adventure=(()=>{
    const i=+val;
    switch(cmd){
    case 'avBack':case 'avClose':case 'avUnzoom':return back();
-   case 'avMode':if(mid===i)return choose();mid=i;m=getMode(mid);data.adventureMode=mid;save();break;
+   case 'avMode':if(!getMode(i))return;if(mid===i)return choose();mid=i;m=getMode(mid);data.adventureMode=mid;save();break;
    case 'avSelect':return choose();
    case 'avHero':return select(i);
    case 'avDeck':pickStart=i;break;

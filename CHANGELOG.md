@@ -2,6 +2,13 @@
 
 [首页](README.md) · [English](#english)
 
+## 2.2 · 构建 23
+
+- 下载版支持直接选择或拖入配套资源包，可在本机缓存并离线启动。
+- 「其他模式」移除练习模式和新手教程，保留 17 个冒险条目、681 条遭遇记录。旧存档若选中已移除的入口，会回到佣兵之书。
+- 「我的收藏」右下角改用绘制的回转箭头，保持原来的返回操作。
+- 修复低生命上限的冒险首领打出「地狱火！」后出现 15/10 的问题。
+
 ## 2.2 · 构建 22
 
 - 标准、狂野分别记录月度段位。晋级参考[暴雪排位规则](https://hearthstone.blizzard.com/en-us/news/23319441)和[连胜机制](https://hearthstone.wiki.gg/wiki/Ranked_play_mode)。各段每级 3 星，10 级和 5 级保底。钻石 5 之前从三连胜起得星翻倍。传说采用本机模拟排名，从第 500 名起，每天后移 3 名。
@@ -50,6 +57,13 @@
 ## English
 
 [Home](README.en.md) · [简体中文](CHANGELOG.md)
+
+### 2.2 · Build 23
+
+- The launcher accepts a matching local pack by file picker or drag and drop. Optional browser storage supports offline restarts.
+- Other Modes now lists 17 adventures. Old Practice and Tutorial selections return to Book of Mercenaries.
+- The collection now uses a drawn Back arrow across platforms.
+- Capped the Infernal! Battlecry at the adventure boss’s maximum health.
 
 ### 2.2 · Build 22
 

@@ -6,6 +6,12 @@ globalThis.Collection=(()=>{
  const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const btn=(action,content,cls='',title='')=>b('ct'+action,content,cls,title?'aria-label="'+esc(title)+'"':'');
  const plate=(a,t,cls='')=>btn(a,'<span>'+esc(t)+'</span>','ctPlated '+cls);
+ // A drawn arrow avoids the platform emoji variant of a return character.
+ const returnButton=()=>btn('Back',
+   '<span><svg viewBox="0 0 90 48" aria-hidden="true" focusable="false">'+
+   '<path d="M4 30 27 3l-1 12C55 9 76 18 86 42 69 25 50 25 29 31l7 14Z" fill="#422b16" stroke="#573819" stroke-linejoin="round" stroke-width="1.5"/>'+
+   '<path d="M7 29 25 8l-2 10q33-9 52 10-22-13-49 0l-2-5Z" fill="#76542b" opacity=".65"/>'+
+   '</svg></span>', 'ctPlated cbReturn','返回套牌列表');
  const decks=()=>data.userDecks||[];
  let state=null;
  const active=()=>!!state,reset=()=>{state=null};
@@ -90,7 +96,7 @@ globalThis.Collection=(()=>{
    if(!d){
      const list=decks().filter(v=>v.mode===mode);
      return '<header>我的套牌</header><div class="cbList">'+list.map(v=>banner(v,'Edit:'+v.idx)).join('')+
-       plate('New','＋ 新套牌')+plate('Import','导入代码')+'</div><footer><b>'+mode+' · '+list.length+'</b>'+plate('Back','↩','cbReturn')+'</footer>';
+       plate('New','＋ 新套牌')+plate('Import','导入代码')+'</div><footer><b>'+mode+' · '+list.length+'</b>'+returnButton()+'</footer>';
    }
    if(host){
      const picks=B.selections(d,host);
