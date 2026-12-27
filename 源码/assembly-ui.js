@@ -9,9 +9,7 @@ const ChoiceUI=(()=>{
    return '<span style="font-size:'+size+'cqw">'+safe(value)+'</span>'
  }
  function rules(c){
-   if(!c?.xDonor)return '';
-   const title=c.xHalf==='zombie'?'<span class="zombieTitle">僵尸兽</span>':'';
-   return title+'<span class="assemblyText">'+lettering(c.text,40,10.2)+'</span>'
+   return c?.xDonor?CardInk.rules(c,c.text,'assemblyText'):''
  }
  function piece(c,i){
    const box=(part,j)=>b('graft:'+(i*2+j),lettering(part,29,9.25),'graftSlot in'+j,
@@ -22,7 +20,7 @@ const ChoiceUI=(()=>{
  function body(c,selected=false){
    const changed=c.xHalf;
    const panel=(v,half)=>'<div class="workSocket '+half+(selected&&changed===half?' fitted':'')+'">'+lettering(v,27,9.5)+'</div>';
-   const cost=c.originalId&&C(c.originalId)?.cost!==c.cost?'<b class="workCost">'+c.cost+'</b>':'';
+   const cost=CardInk.cost(c);
    return handFace(c,false)+cost+'<div class="workSockets">'+panel(c.top,'top')+panel(c.bottom,'bottom')+'</div>'
  }
  function workbench(a){

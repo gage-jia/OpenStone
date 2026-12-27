@@ -31,9 +31,9 @@
  const pull=(s,p,pred,hand=false)=>{
    if(!openSlots(p))return null;
    const list=hand?p.hand:p.deck,i=pickOne(s,list.map((id,i)=>unit(card(id))&&pred(card(id))?i:-1).filter(i=>i>=0));
-   if(i!=null)return summon(s,p,hand?takeFromHand(p,i):list.splice(i,1)[0])
+   if(i!=null)return summonFrom(s,p,hand?'hand':'deck',hand?takeFromHand(p,i):list.splice(i,1)[0])
  };
- const put=(s,p,value,n=1)=>{if(!card(value))return;p.deck.push(...Array(n).fill(value));shuffle(p.deck,s);shuffled(s,p,n)};
+ const put=(s,p,value,n=1,from)=>{if(!card(value))return;p.deck.push(...Array(n).fill(value));shuffleDeck(s,p,n,from)};
  const school=type=>c=>spell(c)&&c.spellSchool===type;
  const type=t=>c=>unit(c)&&hasType(c,t);
  const dragon=type('龙'),elem=type('元素'),beast=type('野兽'),mech=type('机械'),naga=type('纳迦'),demon=type('恶魔'),undead=type('亡灵');
@@ -49,7 +49,7 @@
    Object.assign(v,u,{uid:v.uid,side:p.side,fresh:true,attacks:0,ready:!!(u.haste||u.rush),hp:Math.max(1,u.hp),dead:false});
    return v
  };
- const bounce=(s,p,u)=>{if(!alive(u))return;p.board.splice(p.board.indexOf(u),1);give(s,p,u.id)};
+ const bounce=(s,p,u)=>{if(!alive(u))return;p.board.splice(p.board.indexOf(u),1);give(s,p,u.id,false,u.uid)};
  const chooseHand=(s,p,key,offset=0)=>{
    if(!p.hand.length)return;
    const many=p.hand.length>4,ids=many?p.hand.slice(offset,offset+3):p.hand.slice();
@@ -95,7 +95,7 @@
  play('CORE_CFM_790',(s,p,q)=>pull(s,q,unit,true));
  twice('CORE_DMF_067',(s,p,q)=>{draw(s,p);draw(s,q)});
  play('CORE_DRG_403',(s,p,q)=>q.xSkillTax=(q.xSkillTax||0)+2);
- end('CORE_ETC_111',(s,p,q)=>{const k=pickOne(s,pool(p,spell));if(k)q.deck.push(k.id)});
+ end('CORE_ETC_111',(s,p,q)=>{const k=pickOne(s,pool(p,spell));if(k){q.deck.push(k.id);deckArrival(s,q,1,'top','hidden')}});
  play('CORE_EX1_005',(s,p,q,t)=>{if(t?.atk>=7)destroy(s,t)},(s,p,q)=>all(p,q).filter(v=>v.atk>=7));
  regUnit('CORE_EX1_007',{hurt:(s,p)=>draw(s,p)});
  death('CORE_EX1_096 RLK_708',(s,p)=>draw(s,p));
@@ -166,7 +166,7 @@
    for(const {v,i} of victims){const j=v===p?1:0,w=victims[j].v;
      if(card(v.hand[i])?.cost<card(w.hand[victims[j].i])?.cost)takeFromHand(v,i)}
  });
- play('WW_421',(s,p)=>p.deaths.filter(k=>['WW_418','WW_419','WW_420','CS2_200'].includes(card(k).code)).forEach(k=>{const v=summon(s,p,k);if(v)v.windfury=true}));
+ play('WW_421',(s,p)=>p.deaths.filter(k=>['WW_418','WW_419','WW_420','CS2_200'].includes(card(k).code)).forEach(k=>{const v=summonFrom(s,p,'grave',k);if(v)v.windfury=true}));
  play('WW_428',(s,p)=>{if(prevElements(p))discover(s,p,pastPool(elem))});
  end('WW_431',(s,p,q,u)=>u.xBullets=(u.xBullets||0)+2);
  death('WW_431',(s,p,q,u)=>missiles(s,q,u.xBullets||0));
@@ -182,7 +182,7 @@
  // Paladin, Druid and Demon Hunter
  play('BE_143',(s,p)=>{
    const list=p.deck.filter(i=>holy(card(i))).map(i=>modifyCard(i,{temporary:true}));
-   p.xHoly=(p.xHoly||[]).concat(list);for(const k of list)put(s,p,k)
+   p.xHoly=(p.xHoly||[]).concat(list);for(const k of list)put(s,p,k,1,'hidden')
  });
  end('BE_152',(s,p)=>gain(s,p,'BE_152t'));
  regUnit('CORE_BAR_878',{spell:(s,p,q,u,c)=>{if(holy(c))summon(s,p,C('BAR_878t'))}});
@@ -205,7 +205,7 @@
  });
  end('TTN_856',(s,p)=>summon(s,p,C('TTN_900t')));
  death('TTN_900',(s,p)=>summon(s,p,C('TTN_900t')));
- play('TTN_857',(s,p)=>[2,3,4].forEach(n=>summon(s,p,pickOne(s,p.deaths.filter(i=>card(i)?.atk===n&&card(i).jobs.includes(p.job))))));
+ play('TTN_857',(s,p)=>[2,3,4].forEach(n=>summonFrom(s,p,'grave',pickOne(s,p.deaths.filter(i=>card(i)?.atk===n&&card(i).jobs.includes(p.job))))));
  death('TTN_906',(s,p,q,u)=>(u.magnets||[]).forEach(i=>give(s,p,i)));
  regUnit('WW_337t',{can:()=>false});
  play('WW_337',(s,p)=>{if(singletonList(p)&&give(s,p,C('WW_337t')))followCard(s,p,p.hand.length-1,{xMirage:true})});
@@ -332,9 +332,9 @@
  for(const suffix of ['','t'])play('TTN_490'+suffix,(s,p)=>{
    if(discard(s,p,spell))repeated(2,()=>summon(s,p,suffix?modifyCard(C('TTN_960t6'),{guard:true,hp:2}):C('TTN_960t6')))
  });
- twice('WW_041',(s,p)=>{if(id('WW_044t'))p.deck.unshift(id('WW_044t'))});
+ twice('WW_041',(s,p)=>{if(id('WW_044t')){p.deck.unshift(id('WW_044t'));deckArrival(s,p,1,'bottom')}});
  end('WW_042',(s,p)=>p.deck.splice(0,3).forEach(k=>{if(['WW_044t','WW_441'].includes(card(k).code))playFree(s,p,k)}));
- regUnit('WW_043',{hurt:(s,p)=>{gain(s,p,'WW_044t');if(id('WW_044t'))p.deck.unshift(id('WW_044t'))}});
+ regUnit('WW_043',{hurt:(s,p)=>{gain(s,p,'WW_044t');if(id('WW_044t')){p.deck.unshift(id('WW_044t'));deckArrival(s,p,1,'bottom')}}});
  play('WW_091',(s,p)=>gain(s,p,'WW_044t',2));
  play('WW_437',(s,p)=>{if(p.xDigs>=2)summonN(s,p,'WW_437t',6)});
  death('WW_442',(s,p)=>expDig(s,p));
@@ -376,7 +376,7 @@
  play('RLK_958',(s,p,q,t)=>buff(s,t,2,0),(s,p)=>crew(p).filter(v=>belongs(v,'亡灵')));
  const boon=(s,p)=>discover(s,p,['TIME_619t3','TIME_619t4','TIME_619t5'].map(C),{xChoice:'boon',mode:'buff',title:'选择恩泽'});
  play('TIME_619',(s,p)=>{
-   if(p.deaths.some(i=>card(i).code==='TIME_619t'))summon(s,p,C('TIME_619t'));else drawWhere(s,p,c=>c.code==='TIME_619t');
+   if(p.deaths.some(i=>card(i).code==='TIME_619t'))summonFrom(s,p,'grave',C('TIME_619t'));else drawWhere(s,p,c=>c.code==='TIME_619t');
    boon(s,p)
  });
  play('TIME_619t2',(s,p,q)=>{hits(s,enemies(q),sd(p,2));boon(s,p)});
@@ -476,7 +476,7 @@
  body('BE_790',(s,p,q,u)=>{for(let a=0;a<3;a++){const v=pull(s,p,c=>c.atk===a);if(v)buff(s,u,v.atk,v.hp)}});
  death('CORE_BAR_310',(s,p)=>healAll(s,p,8));
  body('CORE_BAR_313',(s,p,q,u)=>{if(p.xCure===s.turn)buff(s,u,3,3)});
- const reviveHighest=(s,p)=>{const highest=Math.max(...p.deaths.map(i=>card(i).cost));return summon(s,p,pickOne(s,p.deaths.filter(i=>card(i).cost===highest)))};
+ const reviveHighest=(s,p)=>{const highest=Math.max(...p.deaths.map(i=>card(i).cost));return summonFrom(s,p,'grave',pickOne(s,p.deaths.filter(i=>card(i).cost===highest)))};
  play('CORE_CATA_002',reviveHighest);
  play('CORE_EX1_193',(s,p,q)=>give(s,p,opponentCopy(pickOne(s,q.deck))));
  death('CORE_ICC_214 DAL_039',killEnemy);
@@ -490,11 +490,7 @@
  death('TTN_482',(s,p,q,u)=>put(s,p,modifyCard(u.id,{setAtk:u.atk+3,setHp:u.maxHp+3})));
  // A discovery explicitly labelled “来自过去” may use an installed,
  // playable older card. Keep these out of the draft and ordinary discoveries.
- const previouslyAvailable=Object.values(codes).filter(c=>c.legacy&&c.playable&&!c.generatedOnly&&!c.golden&&!c.quest);
- const pastPool=pred=>{
-   const compatible=previouslyAvailable.filter(pred),wild=compatible.filter(isPast);
-   return wild.length>=3?wild:compatible
- };
+ const pastPool=pred=>pastCards(pred);
  play('TTN_484',(s,p)=>discover(s,p,pastPool(c=>unit(c)&&c.rarity===3&&c.jobs.includes('牧师'))));
  death('TIME_040',(s,p)=>give(s,p,pickOne(s,pastPool(c=>unit(c)&&c.cost===5))));
  death('TIME_052',(s,p)=>summon(s,p,pickOne(s,pastPool(unit))));
@@ -680,7 +676,7 @@
      if(c.id===2586){chooseHand(s,p,ch.xHand,i>=p.hand.length?0:i);return true}
      switch(ch.xHand){
        case 'mother':p.hand.forEach((k,j)=>{const n=5-Math.abs(i-j);if(n>0)modifyHand(s,p,j,{cost:-n})});break;
-       case 'worm':if(p.hand[i])put(s,p,modifyCard(takeFromHand(p,i),{cost:-1}));break;
+       case 'worm':if(p.hand[i])put(s,p,modifyCard(takeFromHand(p,i),{cost:-1}),1,'hand');break;
        case 'flame':followCard(s,p,i,{xFlame:p.turns+3});break;
        case 'sculptor':followCard(s,p,i,{xSculpt:true});break
      }
@@ -711,12 +707,15 @@
        }
        return true
      }
-     case 'coil':p.deck.push(modifyCard(c,{cost:-2}));return true;
+     case 'coil':p.deck.push(modifyCard(c,{cost:-2}));deckArrival(s,p,1,'top','choice');return true;
      case 'marut':summon(s,p,c);ch.ids.filter(i=>i!==c.id).forEach(i=>give(s,p,i));return true;
      case 'free':if(give(s,p,c))followCard(s,p,p.hand.length-1,{xFree:s.turn});return true;
      case 'bottom':{
-       const i=p.deck.indexOf(c.id);
-       if(i>=0){p.deck.splice(i,1);if(unit(c)&&c.cost===1&&openSlots(p))summon(s,p,c);else p.deck.push(c.id)}
+       const i=ch.selected;
+       if(p.deck[i]!==c.id)return true;
+       p.deck.splice(i,1);
+       if(unit(c)&&c.cost===1&&openSlots(p))summonFrom(s,p,'deck',c);
+       else{p.deck.push(c.id);deckArrival(s,p,1,'top','choice')}
        return true
      }
      case 'hammer':if(give(s,p,modifyCard(C('BE_055t'),{setCost:c.cost,setAtk:3,setHp:3})))followCard(s,p,p.hand.length-1,{xCast:c.id});return true;

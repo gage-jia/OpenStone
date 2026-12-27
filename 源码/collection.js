@@ -113,7 +113,7 @@ globalThis.Collection=(()=>{
      }
      return line;
     }).join('')+(d.total?'':'<p>点选卡牌加入套牌<br>长按可查看大图</p>')+'</div>'+
-     '<footer><b>'+d.total+' / '+B.limit(d)+'</b>'+plate('Back','完成')+'</footer>';
+     '<footer><b>'+d.total+' / '+B.limit(d)+'</b>'+plate(B.has(d,'ETC_080')&&B.selections(d,'ETC_080').length<3?'Done':'Back','完成')+'</footer>';
  }
  function popover(){
    const s=state,d=s.edit,p=s.pane;
@@ -161,6 +161,12 @@ globalThis.Collection=(()=>{
    const s=state,d=s.edit,value=()=>main.querySelector('input,textarea').value.trim();
    const pane=p=>{s.pane=p;render()};
    switch(cmd.slice(2)){
+    case 'Done':{
+      const issue=B.check(d);
+      if(!issue)return back();
+      if(B.has(d,'ETC_080')&&B.selections(d,'ETC_080').length<3)edit(d,'ETC_080');
+      return say(issue)
+    }
     case 'Back':return back();
     case 'New':return pane('new');
     case 'Create':return create({mode:s.mode,cl:order[+v],name:'自定义'+order[+v],main:[],side:[],total:0});

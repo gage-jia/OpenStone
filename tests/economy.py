@@ -43,6 +43,9 @@ def check(browser):
     tap('constructed')
     ev("""data.userDecks=['狂野','标准'].map((m,i)=>({...DeckBook.decode(CONSTRUCTED[m].decks[0].code),idx:1000+i}));Constructed.render()""")
     tap('ctDeck:1000')
+    tap('ctChest:1000')
+    assert page.locator('.rankPayout').text_content() == '下月初0 金币'
+    tap('close')
     tap('ctRank:1000')
     assert '青铜' in page.locator('.rankGuide').inner_text()
     tap('close')
@@ -51,6 +54,12 @@ def check(browser):
     page.wait_for_function("view==='match'")
     ev("finish(0)")
     assert ev('data.ladder.狂野.points===2 && data.ladder.标准.points===0 && data.ladder.coins===20')
+    assert not ev("document.querySelector('#message.show')?.textContent?.includes('胜利')||false")
+    tap('ctDeck:1000')
+    tap('ctChest:1000')
+    assert page.locator('.rankPayout').text_content() == '下月初20 金币'
+    tap('close')
+    ev("close()")
     tap('ctMode')
     tap('ctDeck:1001')
     assert page.locator('.ctReady.standard').count() == 1
@@ -61,6 +70,8 @@ def check(browser):
     assert ev("data.ladder.coins===80 && data.ladder.狂野.points===0 && data.ladder.标准.points===0")
     page.reload()
     assert ev('data.ladder.coins===80')
+    tap('tavern')
+    assert page.locator('.bg-gate').count() and not page.locator('.bgCog').count()
     assert not errors, errors
     page.close()
 

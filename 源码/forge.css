@@ -1,0 +1,4 @@
+.mv-forgeHammer,.mv-forgeFlash{position:absolute;left:0;top:0;pointer-events:none;transform-origin:center;z-index:10}
+.mv-forgeHammer{width:38cqh;height:29cqh;filter:drop-shadow(0 0 .8cqh #ffcf17) drop-shadow(0 0 2cqh #f54b01)}
+.mv-forgeFlash{width:58cqh;height:58cqh;z-index:9;border-radius:50%;background:radial-gradient(#fffbe9 3%,#ffda45 17%,#ff6d08c9 30%,#ff340249 48%,transparent 69%)}
+.mv-forgeHammer svg,.mv-forgeFlash svg{display:block;overflow:visible;width:100%;height:100%}

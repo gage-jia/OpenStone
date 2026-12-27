@@ -52,7 +52,6 @@
 #shell .graftSlot:active{filter:brightness(1.28)}
 #shell .graftSlot[aria-pressed="true"]{box-shadow:inset 0 0 2cqh #31173e;background:#2f223d;color:#a492b7;text-shadow:none;border-color:#7c627d;outline-color:#40254a}
 #shell .workSocket.fitted{position:relative;z-index:1;box-shadow:inset 0 0 .6cqh #6e4315,0 0 .56cqh .34cqh #ffdd75,0 0 2cqh #cd42ff}
-.workCost,.assembledCost{position:absolute;left:1%;top:5%;width:29%;aspect-ratio:1;background:var(--metal-mana) center/contain no-repeat;display:grid;place-items:center;font:900 18cqw/1 Georgia;color:#9cff63;-webkit-text-stroke:.45cqh #15101a;paint-order:stroke fill}
 #shell .workOK{
  position:absolute;left:50%;top:89.7%;transform:translate(-50%,-50%);width:22cqh;height:10.6cqh;pointer-events:auto;z-index:5;
  border:.68cqh ridge #fff2b2;border-radius:50%/31%;font:900 4.45cqh/1 var(--kai);color:#442609;text-shadow:0 .22cqh #fffbbe;
@@ -64,9 +63,6 @@
 #shell .workLayer.decided :is(.workOK,.workBonus,.workSide,.workPipes){opacity:0;transition:opacity .18s}
 #shell .workLayer.decided .workBench{animation:weld .38s ease-in both}
 @keyframes weld{45%{filter:brightness(1.4);scale:1.02}to{opacity:0;scale:.86}}
-#shell .assemblyText{inset:59.4% 15% 19.4%;border-radius:3%/8%;z-index:1;background:linear-gradient(120deg,#c4b49d,#e4dac8 63%,#c5af93)}
-#shell .assemblyText>span{padding:0;font-weight:600;line-height:1.14;color:#20150e}
-#shell .zombieTitle{position:absolute;inset:48.5% 13% 44%;color:white;background:#78614a;font:900 3cqh/1 var(--kai);text-align:center;text-shadow:0 .22cqh black}
 #shell .choiceBackground{position:absolute;inset:0;width:100%;height:100%;border:none;background:none;pointer-events:auto;margin:0;padding:0;box-shadow:none}
 #shell .choiceLayer:is(.marinMenu,.abilityMenu,.zombieMenu) .discover{
  --option:min(56.8cqh,calc(96cqw / var(--choices) - 1.4cqh));gap:1cqh;top:53%;z-index:1

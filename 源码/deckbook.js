@@ -45,7 +45,7 @@ globalThis.DeckBook=(()=>{
  }
  const side=d=>d.side.filter(([k])=>!/^TOY_330t(?:[5-9]|1[012])$/.test(k));
  const selections=(d,h)=>side(d).filter(r=>r[2]===h);
- function check(d,partial=false){
+ function check(d,partial=false,importing=false){
    if(!classes.includes(d.cl)||!pool[d.mode])return '职业或模式无效';
    const skin=d.side.filter(r=>/^TOY_330t(?:[5-9]|1[012])$/.test(r[0]));
    if(skin.length>1||skin.length&&(!has(d,'TOY_330')||skin[0][1]!==1||skin[0][2]!=='TOY_330'))return '无效的奇利亚斯外观';
@@ -72,7 +72,7 @@ globalThis.DeckBook=(()=>{
      if(attached[k]?.some(i=>!has(d,i)))return get(k).name+' 缺少奇闻附带牌';
      if(boards[k]){
        const n=selections(d,k).length;
-       if(n>boards[k]||!partial&&n!==boards[k])return '请为'+get(k).name+'选齐'+boards[k]+'张牌';
+       if(n>boards[k]||!partial&&n!==boards[k]&&!(importing&&k==='ETC_080'))return '请为'+get(k).name+'选齐'+boards[k]+'张牌';
      }
    }
    if(total(d)>limit(d)||!partial&&total(d)!==limit(d))return '需要 '+limit(d)+' 张主牌，已有 '+total(d)+' 张';
@@ -154,7 +154,9 @@ globalThis.DeckBook=(()=>{
    if(at!==bytes.length||flag>1)invalid();
    const name=raw.match(/^###\s*([^\r\n]{1,18})/m)?.[1].trim()||'导入的'+cl;
    const d={mode,cl,name,main,side,heroId:id};d.total=total(d);
-   const issue=check(d);if(issue)throw Error(issue);
+   // Older deck strings can omit the band. Only the editor may accept
+   // this draft; export and the match gate still require three members.
+   const issue=check(d,false,true);if(issue)throw Error(issue);
    return d;
  }
  function convert(d,mode){

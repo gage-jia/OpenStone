@@ -63,7 +63,9 @@ const Sorcery=(()=>{
  let loadBias=0;
  function scene(ctx,school,serial=false){
    const {n,s,at}=ctx,root=shell.getBoundingClientRect(),{width:w,height:h}=root;
-   const events=ctx.volley&&!serial?ctx.events.filter(e=>!ctx.volley.held.has(e)):ctx.events;
+   // The fatigue card owns its own hit. Exclude it when choosing spell
+   // trajectories so a draw spell cannot also send a bolt at the hero.
+   const events=ctx.events.filter(e=>!e.fatigueLevel&&(serial||!ctx.volley?.held.has(e)));
    const scale=Math.min(h/393,w/760);
    const baseSpeed=ctx.speed||1;
    const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
@@ -89,7 +91,15 @@ const Sorcery=(()=>{
    let left=0,right=w;
    // A local spell still needs a contact clock, but its artwork already
    // lives on the bounded layer. Avoid allocating a second full-size bitmap.
-   const clockOnly=cast&&!serial&&!ctx.preview&&!ctx.hidden&&StageFields.get(ctx.c.code)?.local&&CardStage.get(ctx,ctx.c);
+   const clockOnly=cast&&!serial&&!ctx.preview&&!ctx.hidden&&StageIntent.support(ctx.c,StageFields.get(ctx.c.code),events,n)&&CardStage.get(ctx,ctx.c);
+   if(!serial&&(ctx.a?.type==='skill'||ctx.a?.type==='blood')){
+     const points=[hero,release,ctx.to,powerPoint(),...events.map(e=>e.target==null?null:at(e.target))].filter(valid);
+     function powerPoint(){return point('.h'+n+' .blade',hero)}
+     if(!events.some(e=>['summon','draw','gain','deckIn'].includes(e.type))){
+       left=Math.max(0,Math.floor(Math.min(...points.map(q=>q.x))-108*scale));
+       right=Math.min(w,Math.ceil(Math.max(...points.map(q=>q.x))+108*scale))
+     }
+   }
    if(cast&&!serial&&valid(ctx.to)&&!ctx.preview&&ctx.a&&
        !/所有|每个|全场|全部|随机|相邻/.test(ctx.c.text||'')&&
        events.every(e=>['play','death','heal','armor','silence','buff','freeze','shield','remove','banish','cast'].includes(e.type)&&
@@ -1281,15 +1291,16 @@ const Sorcery=(()=>{
    function power(){
      const {skill,to}=ctx,job=skill.job;
      const activation=events.find(e=>e.type==='skill'&&e.side===n);
-     const code=activation&&(activation.id!=null?C(activation.id)?.code:powerCodes.get(skill.name));
+     const code=skill.powerCode||(activation?.id!=null?C(activation.id)?.code:powerCodes.get(skill.name));
      const blood=ctx.a?.type==='blood';
      const summons=events.filter(e=>e.type==='summon'&&e.side===n).slice(0,7);
      const side=n?1:-1;
      const attack=point('.h'+n+' .hero .power',offset(hero,-32*scale,24*scale));
      const armor=point('.h'+n+' .hero .armor',offset(hero,-34*scale,-21*scale));
-     charge(from,0,156);
+     // Button-sized ring. The icon flips on the compositor's clock.
+     // No hero power ever borrows the stage of its hero card.
      // Ring fitted to the actual button, even if the arena UI is resized.
-     const rim=($('.h'+n+(blood?' .bloodPower':' .skill'))?.offsetWidth||56*scale)/scale*.54;
+     const rim=($('.h'+n+(blood?' .bloodPower':' .skill'))?.offsetWidth||56*scale)/scale*.44;
      add(0,288,t=>{
        const a=pulse(t),r=rim*(1+t*.27);
        for(let j=0;j<3;j++){
@@ -1320,44 +1331,43 @@ const Sorcery=(()=>{
        });
        return
      }
-     const profile=code&&CardStage.get(ctx,code);
-     if(profile){
+     if(blood||skill.imbued||skill.hero||skill.powerCode){
+       const c=E.byCode(code)||skill;
        const hits=events.filter(e=>hurts(e)&&e.target!=null&&valid(at(e.target)));
-       const dst=at(activation.target) || to || (profile.dest==='spawn'&&summons.length?arrival(summons[0]):
-         profile.dest==='deck'?pile:profile.dest==='hero'?hero:at(hits[0]?.target)||hero);
-       if(CardStage.start(ctx,code,dst,profile)){
-         sourceTimed=true;
-         const end=CardStage.contact(profile);
-         if(hits.length>1)volley(hits,end);
-         else{
-           const span=Math.min(end,profile.flight?.[1]||227);
-           if(dist(from,dst)>scale*44)silk(from,dst,end-span,span,mid,light);
-           cue(end,events);
+       const affected=events.filter(e=>e.target!=null&&valid(at(e.target))&&
+         ['buff','armor','heal','shield','freeze','silence'].includes(e.type)&&!hurts(e));
+       // A changed button may choose a new power while resolving the old one.
+       // Every hit has a cue, but no more than five short trails are needed.
+       const visited=new Set();
+       function local(pt,mode,step){
+         if(!pt||visited.has(pt)||visited.size>=5)return;
+         visited.add(pt);
+         if(visited.size===1)shot(from,pt,42,153,'orb',.47,.19);
+         add(91+step*22,337,t=>{
+           g.save();g.translate(pt.x,pt.y);g.scale(scale*.53,scale*.53);
+           StageSupport.paint(g,{d:337,s:c.dbfId||1,tone:'arc'},code,t*337,113,n,detail,.85,false,{local:mode,cards:1});
+           g.restore()
+         });
+       }
+       if(hits.length){
+         const pts=[...new Set(hits.map(e=>at(e.target)))];
+         for(const [i,pt] of pts.slice(0,7).entries()){
+           if(i<3)shot(from,pt,51,166,school,.49,.21);
+           impact(pt,217,147,.47)
          }
-         add(0,end+80,()=>{});
-         return
        }
-     }
-     if(!n&&code&&s.choice?.side===n)CardStage.event(ctx,code,'choice',center,{power:.48,scale:.85});
-     if(blood){
-       if(to){shot(from,to,66,197);blessing(to,263,false,false);cue(263,events)}
-       return;
-     }
-     if(skill.imbued||skill.hero){
-       const d=events.filter(e=>hurts(e)&&e.target!=null&&valid(at(e.target)));
-       if(d.length)volley(d);
-       else if(to){
-         shot(from,to,66,197);gather(to,160,230);
-         if(skill.hero==='SC_754'){
-           beam(from,hero,67,263,true);
-           crest(hero,167,.8);crest(to,167,.8);
-         }else blessing(to,263,false,false);
-         cue(263,events);
-       }else if(!summons.length){
-         const p=skill.imbued&&job==='猎人'?hand:skill.imbued&&job==='圣骑士'?pile:s.choice?center:hero;
-         shot(from,p,55,169);gather(p,125,236);
+       for(const e of affected)local(at(e.target),StageIntent.typeOf(e),visited.size);
+       for(const e of summons)local(arrival(e),'portal',visited.size);
+       if(!hits.length&&!visited.size){
+         const mode=StageIntent.local(StageIntent.typeOf(events.find(e=>
+           ['draw','gain','weapon','deckIn'].includes(e.type)&&e.side===n)||{})||
+           StageIntent.role(c,StageFields.get(code)));
+         const pt=to||(['deck','draw'].includes(mode)?pile:
+           mode==='gain'?hand:mode==='equip'?point('.h'+n+' .blade',hero):hero);
+         local(pt,mode,0)
        }
-       summons.forEach((e,i)=>portal(e,i*20));return;
+       cue(hits.length?217:204,events);
+       return
      }
      if(['法师','牧师','猎人','战士','德鲁伊','恶魔猎手'].includes(job)){
        cue(({法师:277,牧师:220,猎人:273,战士:189,德鲁伊:188,恶魔猎手:217})[job],events);
@@ -1366,20 +1376,20 @@ const Sorcery=(()=>{
        case '法师':{
          if(!to)break;
          traceTarget(to,277);
-         const end=shot(from,to,73,204,'FIRE',.93);
-         impact(to,end,173,.94);residue(to,end,.84,true);break;
+         const end=shot(from,to,73,204,'FIRE',.58);
+         impact(to,end,158,.58);break;
        }
        case '牧师':{
          if(!to)break;
          traceTarget(to,220,true);
          shot(from,to,47,173,'orb',.64);
-         column(to,128,330);
+         column(to,128,269,.49);
          add(175,239,t=>{
            const o=offset(to,0,(6-t*19)*scale);
            stamp(o,0,13+ease(t)*4,[-.29,-1,.29,-1,.29,-.29,1,-.29,1,.29,.29,.29,.29,1,-.29,1,-.29,.29,-1,.29,-1,-.29,-.29,-.29],light,pulse(t),mid);
          });
          if(events.some(restores))blessing(to,220,true,false,true);
-         impact(to,220,205,.92,true);break;
+         impact(to,220,165,.52,true);break;
        }
        case '猎人':{
          const p=at(1-n)||to;if(!p)break;
@@ -1391,16 +1401,16 @@ const Sorcery=(()=>{
              line([polar(p,r*.69,u),polar(p,r*1.3,u)],1.7,light,a);
            }
          });
-         shot(from,p,82,191,'arrow',1.04,.04);
-         impact(p,273,175,1.03);residue(p,273,.8,true);break;
+         shot(from,p,82,191,'arrow',.62,.04);
+         impact(p,273,152,.53);break;
        }
        case '战士':{
          shot(from,armor,55,124,'orb',.66);
-         crest(armor,97);impact(armor,189,180,.85,true);
+         crest(armor,97,.72);impact(armor,189,160,.54,true);
          add(182,212,t=>flare(armor,44,t));break;
        }
        case '德鲁伊':{
-         shot(from,hero,44,133);crest(armor,112,.76);
+         shot(from,hero,44,133,'orb',.55);crest(armor,112,.76);
          add(75,330,t=>{
            for(let j=0;j<16;j++){
              const angle=j*TAU/16+2*t;
@@ -1420,18 +1430,18 @@ const Sorcery=(()=>{
              stamp(o,sign*(1.56-u*.83),27,bladeShape,'#c5efff',a,mid);
            }
          });
-         impact(p,205,195,.86,true);break;
+         impact(p,205,173,.55,true);break;
        }
        case '恶魔猎手':{
-         shot(from,attack,45,153,'FEL',.78,side);claws(attack,114);
+         shot(from,attack,45,153,'FEL',.56,side);claws(attack,114);
          impact(attack,217,167,.73,true);break;
        }
        case '圣骑士':case '萨满祭司':case '死亡骑士':{
          if(summons.length)shot(from,arrival(summons[0]),38,166,'orb',.73);
          summons.forEach((e,i)=>{
-           portal(e,i*36);
+           impact(arrival(e),204+i*36,168,.57,true);
            const p=arrival(e);
-           if(job==='死亡骑士')residue(p,189+i*36,.86,true,true);
+           if(job==='死亡骑士')residue(p,189+i*36,.47,true,true);
            if(job==='圣骑士')add(190+i*36,170,t=>flare(p,41,t));
          });
          break;

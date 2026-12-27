@@ -11,7 +11,7 @@ function installStandardSpells(){
  const chooseFrom=(s,p,filter)=>pickOne(s,constructedPool(p.constructed?.mode||'狂野').filter(filter));
  const addRandom=(s,p,n,cost)=>many(Math.min(openSlots(p),n),()=>summon(s,p,chooseFrom(s,p,c=>c.hp&&c.cost===cost)));
  const gain=(s,p,k,n)=>{const at=p.hand.length;if(give(s,p,k))followCard(s,p,at,n)};
- const imp=(s,q)=>{q.deck.push(I('CAP_400t2t'));shuffle(q.deck,s);shuffled(s,q)};
+ const imp=(s,q)=>{q.deck.push(I('CAP_400t2t'));shuffleDeck(s,q)};
  cast('CAP_402',(s,p,q)=>{
    imp(s,q);
    const i=pickOne(s,p.hand.map((_,i)=>i).filter(i=>!locked(p,i)&&cost(s,p,i)<=p.mana));
@@ -55,7 +55,7 @@ function installStandardSpells(){
      if(n)addRandom(s,p,1,n);
      else if(openSlots(p)){
        const i=pickOne(s,p.hand.map((_,i)=>i).filter(i=>card(p.hand[i]).hp));
-       if(i!=null)summon(s,p,takeFromHand(p,i));
+       if(i!=null)summonFrom(s,p,'hand',takeFromHand(p,i));
      }
    }
  });

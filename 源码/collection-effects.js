@@ -117,9 +117,9 @@ function installCollectionEffects(){
    if(other&&other.type===kind&&valid(other))return other;
    if(matches.length&&matches.every(t=>t.name===matches[0].name))return matches[0];
  }
- function insert(s,p,id,n){
+ function insert(s,p,id,n,from){
    const count=Math.min(60-p.deck.length,n);if(count<=0)return;
-   repeat(count,()=>p.deck.push(id));shuffle(p.deck,s);shuffled(s,p,count);
+   repeat(count,()=>p.deck.push(id));shuffleDeck(s,p,count,from);
  }
  function tokenRule(c,text){
    let m;
@@ -137,7 +137,7 @@ function installCollectionEffects(){
      return fixed((s,p)=>repeat(Math.min(openSlots(p),num(m[2])),()=>{
        const hand=m[1]==='手牌',pile=hand?p.hand:p.deck;
        const i=pickOne(s,pile.map((id,i)=>card(id).hp&&filter(card(id))?i:-1).filter(i=>i>=0));
-       if(i!=null)summon(s,p,hand?takeFromHand(p,i):pile.splice(i,1)[0]);
+       if(i!=null)summonFrom(s,p,hand?'hand':'deck',hand?takeFromHand(p,i):pile.splice(i,1)[0]);
      }));
    }
    if((m=text.match(/^将“(.+)”洗入你的牌库$/))){
@@ -145,7 +145,7 @@ function installCollectionEffects(){
    }
    if((m=text.match(/^召唤(?:一[个只条]|([二三两四五六七八九十\d]+)[个只条])(?:在)?(?:本局对战中)?死亡的友方(随从|野兽|恶魔|鱼人|机械|亡灵)$/))){
      const filter=qualifier(m[2]);
-     return fixed((s,p)=>chooseRandom(s,p.deaths.filter(id=>filter(card(id))),num(m[1])||1).forEach(id=>summon(s,p,id)));
+     return fixed((s,p)=>chooseRandom(s,p.deaths.filter(id=>filter(card(id))),num(m[1])||1).forEach(id=>summonFrom(s,p,'grave',id)));
    }
    if((m=text.match(/^召唤(?:([一二两三四五六七八九十\d]+)[个只条名枚头棵匹])?(.+)$/))){
      const n=num(m[1])||1,desc=m[2];
@@ -233,7 +233,7 @@ function installCollectionEffects(){
    if((m=text.match(/^你受到(\d+)点伤害$/)))return fixed((s,p)=>damage(s,p,+m[1]));
    if(text==='随机攻击一个敌人')return fixed((s,p,q,t,u)=>{if(alive(u))strike(s,u,pickOne(s,foes(q)))});
    if(text==='将本随从移回你的手牌')return fixed((s,p,q,t,u)=>{
-     if(alive(u)&&p.board.includes(u)){p.board=p.board.filter(x=>x!==u);give(s,p,u.id)}
+     if(alive(u)&&p.board.includes(u)){p.board=p.board.filter(x=>x!==u);give(s,p,u.id,false,u.uid)}
    });
    if((m=text.match(/^过载：?[（(]?(\d+)[）)]?$/)))return fixed((s,p)=>p.overload+=+m[1]);
    if((m=text.match(/^造成(\d+)点伤害，?随机分配到所有(敌人|敌方随从|角色|随从|其他角色|其他随从)身上$/)))
@@ -491,7 +491,7 @@ function installCollectionEffects(){
  function fromHand(s,p){
    if(!openSlots(p))return;
    const i=pickOne(s,p.hand.map((id,i)=>card(id).hp?i:-1).filter(i=>i>=0));
-   if(i!=null)summon(s,p,takeFromHand(p,i));
+   if(i!=null)summonFrom(s,p,'hand',takeFromHand(p,i));
  }
  function morphAll(s,p,list,test){
    const options=allPool(p,c=>c.hp&&test(c));
@@ -555,12 +555,12 @@ function installCollectionEffects(){
    DAL_602:{play(s,p){
      const n=p.hand.length;
      for(let i=n-1;i>=0;i--)p.deck.push(takeFromHand(p,i));
-     shuffle(p.deck,s);shuffled(s,p,n);draw(s,p,n);
+     shuffleDeck(s,p,n,'hand');draw(s,p,n);
    }},
    GIL_663:{play:(s,p)=>repeat(2,()=>give(s,p,byCode('GIL_663t')))},
    GVG_005:{play:(s,p)=>crew(p).forEach(v=>give(s,p,v.id))},
    GVG_029:{play(s,p,q){fromHand(s,p);fromHand(s,q)}},
-   GVG_031:{target:'enemy',play(s,p,q,t){if(alive(t)){detach(s,t);insert(s,q,t.id,1)}}},
+   GVG_031:{target:'enemy',play(s,p,q,t){if(alive(t)){detach(s,t);insert(s,q,t.id,1,'board')}}},
    GVG_073:{target:'unit',play(s,p,q,t){damage(s,t,sd(p,3));damage(s,q,sd(p,3))}},
    ICC_056:{target:'unit',play(s,p,q,t){buff(s,t,3,3);freeze(s,t)}},
    ICC_086:{play(s,p){
@@ -568,7 +568,7 @@ function installCollectionEffects(){
    }},
    ICC_091:{play(s,p){
      const ids=p.hand.slice(0,Math.max(0,60-p.deck.length));p.deck.push(...ids);
-     shuffle(p.deck,s);shuffled(s,p,ids.length);
+     shuffleDeck(s,p,ids.length,'hand');
    }},
    ICC_206:{target:'ally',can:(s,p,q)=>!!openSlots(q),play(s,p,q,t){
      if(alive(t)&&openSlots(q)){p.board=p.board.filter(v=>v!==t);t.side=q.side;t.fresh=true;t.ready=false;q.board.push(t)}
@@ -579,17 +579,17 @@ function installCollectionEffects(){
    }},
    LOE_026:{play(s,p,q){
      const ids=[...p.deaths,...q.deaths].filter(i=>hasType(card(i),'鱼人'));
-     for(const i of chooseRandom(s,ids,openSlots(p)))summon(s,p,i);
+     for(const i of chooseRandom(s,ids,openSlots(p)))summonFrom(s,p,'grave',i);
    }},
-   LOE_104:{target:'enemy',play(s,p,q,t){if(alive(t)){detach(s,t);insert(s,p,t.id,1)}}},
+   LOE_104:{target:'enemy',play(s,p,q,t){if(alive(t)){detach(s,t);insert(s,p,t.id,1,'board')}}},
    LOOT_008:{play(s,p,q){
-     const list=units(p,q);
+     const list=units(p,q),before=q.deck.length;
      for(const u of list){detach(s,u);if(q.deck.length<60)q.deck.push(u.id)}
-     shuffle(q.deck,s);shuffled(s,q,list.length);
+     shuffleDeck(s,q,q.deck.length-before,'board',list.length);
    }},
    LOOT_370:{target:'space',play(s,p){
      const id=pickOne(s,p.deck.filter(i=>card(i).hp));
-     if(id!=null)summon(s,p,p.deck.splice(p.deck.indexOf(id),1)[0]);
+     if(id!=null)summonFrom(s,p,'deck',p.deck.splice(p.deck.indexOf(id),1)[0]);
    }},
    LOOT_522:{target:'enemies',play(s,p,q){const list=crew(q);destroy(s,list[0]);destroy(s,list.at(-1))}},
    MAW_013:{target:'unit',play:(s,p,q,t)=>{if(alive(t))detach(s,t)}},
@@ -613,8 +613,8 @@ function installCollectionEffects(){
    SW_049:{play:(s,p)=>discover(s,p,pool(p,c=>c.secret||c.type==='weapon'||c.hp&&c.shield))},
    SW_412:{target:fresh,play:(s,p,q,t)=>damage(s,t,sd(p,3))},
    SW_437:{play:(s,p)=>crew(p).forEach(v=>v.drawDeath=(v.drawDeath||0)+1)},
-   TID_920:{target:'enemy',play(s,p,q,t){if(alive(t)){detach(s,t);p.deck.unshift(t.id)}}},
-   TOY_529:{play(s,p){p.deck=[];p.commonWheel=Math.min(p.commonWheel??Infinity,p.turns+5)}},
+   TID_920:{target:'enemy',play(s,p,q,t){if(alive(t)){detach(s,t);p.deck.unshift(t.id);deckArrival(s,p,1,'bottom','board')}}},
+   TOY_529:{play(s,p){if(p.deck.length)log(s,'deckClear',p.side,'摧毁牌库',{value:p.deck.length});p.deck=[];p.commonWheel=Math.min(p.commonWheel??Infinity,p.turns+5)}},
    TRL_258:{play(s,p,q){
      for(const u of shuffle(units(p,q),s))if(alive(u))strike(s,u,pickOne(s,units(p,q).filter(v=>v!==u)));
    }},
@@ -650,7 +650,7 @@ function installCollectionEffects(){
    AT_072:{play(s,p){
      for(let n=0;n<3;n++){
        const slot=p.hand.length;draw(s,p);
-       if(openSlots(p)&&card(p.hand[slot])?.hp)summon(s,p,takeFromHand(p,slot));
+       if(openSlots(p)&&card(p.hand[slot])?.hp)summonFrom(s,p,'hand',takeFromHand(p,slot));
      }
    }},
    CFM_608:{target:'unit',play(s,p,q,t){destroy(s,t);p.maxMana=Math.max(0,p.maxMana-1);p.mana=Math.min(p.mana,p.maxMana)}},
@@ -663,7 +663,7 @@ function installCollectionEffects(){
        if(!targets.some(v=>!alive(v)))break;
      }
    }},
-   ETC_069:{play(s,p,q){const n=++p.fatigue;damage(s,p,n,{side:p.side,uid:p.uid,fatigue:true});for(const v of foes(q))damage(s,v,sd(p,n))}}
+   ETC_069:{play(s,p,q){const n=resolveFatigue(s,p);for(const v of foes(q))damage(s,v,sd(p,n))}}
  };
  for(const c of missing)if(!c.playable&&imported(c)){
    const ef=special[canonical(c.code)];

@@ -40,9 +40,9 @@
  const fromPile=(s,p,fn)=>{
    if(!hasSpace(s,p))return;
    const id=pickOne(s,p.deck.filter(id=>fn(card(id))));
-   if(id!=null)return summon(s,p,p.deck.splice(p.deck.lastIndexOf(id),1)[0]);
+   if(id!=null)return summonFrom(s,p,'deck',p.deck.splice(p.deck.lastIndexOf(id),1)[0]);
  };
- const intoPile=(s,p,c,n)=>{const before=p.deck.length;repeat(n,()=>{if(p.deck.length<60)p.deck.push(c.id)});shuffle(p.deck,s);shuffled(s,p,p.deck.length-before)};
+ const intoPile=(s,p,c,n,from)=>{const before=p.deck.length;repeat(n,()=>{if(p.deck.length<60)p.deck.push(c.id)});shuffleDeck(s,p,p.deck.length-before,from)};
  const callAttackers=(s,p,t,c,n)=>summonMany(s,p,c,n).forEach(v=>{if(alive(t)&&alive(v))strike(s,v,t)});
  // 法师
  const mirror=token(2100,'镜像',0,4,[],{guard:true});
@@ -132,7 +132,7 @@
  play('SW_090',(s,p,q,t)=>{damage(s,t,sd(p,2));if(!alive(t))heal(s,p,3)},'unit');
  play('VAC_940',(s,p,q,t,c,u)=>{summonMany(s,p,fel,2);damage(s,p,3,u)});
  play('GVG_015',(s,p,q,t)=>{damage(s,t,sd(p,3));if(!alive(t))drawWhere(s,p,x=>x.spellSchool==='SHADOW')},'any');
- play('TOY_886',(s,p)=>summon(s,p,p.deaths.slice().reverse().find(id=>demonCard(card(id)))),'space');
+ play('TOY_886',(s,p)=>summonFrom(s,p,'grave',p.deaths.slice().reverse().find(id=>demonCard(card(id)))),'space');
  play('VAC_939',(s,p,q,t)=>{destroy(s,t);draw(s,p,3)},'ally');
  play('VAC_942',(s,p,q,t,c,u)=>buff(s,u,p.hurt,p.hurt));
  play('VAC_944',(s,p,q,t)=>{buff(s,t,3,3);t.curses=(t.curses||0)+1},'unit');
@@ -202,8 +202,9 @@
  play('TOY_357',(s,p,q,t,c,u)=>{for(const pl of [p,q]){
    const gone=crew(pl).filter(v=>v.atk<u.atk);
    pl.board=pl.board.filter(v=>!gone.includes(v));
+   const before=pl.deck.length;
    gone.forEach(v=>{if(pl.deck.length<60)pl.deck.push(v.id)});
-   if(gone.length){shuffle(pl.deck,s);shuffled(s,pl,gone.length)}
+   if(gone.length)shuffleDeck(s,pl,pl.deck.length-before,'board',gone.length)
  }});
  // 牧师
  const bandage=token(2122,'绷带',0,0,[],{text:'恢复3点生命值。'},0,{target:'any',play:(s,p,q,t)=>heal(s,t,3)});
@@ -228,7 +229,7 @@
    if(!p.hand.length)return;
    const fees=p.hand.map((_,i)=>cost(s,p,i)),max=Math.max(...fees);
    const at=pickOne(s,fees.map((n,i)=>n===max?i:-1).filter(i=>i>=0));
-   p.deck.push(takeFromHand(p,at));
+   p.deck.push(takeFromHand(p,at));deckArrival(s,p,1,'top','hand');
  });
  play('EDR_472',(s,p,q,t,c,u)=>damage(s,t,3,u),(s,p,q,i)=>p.hand.some((id,j)=>j!==i&&card(id).type==='spell'&&cost(s,p,j)>=5)?characters(p,q):[]);
  reg('GDB_442',{burst:(s,p,q,u,c)=>{summon(s,p,randomUnit(s,3));if(c.spellSchool==='HOLY')u.burst=false}});
@@ -238,7 +239,7 @@
  death('TOY_382',(s,p)=>repeat(2,()=>give(s,p,bandage)));
  play('TOY_714',(s,p,q)=>repeat(1+p.hand.filter(id=>hasType(card(id),'龙')).length,()=>blast(s,crew(q),sd(p,1))));
  play('VAC_414',(s,p,q)=>{blast(s,enemies(q),sd(p,2));if(p.hurt)blast(s,enemies(q),sd(p,1))});
- play('VAC_457',(s,p,q)=>[p,q].forEach(pl=>summon(s,pl,manaOrder(s,pl.deaths)[0])));
+ play('VAC_457',(s,p,q)=>[p,q].forEach(pl=>summonFrom(s,pl,'grave',manaOrder(s,pl.deaths)[0])));
  play('WORK_032',(s,p,q,t,c,u)=>{if(p.hurt)copyOf(s,p,u)});
  reg('EDR_462',{end:(s,p)=>collect(s,p,x=>hasType(x,'龙')&&x.code!=='EDR_462')});
  play('GDB_440',(s,p,q)=>{if(p.hp+q.hp===42)lifeTo(s,p,42)});
@@ -252,7 +253,7 @@
    q.board=q.board.filter(v=>v!==t);t.side=p.side;t.fresh=true;t.attacks=0;t.ready=!!(t.rush||t.haste);
    p.board.push(t);log(s,'buff',p.side,'夺取「'+card(t.id).name+'」的控制权',{target:t.uid});
  },(s,p,q,i)=>openSlots(p)>=2?crew(q).filter(v=>v.hp<=(card(p.hand[i])?.hp??2)):[]);
- play('TLC_818',(s,p)=>[1,2,3].forEach(n=>{const u=summon(s,p,pickOne(s,p.deaths.filter(id=>card(id).cost===n)));if(u)u.reborn=true}),'space');
+ play('TLC_818',(s,p)=>[1,2,3].forEach(n=>{const u=summonFrom(s,p,'grave',pickOne(s,p.deaths.filter(id=>card(id).cost===n)));if(u)u.reborn=true}),'space');
  play('VAC_417',(s,p,q,t)=>{copyOf(s,p,t);if(p.hp<=20)destroy(s,t)},'enemy',{can:(s,p)=>hasSpace(s,p)||p.hp<=20});
  play('DINO_428',(s,p,q,t)=>{statsTo(s,t,8,10);bonus(s,t,'lifesteal');strike(s,pickOne(s,crew(q).filter(v=>v!==t)),t)},'unit');
  death('DINO_431',(s,p)=>summon(s,p,randomUnit(s,null,x=>x.guard&&x.cost>=5&&x.code!=='DINO_431')));
@@ -291,8 +292,10 @@
  play('TOY_503',(s,p,q,t,c,u)=>copyOf(s,p,u));
  death('FIR_778',(s,p,q,u)=>blast(s,crew(q),9,u));
  play('EDR_232',(s,p,q)=>{
-   const pack=allUnits(p,q),before=p.deck.length;p.board=p.board.filter(v=>!alive(v));q.board=q.board.filter(v=>!alive(v));
+   const pack=allUnits(p,q),before=p.deck.length,other=q.deck.length;p.board=p.board.filter(v=>!alive(v));q.board=q.board.filter(v=>!alive(v));
    for(const u of pack){const pl=pickOne(s,[p,q]);if(pl.deck.length<60)pl.deck.push(u.id)}
+   deckArrival(s,p,p.deck.length-before,'shuffle','board');
+   deckArrival(s,q,q.deck.length-other,'shuffle','board');
    shuffle(p.deck,s);shuffle(q.deck,s);shuffled(s,p,p.deck.length-before);
  });
  // 可叠加的额外亡语及攻击时免疫
@@ -395,9 +398,9 @@
      case 'aWaves':case 'aTriangle':{
        const i=p.deck.lastIndexOf(c.id);if(i<0)break;
        p.deck.splice(i,1);give(s,p,c,true);
-       if(ch.mode==='aTriangle')intoPile(s,p,c,3);
+       if(ch.mode==='aTriangle')intoPile(s,p,c,3,'choice');
        else for(const id of ch.ids)if(id!==c.id&&p.deck.includes(id)){
-         p.deck.splice(p.deck.lastIndexOf(id),1);p.deck.unshift(id);
+         p.deck.splice(p.deck.lastIndexOf(id),1);p.deck.unshift(id);deckArrival(s,p,1,'bottom','choice');
        }
        break;
      }
@@ -510,11 +513,12 @@
  const bothZones=(s,p,test,change)=>{inHand(s,p,test,change);inDeck(p,test,change)};
  const rollCards=(s,p,list,n,change,intoDeck=false)=>{
    if(!list.length)return;
+   const before=p.deck.length;
    repeat(n,()=>{
      const id=modifyCard(pickOne(s,list),change);
      if(intoDeck){if(p.deck.length<60)p.deck.push(id)}else give(s,p,id);
    });
-   if(intoDeck){shuffle(p.deck,s);shuffled(s,p,n)}
+   if(intoDeck)shuffleDeck(s,p,p.deck.length-before,'hidden',n)
  };
  const findChanged=(s,p,list,change)=>discover(s,p,list,{mode:'aModified',change});
  hooks.choose.push((s,p,ch,x)=>{
@@ -612,8 +616,9 @@
  play('TLC_815',(s,p)=>repeat(1+kindredTimes(p,byCode('TLC_815')),()=>guard(s,summon(s,p,randomUnit(s,4)))),'space');
  play('TLC_816',(s,p)=>{kindredTimes(p,byCode('TLC_816'));draw(s,p,2)},null,{cost:kindredPrice});
  play('TOY_383',(s,p)=>{
+   const before=p.deck.length;
    for(const id of sample(s,p.deaths,5))if(p.deck.length<60)p.deck.push(modifyCard(id,{setCost:0}));
-   shuffle(p.deck,s);shuffled(s,p,Math.min(5,p.deaths.length));
+   shuffleDeck(s,p,p.deck.length-before,'hidden',Math.min(5,p.deaths.length));
  });
  play('TOY_388',(s,p)=>{
    const i=p.hand.length,x=drawWhere(s,p,unit);
@@ -676,11 +681,11 @@
  play('TSC_654',(s,p)=>dredge(s,p,'TSC_654'));
  hooks.choose.push((s,p,ch,x)=>{
    if(!ch.aDredge)return;
-   const i=p.deck.indexOf(x.id);if(i<0)return true;
+   const i=ch.selected;if(p.deck[i]!==x.id)return true;
    let id=p.deck.splice(i,1)[0];
    if(ch.aDredge==='TSC_070'&&beast(x))id=modifyCard(id,{cost:-2});
    if(ch.aDredge==='TSC_210'&&spell(x))id=modifyCard(id,{cost:-3});
-   p.deck.push(id);
+   p.deck.push(id);deckArrival(s,p,1,'top','choice');
    if(ch.aDredge==='TSC_654'&&cost(s,{...p,hand:[...p.hand,id]},p.hand.length)<=p.mana)draw(s,p);
    return true;
  });
@@ -721,7 +726,9 @@
  const consumeTear=(s,p)=>{
    const i=p.deck.findIndex(id=>sameCard(id,tear));
    if(i<0)return false;
-   p.deck.splice(i,1);tearHit(s,p);return true;
+   const [id]=p.deck.splice(i,1);
+   log(s,'deckCast',p.side,'从牌库施放「'+tear.name+'」',{id});
+   resolveDeckCast(s,p,card(id),tearHit);return true;
  };
  play('TIME_025',rift);
  play('TIME_026',(s,p)=>{addAll(s,p,1,1);rift(s,p)});
@@ -759,7 +766,7 @@
      case 'aSwapSecond':
        give(s,p,modifyCard(ch.other,{setCost:x.cost}));
        give(s,p,modifyCard(x,{setCost:card(ch.other).cost}));break;
-     case 'aBeastBottom':if(p.deck.length<60)p.deck.unshift(modifyCard(x,{atk:5,hp:5}));break;
+     case 'aBeastBottom':if(p.deck.length<60){p.deck.unshift(modifyCard(x,{atk:5,hp:5}));deckArrival(s,p,1,'bottom','choice')}break;
      case 'aTempDeck':{
        const i=p.deck.lastIndexOf(x.id);
        if(i>=0){p.deck.splice(i,1);give(s,p,modifyCard(x,{temporary:true}),true)}
@@ -841,7 +848,7 @@
  const bud=token(2400,'永生花芽',0,1,[],{text:'亡语：召唤一个5/1的永生血瓣花。'},4,{death:(s,p)=>summon(s,p,byCode('TLC_234'))});
  death('TLC_234',(s,p)=>summon(s,p,bud));
  const sunken=token(2401,'沉没的刃豹',4,3,['野兽'],{rush:true,text:'突袭。亡语：从你的牌库中召唤一只野兽。'},4,{death:(s,p)=>fromPile(s,p,beast)});
- death('TSC_945',(s,p)=>p.deck.unshift(sunken.id));
+ death('TSC_945',(s,p)=>{p.deck.unshift(sunken.id);deckArrival(s,p,1,'bottom')});
  play('ONY_029',(s,p)=>repeat(2,()=>findUnit(s,p,x=>hasType(x,'龙'),'aAmber')),'space');
  play('VAC_522',(s,p)=>discover(s,p,pool(p,x=>spell(x)&&x.cost<=3)));
  play('SC_751',(s,p)=>{p.aGate=(p.aGate||0)+3});
@@ -1007,14 +1014,14 @@
    }
    p.overload+=3;
  },'space');
- play('GDB_857',(s,p)=>findChanged(s,p,cards.filter(x=>x.hp&&x.cost===10&&isPast(x)),{setCost:1}));
- play('TIME_857',(s,p)=>repeat(2,()=>findChanged(s,p,cards.filter(x=>x.spellSchool==='ARCANE'&&isPast(x)),{cost:-2})));
- reg('TIME_013',{spell:(s,p)=>discover(s,p,cards.filter(x=>x.spellSchool==='NATURE'&&isPast(x)))});
- play('MIS_701',(s,p,q)=>allUnits(p,q).forEach(v=>transform(s,v,pickOne(s,cards.filter(x=>isPast(x)&&legend(x))))));
+ play('GDB_857',(s,p)=>findChanged(s,p,pastCards(x=>x.hp&&x.cost===10,'法师'),{setCost:1}));
+ play('TIME_857',(s,p)=>repeat(2,()=>findChanged(s,p,pastCards(x=>spell(x)&&x.spellSchool==='ARCANE','法师'),{cost:-2})));
+ reg('TIME_013',{spell:(s,p)=>discover(s,p,pastCards(x=>spell(x)&&x.spellSchool==='NATURE'))});
+ play('MIS_701',(s,p,q)=>allUnits(p,q).forEach(v=>transform(s,v,pickOne(s,pastCards(x=>x.hp&&legend(x))))));
  reg('TOY_355');
  hooks.death.push((s,p,q,u)=>{
    if(!belongs(u,'野兽'))return;
-   for(const v of crew(p))if(is(v,'TOY_355'))rollCards(s,p,cards.filter(x=>legend(x)&&beast(x)&&isPast(x)),1,{cost:-2});
+   for(const v of crew(p))if(is(v,'TOY_355'))rollCards(s,p,pastCards(x=>legend(x)&&beast(x)),1,{cost:-2});
  });
  play('TOY_385',(s,p)=>{
    if(!p.aWarp&&p.history.filter(id=>hasType(card(id),'龙')).length>=8)p.extraTurn=p.aWarp=true;
@@ -1105,7 +1112,7 @@
  });
  play('TIME_861',(s,p)=>{
    const key=s.track=(s.track||0)+1;
-   for(const c of sample(s,cards.filter(x=>spell(x)&&isPast(x)&&!x.generatedOnly&&!x.quest),3)){
+   for(const c of sample(s,pastCards(spell),3)){
      if(give(s,p,c))followCard(s,p,p.hand.length-1,{aToki:key});
    }
  });
@@ -1130,11 +1137,11 @@
    for(const key of u.aSwap||[]){
      const mark=p.follow?.find(r=>r.n===key);
      if(!mark||!openSlots(p)||!sameCard(p.hand[mark.slot],mark.id))continue;
-     summon(s,p,takeFromHand(p,mark.slot));give(s,p,u.id,true);
+     summonFrom(s,p,'hand',takeFromHand(p,mark.slot));give(s,p,u.id,true);
    }
  }});
  // 改换牌面保留该张牌已有的费用调整、临时状态和金色版本。
- const aFace=(c,id)=>c.id-originalId(c)+id+(c.golden?5000:0);
+ const aFace=changeSpellFace;
  const aFlyer=(s,p,q,t,d,extra)=>{
    const row=s.p[t.side].board,i=row.indexOf(t),others=[row[i-1],row[i+1]].filter(alive);
    damage(s,t,d);
@@ -1187,7 +1194,7 @@
  };
  token(2423,'上层精灵小学生',2,2,[],{payloadKind:'student',text:'战吼：施放学会的法术。'},2,{play:aLesson});
  play('TIME_704',(s,p)=>{
-   if(give(s,p,2423))discover(s,p,cards.filter(x=>spell(x)&&isPast(x)&&x.cost>=7&&!x.generatedOnly),{mode:'aTeach',slot:p.hand.length-1,title:'教给小学生一项法术'});
+   if(give(s,p,2423))discover(s,p,pastCards(x=>spell(x)&&x.cost>=7&&effects[x.id]?.play),{mode:'aTeach',slot:p.hand.length-1,title:'教给小学生一项法术'});
  });
  for(let i=1;i<=15;i++)token(2423+i,'童话泥浆怪',i,i,[],{payloadKind:'student',text:'战吼：施放学会的法术。'},i,{play:aLesson});
  play('TOY_504',(s,p)=>repeat(2,()=>{
@@ -1208,7 +1215,7 @@
      return true;
    }
    if(ch.mode==='aFate'){discover(s,p,[2439,2440],{mode:'buff',aFate:x.id,title:'如何处理「'+x.name+'」？'});return true}
-   if(ch.aFate){if(x.id===2439)give(s,p,ch.aFate);else s.p[1-p.side].deck.push(ch.aFate);return true}
+   if(ch.aFate){if(x.id===2439)give(s,p,ch.aFate);else{const q=s.p[1-p.side];q.deck.push(ch.aFate);deckArrival(s,q,1,'top','hidden')}return true}
  });
  reg('EDR_031',{end:(s,p)=>repeat(3,()=>{if(p.deck.length&&s.phase==='battle')playFree(s,p,p.deck.pop())})});
  // 由存档牌面指定的衍生效果。每个选择和每个箱子均可单独存读档。
@@ -1307,7 +1314,7 @@
  play('TTN_503',(s,p)=>{p.aChooseBoth=(p.aChooseBoth||0)+1});
  play('EDR_273',(s,p)=>discover(s,p,cards.filter(x=>aOne(x)&&!x.jobs.includes(p.job)&&!x.generatedOnly)));
  play('TIME_707',(s,p)=>{
-   const list=cards.filter(x=>aOne(x)&&isPast(x)&&!x.generatedOnly);
+   const list=pastCards(aOne);
    if(!list.length)return;
    const change=()=>modifyCard(pickOne(s,list),{cost:-1,generated:true});
    p.hand=p.hand.map(change);p.deck=p.deck.map(change);

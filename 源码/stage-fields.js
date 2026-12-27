@@ -22,6 +22,7 @@ const StageFields=(()=>{
    return ((z^(z>>>16))>>>0)/4294967296
  }));
  const cache=new Map();
+ window.addEventListener('openstonepressure',()=>cache.clear());
  function sprite(col,cloud=false){
    const key=col+(cloud?'c':'');if(cache.has(key))return cache.get(key);
    const tile=document.createElement('canvas'),w=cloud?128:72;
@@ -51,7 +52,7 @@ const StageFields=(()=>{
      for(const [v,a] of [[0,'ff'],[.13,'c9'],[.37,'67'],[.63,'1f'],[.84,'05'],[1,'00']])grad.addColorStop(v,col+a);
      b.fillStyle=grad;b.fillRect(0,0,w,w)
    }
-   cache.set(key,tile);return tile
+   if(cache.size>=64)cache.delete(cache.keys().next().value);cache.set(key,tile);return tile
  }
  const sample=(row,u)=>{
    const n=sat(u)*(row.length-1),i=min(row.length-2,Math.floor(n));

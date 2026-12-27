@@ -249,7 +249,7 @@ function draw(){
  const phase=s?.phase||'gate',p=player();
  main.className='tavern bg-'+phase;
  const content=matching||!s?gate():phase==='hero'?heroScreen():phase==='result'?result():table();
- main.innerHTML=content+(matching?'':btn('settings','','bgCog','aria-label="设置"'))+
+ main.innerHTML=content+(matching||phase==='gate'?'':btn('settings','','bgCog','aria-label="设置"'))+
  (phase==='result'?btn('home',icon('back',26),'bgBack','aria-label="返回首页"'):'')+
  (live()?btn('book','','bgGuideBtn','aria-label="图鉴"'):'')+
  (phase==='recruit'?pickerBG():'')+
@@ -406,7 +406,8 @@ function startReplay(){
 
 function replay(){
  if(!playing()||!combat())return;
- if(document.hidden||modal||drag){clock=setTimeout(replay,170);return}
+ if(document.hidden)return;
+ if(modal||drag){clock=setTimeout(replay,170);return}
  const list=s.replay.frames;
  if(frame>=list.length-1){next();return}
  const old=new Map(all('[data-uid]').map(e=>[+e.dataset.uid,coords(e)]));
@@ -588,6 +589,11 @@ window.addEventListener('pointercancel',e=>{if(e.pointerId===drag?.pointer)stop(
 main.addEventListener('lostpointercapture',e=>{if(e.target===main&&e.pointerId===drag?.pointer)stop()});
 window.addEventListener('blur',()=>{stop();clearHover()});
 window.addEventListener('pagehide',()=>{if(playing()){stop();saveBG()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing()){stop();saveBG()}});
+document.addEventListener('visibilitychange',()=>{
+ if(!playing())return;
+ clearTimeout(clock);
+ if(document.hidden){stop();saveBG()}
+ else if(combat())clock=setTimeout(replay,170)
+});
 return {enter,draw,back};
 })();

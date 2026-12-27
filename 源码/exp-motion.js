@@ -84,6 +84,7 @@ const ExpMotion=(()=>{
    return v+u*(m+u*(3*d-2*m-n+u*(m+n-2*d)))
  }
  const emberCache=new Map();
+ window.addEventListener('openstonepressure',()=>{textures.clear();emberCache.clear()});
  function stamp(tint){
    let img=emberCache.get(tint);if(img)return img;
    img=document.createElement('canvas');img.width=img.height=72;
@@ -459,14 +460,16 @@ const ExpMotion=(()=>{
    // A stalled frame never discards a hit, matte or trail. Fade alternate
    // background sparks only when the compositor is repeatedly behind.
    const cost=now-(active.last??now);
+   const eco=shell.classList.contains('eco');
+   if(eco&&active.last&&cost<31){active.request=requestAnimationFrame(tick);return}
    active.last=now;
-   active.pressure=Math.max(0,Math.min(6,active.pressure+(cost>25?1:-.5)));
+   active.pressure=Math.max(0,Math.min(6,active.pressure+(cost>(eco?42:25)?1:-.5)));
    active.detail=clamp(active.detail+(active.pressure>=3?-.18:.08));
    if(active.resize)fit(active);
    if(active.painted)g.clearRect(0,0,w,h);
    active.painted=false;
    let opacity=0;
-   const detail=Math.min(active.detail,queue.length>5?.32:queue.length>2?.73:1);
+   const detail=Math.min(active.detail,eco?.58:1,queue.length>5?.32:queue.length>2?.73:1);
    // One leading scene at a time; retain the other actors' personal hit
    // flashes. A settling tail gives way smoothly when the next play begins.
    let lead,top=0;
@@ -500,7 +503,9 @@ const ExpMotion=(()=>{
    if(!active){
      const w=k.width||shell.clientWidth,h=k.height||shell.clientHeight;if(!w||!h)return;
      const canvas=document.createElement('canvas'),g=canvas.getContext('2d');if(!g)return;
-     const ratio=Math.min(devicePixelRatio||1,k.speed<.6?1.3:1.85,Math.sqrt(1250000/(w*h)));
+     const eco=shell.classList.contains('eco');
+     const ratio=Math.min(devicePixelRatio||1,eco?1.2:k.speed<.6?1.3:touchBridge?1.65:1.85,
+       Math.sqrt((touchBridge?920000:1250000)/(w*h)));
      canvas.className='captureLayer';canvas.setAttribute('aria-hidden','true');
      active={canvas,g,queue:[],s:k.s,w,h,ratio,detail:1,pressure:0,request:requestAnimationFrame(tick),
        left:Infinity,top:Infinity,right:0,bottom:0};
@@ -530,9 +535,12 @@ const ExpMotion=(()=>{
  function mark(k,p,point,stage,{delay=0,ms=p?.length*k.speed,scale=1,power=1,side=k.n}={}){
    if(!p||!point)return;
    if(['enter','spell','ability','summon'].includes(stage))load(p);
-   const local=StageFields.get(p.code)?.local;
-   if(local&&!k.hidden&&!k.preview&&stage!=='attack'){
-     return CardStage.start(k,p.code,point,{d:ms,hit:ms*.38,s:p.seed},{side,delay,scale,power,secondary:true})
+   const card=E.byCode(p.code);
+   const local=StageFields.get(p.code)?.local||StageIntent.quiet(card)||
+     k.a?.type==='skill'||k.a?.type==='blood'||card?.type==='unit'&&stage!=='enter';
+   if(local&&!k.hidden&&!k.preview&&(stage!=='attack'||StageIntent.quiet(card))){
+     return CardStage.start(k,p.code,point,{d:ms,hit:ms*.38,s:p.seed},{side,delay,scale,power,secondary:true,
+       batch:{local:StageIntent.local(StageIntent.role(card,StageFields.get(p.code)))}})
    }
    const scene=!k.hidden&&!k.preview&&['enter','summon','death','equip','location','ability','end','start','react','trigger','change','magnet','spell'].includes(stage);
    const w=k.width||shell.clientWidth;
@@ -620,6 +628,8 @@ const ExpMotion=(()=>{
    return true
  }
  function cry(k,dst,targets){
+   const benefit=k.events.some(e=>['buff','heal','armor'].includes(e.type));
+   if(benefit&&!k.events.some(e=>e.type==='damage'))return false;
    const p=lookup(k.c?.id,bits.cry|bits.combo);
    if(!p)return false;
    const ms=211*k.speed;
@@ -690,7 +700,7 @@ const ExpMotion=(()=>{
      CardStage.event(k,c,'choice',center,{power:.48,scale:.85});
    }
    const treasure=k.beforeFX.treasure&&!k.s.choice?.treasure;
-   if(treasure||!k.countered&&!k.deferredPlay&&c&&events.some(e=>e.type==='shuffle'&&e.side===n)){
+   if(!events.some(e=>e.type==='deckIn')&&(treasure||!k.countered&&!k.deferredPlay&&c&&events.some(e=>e.type==='shuffle'&&e.side===n))){
      const pile=locate($('.h'+n+' .pile'));
      if(pile)CardStage.event(k,treasure?'VAC_702':c,'shuffle',pile,{power:.73,scale:.62})
    }
@@ -711,7 +721,9 @@ const ExpMotion=(()=>{
         !k.volley?.held.has(e)&&!reacted.has(fromUid)&&
         !(a.type==='attack'&&(a.from===fromUid&&a.target===e.target||a.target===fromUid&&a.from===e.target))){
        const owner=k.positions[n].includes(fromUid)?n:k.positions[1-n].includes(fromUid)?1-n:n;
-       if(CardStage.react(k,actor,at(e.target)||at(fromUid),{side:owner,delay:Math.min(3,reacted.size)*75}))reacted.add(fromUid)
+       const mode=StageIntent.typeOf(e);
+       if(CardStage.react(k,actor,at(e.target)||at(fromUid),{side:owner,delay:Math.min(3,reacted.size)*75,
+          batch:{local:StageIntent.local(mode)}}))reacted.add(fromUid)
      }
      if(e.type==='ability'){
        if(CardStage.event(k,e.id,'trigger',at(e.target)||at(e.from)||at(e.side),{side:e.side,scale:.81}))continue;
@@ -769,7 +781,7 @@ const ExpMotion=(()=>{
    const wide=/所有|全场|全部|每个/.test(k.c.text||'')||form==='nova'||form==='tide'&&p.ref===3;
    const splash=wide||targets.length>1;
    const handTarget=k.events.some(e=>e.type==='draw'||e.type==='gain');
-   const deckTarget=k.events.some(e=>e.type==='shuffle');
+   const deckTarget=k.events.some(e=>e.type==='shuffle')&&!k.events.some(e=>e.type==='deckIn');
    const primary=anchor||(summoned.length?arrival(summoned[0]):handTarget?hand:deckTarget?pile:hero);
    const root=p.ref===3?zone(1-n):form==='nova'?center:wide&&rows.size===1?zone([...rows][0]):splash?center:primary;
    const origin=hero||k.from;

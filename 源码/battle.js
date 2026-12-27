@@ -1,3 +1,17 @@
+// Main and side quests share an amber crystal. The light on its rim
+// follows the printed class, including a quest played by another class.
+const questLights={
+ 死亡骑士:'#e93253',恶魔猎手:'#8cff27',德鲁伊:'#ff9933',猎人:'#7ac638',
+ 法师:'#65d8ff',圣骑士:'#ffe75c',牧师:'#f6f4ec',潜行者:'#e6e0ae',
+ 萨满祭司:'#4391ff',术士:'#bc73ed',战士:'#e46635'
+};
+function questPin(z,pl){
+ const job=(C(z.id)||E.byCode(z.code))?.jobs?.find(k=>questLights[k])||pl.job;
+ return '<span aria-hidden="true" class="questPin" style="--quest-light:'+(questLights[job]||'#ffbd56')+'">'+
+   '<svg viewBox="0 0 32 40"><g fill="#fff8d6" stroke="#27160c" stroke-width="2.9">'+
+   '<path d="M14 25 11 8C10 1 22 1 21 8L18 25Z"/><circle cx="16" cy="31.5" r="4.2"/></g>'+
+   '<path fill="#fff" d="M13 6q4-4 6 0l-3 15z"/></svg></span>'
+}
 const wait=ms=>new Promise(res=>setTimeout(res,ms));
 // Preview real results, leaving the two control ids and the follow-up
 // discovery separate. Long-pressing a result is read-only.
@@ -12,18 +26,19 @@ function rewindSpread(s,result){
      return '<div class="rewindResult"><div class="rewindHero">'+art+'</div><b>'+(hero?'敌方':'我方')+'英雄</b>'+caption+'</div>';
    }
    const c=C(id),base=C(c.originalId)||c;
-   const fee=c.cost!==base.cost?'<i class="rewindCost">'+c.cost+'</i>':'';
    const weapon=c.type==='weapon',life=weapon?c.durability:c.hp;
    const changed=life&&(c.atk!==base.atk||life!==(weapon?base.durability:base.hp));
-   const stats=changed?'<i class="rewindAtk">'+c.atk+'</i><i class="rewindHp">'+life+'</i>':'';
    const tokenText=!printed(c)&&!c.text&&note&&!note.startsWith('−');
    const extra=tokenText?'':c.giftText?'<span class="rewindNote">'+c.giftText+'</span>':caption;
-   return b('inspect:'+id,PlayHistory.cardView(tokenText?{...c,text:note}:c)+fee+stats+extra,'rewindResult recordPeek'+(weapon?' rewindWeapon':''),
+   return b('inspect:'+id,PlayHistory.cardView(tokenText?{...c,text:note}:c)+extra,'rewindResult recordPeek'+(weapon?' rewindWeapon':''),
      'aria-label="'+c.name+' '+c.cost+'费 '+(changed?c.atk+'/'+life:'')+' '+(c.giftText||note)+'"');
  }).join('');
- const icon=path=>'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
- const actions=b('discover:0',icon('M6 16L13 23 27 9')+'保留','rewindKeep')+
-   b('discover:1',icon('M5 6V15H14 M5 15A11 11 0 1 1 10 25')+'回溯'+(s.choice.left>1?'<small>×'+s.choice.left+'</small>':''),'rewindRetry');
+ const keep='<path d="M2 14l9 11L30 5 27 2 11 16 6 11z"/>';
+ const turn='<path d="M1 14L14 2v7c10-1 15 4 17 16-4-7-11-9-17-7v6z"/>';
+ const plate=(i,title,shape,cl,count='')=>b('discover:'+i,
+   '<span><svg viewBox="0 0 32 28" aria-hidden="true" fill="currentColor">'+shape+'</svg>'+title+count+'</span>','ctPlated '+cl);
+ const actions=plate(0,'保留',keep,'rewindKeep')+plate(1,'回溯',turn,'rewindRetry',
+    s.choice.left>1?'<small>×'+s.choice.left+'</small>':'');
  return '<div class="choiceSpread" id="discoveryCards">'+
    '<h2 id="discoveryTitle" class="choiceScroll"><span>'+heading+'</span></h2>'+
    '<div class="rewindResults" style="--results:'+Math.max(1,rows.length)+'">'+(cards||'<strong>'+result.message+'</strong>')+'</div>'+
@@ -203,7 +218,7 @@ function drawBattle(underlay=false,selectionChange=false){
   }
   // Treat the hero and each status as separate hit targets. The opposing
   // side exposes only public secret classes, never the card id or its name.
-  const marks=[pl.quest,pl.sideQuest].filter(Boolean).map(z=>({cmd:'status:'+n,label:z.name+' '+z.label,icon:'!',kind:'quest'}));
+  const marks=[pl.quest,pl.sideQuest].filter(Boolean).map(z=>({cmd:'status:'+n,label:z.name+' '+z.label,icon:questPin(z,pl),kind:'quest'}));
   for(const id of pl.secrets||[])marks.push(SecretUI.mark(id,n));
   if(pl.starAura||pl.ursol?.length||pl.bTimers?.length)marks.push({cmd:'status:'+n,label:'持续效果',kind:'aura'});
   const states=marks.length?'<div class="conditions">'+marks.map((mark,i)=>{
@@ -343,9 +358,24 @@ function choice(actions,target){
 }
 function remember(s){run.logs=PlayHistory.append(run.logs,s.events);save()}
 function autoYogg(s){return s?.p[s.active].xAutoTurn===s.turn&&s.active===0}
-// The arena opponent uses one clock. Search runs inside the decision
-// interval. Player actions and the draw at the start of our turn stay 1x.
-const rivalTiming=Object.freeze({decisionMs:360,durationScale:.72,aimMs:350});
+// Keep pacing independent of game RNG, search strength and the player's
+// input clock. The search budget is part of the pause, never added to it.
+const rivalTiming=Object.freeze({
+ durationScale:.96,aimMs:513,
+ pause(s,a){
+   if(!a||autoYogg(s))return 370;
+   const last=s.events||[],p=s.p[1];
+   const first=last.some(e=>e.type==='turn'&&e.side===1);
+   const again=last.some(e=>e.type==='attack'&&e.side===1);
+   const crowd=p.board.length+s.p[0].board.length;
+   const thinking=a.type==='choose'?1040:a.type==='attack'?(again?545:772):
+     a.type==='end'?624:a.type==='play'?(a.target!=null?1070:883):718;
+   const review=first?385:a.type==='play'?Math.min(235,14*crowd+9*p.hand.length):0;
+   // A stable variation makes back-to-back plays distinct on replay.
+   const variation=(s.turn*61+p.hand.length*103+crowd*43+(a.from??a.index??0)*29)%197;
+   return thinking+review+variation
+ }
+});
 let opponentRequest=0;
 function queueAI(){
  clearTimeout(aiTimer);
@@ -359,15 +389,19 @@ function queueAI(){
  const active=s.active,choice=s.choice,turn=s.turn,events=s.events;
  const current=()=>ready()&&run.s===s&&s.active===active&&s.turn===turn&&
                    s.choice===choice&&s.events===events;
+ const since=performance.now();
  aiTimer=setTimeout(async()=>{
    if(!current())return;
    const profile=ArenaMemory.read(data);
-   const [move]=await Promise.all([RivalPlanner.suggest(s,profile),wait(rivalTiming.decisionMs-24)]);
+   const move=await RivalPlanner.suggest(s,profile);
    if(!current())return;
    // Embedded WebViews can disallow blob workers. The same synchronous
    // search remains available offline without changing rules or difficulty.
    const action=move||E.ai(s,profile);
-   if(action)perform(action);
+   if(!action)return;
+   const left=rivalTiming.pause(s,action)-(performance.now()-since);
+   if(left>0)await wait(left);
+   if(current())perform(action);
  },24)
 }
 document.addEventListener('visibilitychange',()=>{clearTimeout(aiTimer);if(!document.hidden&&isMatch())queueAI()});

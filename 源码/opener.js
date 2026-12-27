@@ -72,7 +72,7 @@ const Opener=(()=>{
    leaf.className='opLeaf';
    leaf.append(...btn.childNodes);
    leaf.insertAdjacentHTML('beforeend',streak+back());
-   const src=leaf.querySelector('.face')?.getAttribute('src');
+   const src=leaf.querySelector('img.face')?.getAttribute('src')||leaf.querySelector('.face .basePrint')?.getAttribute('href');
    if(location.protocol==='file:')leaf.classList.add('localGloss');
    else if(src)leaf.style.setProperty('--picture','url("'+src+'")');
    btn.append(leaf);
@@ -425,9 +425,11 @@ const Opener=(()=>{
      if(!t.stopped&&motion()){
        await Motion.showPublic({s,speed:1},openingQueue(s),t);
        if(!visible(s)||t.stopped||!motion())return;
+       const pendingDraws=await Motion.openingDeck(s,t);
+       if(!visible(s)||t.stopped||!motion())return;
        banner(s.active?'对手先手':'你的回合');
        dealing=s;
-       await HandUI.untilInput(s,Motion.draws(s.events,1,false,null,s.active?0:802),true);
+       await HandUI.untilInput(s,Motion.draws(pendingDraws,1,false,null,s.active?0:802),true);
      }
    }finally{
      dealing=null;reveal();t.stop();transition=null;

@@ -1,14 +1,12 @@
-<p align="center"><img src="design/icon-192.png" width="80" alt="OpenStone"></p>
-
-# OpenStone · Offline single-player Hearthstone
+# OpenStone · Offline Hearthstone Simulator
 
 [简体中文](README.md) · **English**　|　[Installation and usage](docs/install.en.md) · [Rights and restrictions](NOTICE.md#english)　|　2.2 · Build 23
 
-OpenStone is an unofficial, offline single-player implementation of core mechanics from Blizzard Entertainment’s Hearthstone. The project uses AI-assisted development to study how card effects trigger and resolve, how deck construction rules vary by format, and how computer opponents evaluate positions and select actions.
+OpenStone is an unofficial offline simulator based on the core mechanics of Blizzard Entertainment’s Hearthstone. The project studies how card effects trigger and resolve, how deck construction rules vary by format, and how computer opponents evaluate positions and select actions.
 
 The current build supports **Traditional matches, Arena, Battlegrounds and Adventures**, together with a card collection, custom decks, seasonal ranks and a gold economy. All modes run offline once the required resources are installed. The game resolves matches and computes opponent actions locally. Decks, results, ranks and gold remain on the device, separate from Battle.net accounts. The interface is in Simplified Chinese.
 
-> **For personal study and research only. Redistribution and commercial use are prohibited.** Blizzard Entertainment, Inc. owns the copyright to the original Hearthstone game. OpenStone is unofficial and has no affiliation with or endorsement from Blizzard.
+> **For personal study and research only. Redistribution and commercial use are prohibited.** Blizzard Entertainment, Inc. owns the copyright to the original Hearthstone game.
 
 ## Running OpenStone
 
@@ -54,7 +52,7 @@ The collection follows the original card album, deck editor and [deck import sys
 
 The ladders follow Hearthstone’s [stars, floors and win streaks](https://hearthstone.blizzard.com/en-us/news/23319441/welcome-to-the-year-of-the-phoenix). The tiers are **Bronze, Silver, Gold, Platinum, Diamond and Legend**. Each tier below Legend runs from rank 10 to 1, with three stars per rank and floors at 10 and 5. A streak doubles stars from the third consecutive win until Diamond 5.
 
-- **Rank details.** The badge and chest in the deck selection panel show stars, the bonus multiplier, season peak and projected payout.
+- **Rank details.** The rank badge shows stars, the bonus multiplier and the season peak. The chest shows only the projected gold payout for the start of next month.
 - **Legend.** The simulated local ranking starts at 500. Wins improve the position, losses lower it and each day adds three to the rank number. Legend status lasts through the end of the season.
 - **Season reset.** On the first of each month, each active format awards gold based on its season peak. Both ladders reset to Bronze 10. Pending rewards are calculated on the next launch.
 - **Gold.** A new save starts with 100 gold. Each Standard or Wild win awards 20 gold. Five wins across either format cover one Arena entry. Gold payouts and Legend positions follow local rules.

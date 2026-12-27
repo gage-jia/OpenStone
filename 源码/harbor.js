@@ -8,6 +8,11 @@ const Harbor=(()=>{
  }
  function pile(p){
    const len=p.deck.length;
+   if(!len&&!p.advNoDeck){
+     const next=(p.fatigue||0)+1;
+     return b(p.side?'who:1':'remain',Fatigue.slot(next),'pile spentPile depleted',
+       'aria-label="牌库已空，下次疲劳 '+next+' 点"')
+   }
    return b(p.side?'who:1':'remain','<i>'+len+'</i>','pile'+(!len?' spentPile':''),'aria-label="剩余牌库 '+len+'" style="--depth:'+Math.max(.15,Math.min(1,len/24))+'"')
  }
  function crystalState(p,i){return i<p.mana?'lit':i<p.maxMana?'spent':'sleep'}

@@ -13,7 +13,7 @@ function expPlague(s,p,n=1,all=false){
  const q=s.p[1-p.side];
  for(let i=0;i<n;i++)q.deck.push(byCode(all?xPlagueCodes[i%3]:pickOne(s,xPlagueCodes)).id);
  p.xPlagues=(p.xPlagues||0)+n;
- shuffle(q.deck,s);shuffled(s,q,n);
+ shuffleDeck(s,q,n);
  log(s,'shuffle',p.side,'洗入'+n+'张疫病牌',{value:n})
 }
 const xTreasure=library.filter(c=>/^(WW_001t|DEEP_999t)/.test(c.code));
@@ -99,7 +99,7 @@ function cancelChoice(s){
  const copyBack=(s,v)=>{
    if(!alive(v))return;
    const p=s.p[v.side];p.board.splice(p.board.indexOf(v),1);
-   give(s,p,v.id);log(s,'return',p.side,'移回手牌',{target:v.uid,id:v.id})
+   give(s,p,v.id,false,v.uid);log(s,'return',p.side,'移回手牌',{target:v.uid,id:v.id})
  };
  for(const k of xPlagueCodes)reg(k,{castOnDraw(s,p,q,c){
    damage(s,p,2,{id:c.id,uid:q.uid,side:q.side});
@@ -128,7 +128,7 @@ function cancelChoice(s){
  cast('WW_001t23',(s,p)=>repeat(4,()=>{const c=pickOne(s,cards.filter(x=>x.type==='spell'));give(s,p,modifyCard(c,{setCost:Math.max(1,c.cost-(p.xDigs||0))}))}));
  cast('DEEP_999t5',(s,p,q,t,b,u)=>crew(p).forEach(v=>{if(v!==u){const d=card(v.id).cost,x=unitAt(s,d+3);if(x)transform(s,v,card(modifyCard(x,{setCost:d})))}}));
  cast('WW_001t24',(s,p)=>give(s,p,modifyCard(pickOne(s,cards.filter(c=>xPowers[c.code]?.length===3)),{setCost:1})));
- cast('WW_001t26',(s,p)=>{const id=p.deaths.slice().sort((a,b)=>card(b).cost-card(a).cost)[0];if(id)summon(s,p,modifyCard(id,{atk:2,hp:2,reborn:true,lifesteal:true}))});
+ cast('WW_001t26',(s,p)=>{const id=p.deaths.slice().sort((a,b)=>card(b).cost-card(a).cost)[0];if(id)summonFrom(s,p,'grave',modifyCard(id,{atk:2,hp:2,reborn:true,lifesteal:true}))});
  cast('DEEP_999t4',(s,p,q,t,b,u)=>{tags(p,{atk:3,hp:3});p.deck=p.deck.map(id=>card(id).hp?modifyCard(id,{atk:3,hp:3}):id);crew(p).forEach(v=>{if(v!==u)buff(s,v,3,3)})});
  // Rituals count their caster's turns. Merely playing one never counts as its completion.
  for(const key of ['BE_005','BE_085','BE_726'])cast(key,(s,p)=>(p.xRituals??=[]).push({key,at:p.turns+2}));

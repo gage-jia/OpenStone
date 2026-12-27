@@ -4,7 +4,7 @@ const Motion=(()=>{
  // Scale only the action that needs reading time. Input, drawing the
  // next hand, choices and the opponent keep their own clocks.
  const classic=Object.freeze({spell:1.43,unit:1.34,summon:1.30,cry:1.48,attack:1.16,return:1.16,spellBreak:198,shards:388,slide:245});
- const normal=Object.freeze({spell:1.43,unit:1.78,summon:1.67,cry:1.66,attack:1.98,return:1.79,spellBreak:254,shards:675,slide:340});
+ const normal=Object.freeze({spell:1.43,unit:1.78,summon:1.67,cry:1.66,attack:1.86,return:1.82,spellBreak:254,shards:675,slide:340});
  let pace=normal;
  function setPreviewPace(mode){
    if(typeof trialStorage!=='undefined'&&!busy)pace=mode==='classic'?classic:normal
@@ -101,7 +101,7 @@ const Motion=(()=>{
  function cardEl(id,back=false,mine=false){
    if(back||!C(id))return node('back'+(mine?' mine':''),rose());
    const c=C(id);
-   return node('card',printed(c)?handFace(c)+(c.payload?ActiveText.face(run?.s,run?.s?.p[0],c):''):
+   return node('card',printed(c)?handFace(c)+(c.payload||c.aLevel||c.bLevel||c.handUpgrade?ActiveText.face(run?.s,run?.s?.p[0],c):''):
     '<div class="mv-proxy">'+artOf(c)+'<strong>'+c.name+'</strong><small>'+prose(c)+'</small>'+(c.type==='unit'?stats(c):'')+'</div>');
  }
  function pop(pt,tint='#ff9c2e',speed=1,strength=1,delay=0){
@@ -222,7 +222,7 @@ const Motion=(()=>{
    const piles=decks.map((el,n)=>locate(el)||center(.84,n?.32:.68));
    const flights=jobs.reverse().map(({e,el},index)=>{
      const n=e.side,gain=e.type==='gain',burn=e.type==='burn',open=!n||burn||e.cast;
-     const start=gain?(source||center(.5,n?.3:.63)):piles[n];
+     const start=action?.deckFX?.reveals.get(e)||(gain?(action?.at?.(e.returnedUid)||source||center(.5,n?.3:.63)):piles[n]);
      const end=handPose(el,n)||center(n?.27:.76,n?.04:.9);
      // One prominent read at the right rail. On long draws let the next
      // leaf exit the pack as the first one descends, one slot at a time.
@@ -370,7 +370,7 @@ const Motion=(()=>{
    const live=slot?.querySelector('.handStock>.liveRules');
    if(live){sheet.querySelector('.liveRules')?.remove();sheet.append(live.cloneNode(true))}
    const fee=slot?.querySelector('.handStock>.mana');
-   if(fee&&sheet.querySelector('img.face'))sheet.append(fee.cloneNode(true));
+   if(fee&&sheet.querySelector('.face'))sheet.append(fee.cloneNode(true));
  }
  // The travelling specular stripe is clipped to the card's opaque artwork.
  // Dealt faces are the only source of rarity tints; private backs stay plain.
@@ -378,7 +378,7 @@ const Motion=(()=>{
    const glass=document.createElement('span'),line=document.createElement('i');
    glass.className='cardGlass';glass.setAttribute('aria-hidden','true');
    glass.style.setProperty('--glint',tint);
-   const src=el.querySelector('img.face')?.getAttribute('src');
+   const src=el.querySelector('img.face')?.getAttribute('src')||el.querySelector('.face .basePrint')?.getAttribute('href');
    if(location.protocol==='file:')glass.classList.add('localGloss');
    else if(src)glass.style.setProperty('--picture','url("'+src+'")');
    glass.append(line);el.append(glass);
@@ -488,7 +488,7 @@ const Motion=(()=>{
    // The row is measured after the placeholder has been installed in deploy.
    // A lifted printed face already has its decoded art, mana and any live
    // text. Keep that particular face mounted across the release boundary.
-   const reuse=!n&&k.surface?.isConnected&&printed(c)&&k.surface.querySelector('img.face');
+   const reuse=!n&&k.surface?.isConnected&&printed(c)&&k.surface.querySelector('.face');
    const el=k.card=reuse?k.surface:cardEl(c.id,!!n);
    if(reuse){
      el.className='mv-card carriedCard';
@@ -512,13 +512,14 @@ const Motion=(()=>{
    if(!hidden&&!bank&&!n)polish(el,'#b9eaff',duration*1.16,duration*.09);
    k.from=dest;k.scale=scale;
    await landed(anim(el,path(timed?36:22,t=>{
-     const u=casting?1-(1-t)**3*(1+1.38*t):1-(1-t)**2.18,arc=Math.sin(Math.PI*u);
+     const u=casting?smooth(t):1-(1-t)**2*(1+.91*t),arc=Math.sin(Math.PI*u);
      const pt=curve(from,dest,u,(n?-1:1)*height*(dropped?.011:.041),-height*(dropped?.013:.045));
-     const size=initial+(scale-initial)*u+arc*(bank?.034:dropped?.016:.075);
+     const size=initial+(scale-initial)*u+arc*(bank?.025:dropped?.009:.04);
      return {transform:frame(pt,size,angle*(1-u)+(n?-6:casting?1.6:4)*arc,(casting?-4:-8)*arc+(from.yaw||0)*(1-u))};
    }),duration,0,'linear'));
    if(concealed)SecretUI.announce(SecretUI.jobOf(c),speed);
    if(bank){
+     if(a.type==='forge')return ForgeImpact.play(k,el,dest,from,scale,{H,node,frame,anim,landed,beat,cardEl,pop,motion});
      if(!CardStage.subtle(c))ExpMotion.bank(k,dest);
      if(a.type==='trade'){
        temp(el,[{transform:frame(dest,scale)},{transform:frame(dest,.25,-8,hidden?0:90),opacity:.08}],mul(142,speed));
@@ -751,7 +752,7 @@ const Motion=(()=>{
    k.bursts??=new Map();
    for(const e of events){
      if(!['damage','heal','armor','shield','buff'].includes(e.type))continue;
-     if(k.reported.has(e)||k.volley?.held.has(e)&&!spell?.sequence)continue;
+     if(k.deckFX?.held.has(e)||k.reported.has(e)||k.volley?.held.has(e)&&!spell?.sequence)continue;
      const pt=k.at(e.target)||mark(getUnit(e.target));
      if(!pt)continue;
      k.reported.add(e);
@@ -878,16 +879,16 @@ const Motion=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden)steadyCamera()});
  reduced.addEventListener('change',()=>{if(reduced.matches)steadyCamera()});
  function shakeBoard(k,power,nx,ny,blocked){
-   if(power<6||!motion())return;
+   if(power<3||!motion())return;
    steadyCamera();
-   const h=k.height,w=k.width,weight=Math.min(1,(power-6)/7);
+   const h=k.height,w=k.width,weight=Math.max(0,Math.min(1,(power-5)/8));
    const held=drag?.moving;
    // On a phone, keep the hitboxes, HUD, and fingertip in fixed screen
    // coordinates. The two combatants already have independent recoil.
-   const local=held||!!touchBridge;
+   const local=held||!!touchBridge||power<6;
    const layer=local?$('.stageBoard'):shell;
    if(!layer)return;
-   const strength=held?.55:local?.69:1;
+   const strength=(held?.46:local?.83:1)*(power<6?.48:1);
    const reach=h*(.0105+.0165*weight)*(blocked?.72:1)*strength;
    const turn=(nx<0?-1:1)*(.065+.19*weight)*(blocked?.68:1)*strength;
    // Overscan just enough to keep the outermost corners inside the timber.
@@ -899,8 +900,8 @@ const Motion=(()=>{
      return {offset,transform:'translate3d('+x+'px,'+y+'px,0) rotate('+roll+'deg) scale('+z+')'}
    };
    const keys=[
-     frameAt(0,0,0,0,0),frameAt(.107,1,-.15,1,1),
-     frameAt(.24,-.62,.32,-.7,.97),frameAt(.372,.39,.05,.47,.8),
+     frameAt(0,0,0,0,0),frameAt(.084,1,-.15,1,1),
+     frameAt(.227,-.47,.21,-.51,.87),frameAt(.372,.39,.05,.47,.8),
      frameAt(.505,-.26,-.17,-.26,.58),frameAt(.65,.132,.083,.15,.37),
      frameAt(.817,-.055,-.03,-.06,.15),frameAt(1,0,0,0,0)
    ];
@@ -956,7 +957,7 @@ const Motion=(()=>{
    const relaxed=pace===normal;
    const wind=mul(118+mass*102+(hero?32:0)+Math.min(42,dist/height*55),speed*(hero&&relaxed?1.52:pace.attack));
    const duration=mul(172+mass*122+(hero?24:0),speed*(hero&&relaxed?1.53:pace.return));
-   const stop=Math.min(.27,mul(relaxed?35+mass*60+load*32:9+mass*51,speed)/duration);
+   const stop=Math.min(.34,mul(relaxed?59+mass*69+load*24:9+mass*51,speed)/duration);
    const base=hero?'translateX(-50%) ':'';
    const tilt=(n?1:-1)*(dx>0?1:-1);
    const pose=(p,z,r=0,side=0,pitch=0)=>base+'translate3d('+(dx*p-side*ny)+'px,'+(dy*p+side*nx)+'px,0) perspective(590px) rotate('+r+'deg) rotateX('+pitch*ny+'deg) rotateY('+(-pitch*nx)+'deg) scale('+z+')';
@@ -974,13 +975,14 @@ const Motion=(()=>{
      {filter:'brightness(1)',transform:'none'}
    ],wind+duration,0,'linear');
    const pan=Math.max(-.6,Math.min(.6,(point.x/W()-.5)*1.65));
+   if(!n)arenaPulse('brace');
    S.fx('swing',mass,pan,wind);
    const bend=height*(arm?.027:.002+.009*mass)*tilt;
-   const pull=Math.min(.31,height*(.013+.049*mass+load*.024)/dist);
-   const lift=1.061+mass*.137+.071*load,tiltBack=tilt*(arm?15:1.6+mass*6+load*3);
+   const pull=Math.min(.36,height*(.024+.048*mass+load*.013)/dist);
+   const lift=1.048+mass*.095+.027*load,tiltBack=tilt*(arm?12:1.5+mass*4+load*2);
    const impactPose=pose(reach,1.033+mass*.052,(2+mass*4)*tilt,0,-6);
-   const release=relaxed?.416+.139*mass+.07*load:.27+.213*mass;
-   const pushOff=heavy?'cubic-bezier(.48,.02,.76,.44)':'cubic-bezier(.35,.03,.67,.64)';
+   const release=relaxed?.54+.115*mass+.05*load:.27+.213*mass;
+   const pushOff=heavy?'cubic-bezier(.53,.01,.83,.41)':'cubic-bezier(.43,.04,.76,.47)';
    // Project the weight onto the leather. The contact shadow stays
    // on the ground as the actual attacking piece banks into the attack.
    let shade,trace;
@@ -1014,7 +1016,7 @@ const Motion=(()=>{
    // this same curve to stay locked to a moving portrait.
    // Keep the attack clock and the full hit stop. Recover most of the
    // distance early so the tail can absorb the weight at the home slot.
-   const home=relaxed&&!hero?.57+.12*mass:.81;
+   const home=relaxed&&!hero?.745+.09*mass:.82;
    const overshoot=relaxed&&!hero?Math.min(.023+.012*mass,height*.005/(dist*reach)):.031;
    const returnAt=u=>{
      if(u<=stop)return 1;
@@ -1027,9 +1029,9 @@ const Motion=(()=>{
    const recovery=path(30,u=>{
      const p=returnAt(u);
      const progress=Math.max(0,(u-stop)/(1-stop));
-     const hop=relaxed&&!hero?Math.sin(Math.PI*progress*(2-progress))*.78:Math.sin(Math.PI*progress);
+     const hop=relaxed&&!hero?Math.sin(Math.PI*progress*(2-progress))*.56:Math.sin(Math.PI*progress);
      const squeeze=smooth(Math.min(1,u/stop))*(1-smooth(Math.min(1,progress/.21)));
-     const z=1+(.033+.052*mass)*p+.097*hop-(.053+.072*mass)*squeeze;
+     const z=1+(.033+.052*mass)*p+.049*hop-(.063+.052*mass)*squeeze;
      return {transform:pose(p*reach,z,tilt*((2+mass*4)*p-5*hop),-bend*hop,-6*p+11*hop)}
    });
    await landed(start);
@@ -1045,7 +1047,7 @@ const Motion=(()=>{
      return trace(returnAt(u)*reach,.37+.12*air,1-.26*air,.71*(1-u))
    }),duration,0,'linear');
    const blocked=events.some(e=>e.type==='shield'&&e.target===evt.target);
-   const push=height*(.007+.045*mass+.026*load)*(blocked?.55:t.el.classList.contains('guard')?.79:1);
+   const push=height*(.013+.048*mass+.021*load)*(blocked?.55:t.el.classList.contains('guard')?.79:1);
    k.collision={at,source:evt.from,target:evt.target,duration,returnAt,stop,mass,pan,kick:{x:nx*push,y:ny*push}};
    ExpMotion.attack(k,evt,point);
    const delay=impacts(k);
@@ -1059,9 +1061,9 @@ const Motion=(()=>{
      {transform:frame(point,size,deg+4),opacity:1,offset:.2},
      {transform:frame(point,size*1.31,deg+9),opacity:0}],mul(98+mass*83,speed),0,'ease-out');
    if(!blocked)spray(point,angle,mass,speed,!!arm);
+   if(relaxed)shakeBoard(k,force,nx,ny,blocked);
    if(heavy){
-     if(relaxed)shakeBoard(k,force,nx,ny,blocked);
-     else{
+     if(!relaxed){
        const tremor=height*(.004+.014*(mass-.55)/.45);
        const move=(u,v)=>({transform:'translate3d('+((nx*u-ny*v)*tremor)+'px,'+((ny*u+nx*v)*tremor)+'px,0)'});
        for(const layer of [main.querySelector('.battle'),fx])layer?.animate([
@@ -1196,23 +1198,25 @@ const Motion=(()=>{
    const floor={x:dst.x,y:dst.y+dst.h*.38,w:dst.w,h:dst.h};
    const rare=el.classList.contains('golden')||el.classList.contains('r3');
    const massive=primary&&(k.c?.cost>=6||el.classList.contains('place'));
+   const weight=primary?Math.min(1,.32+.053*(k.c?.cost||0)+.075*(k.c?.rarity||0)):.14;
+   const heft=primary&&(massive||rare);
    if(sheet){
      // Slide the entire leaf over its final board space before the printed
      // outline evaporates. The portrait beneath is a separate, intact token.
      const angle=from.angle||0,span=stage?
        Math.min(k.n?790:549,ms,stage.begin+(stage.hit-stage.begin)*.43):ms*(big?.61:relaxed?.652:.70);
-     const hover={x:dst.x,y:dst.y-dst.h*(k.n?.36:.147)};
+     const hover={x:dst.x,y:dst.y-dst.h*(k.n?.32:.24)};
      const ink=!k.n?'#ffe496':profile?'#61dbff':k.n?'#ff6d34':rare?'#ffd147':'#69e6ff';
      const size=k.n?.815:.703;
      temp(sheet,path(stage?Math.max(36,Math.min(96,Math.ceil(span/12))):35,t=>{
-       const slide=Math.min(1,t/.69),u=1-(1-slide)**2.15;
+       const slide=Math.min(1,t/.678),u=1-(1-slide)**2*(1+.91*slide);
        const heat=smooth(Math.min(1,Math.max(0,(t-.23)/.47)));
-       const fade=smooth(Math.max(0,(t-.609)/.391));
+       const fade=smooth(Math.max(0,(t-.668)/.332));
        const bow=Math.sin(u*Math.PI);
        const pt=curve(from,hover,u,height*(k.n?.075:.015),-height*(k.n?.028:.03));
-       const zoom=k.scale+(size-k.scale)*u+.038*heat-.128*fade;
+       const zoom=k.scale+(size-k.scale)*u+.021*heat-.155*fade;
        const light=1+heat*(rare?.64:.39)+fade*.53;
-       const key={transform:frame(pt,zoom,angle*(1-u)+(k.n?-7:3)*bow,7*bow+(from.yaw||0)*(1-u)),opacity:1-fade};
+       const key={transform:frame(pt,zoom,angle*(1-u)+(k.n?-4:1.4)*bow,4*bow+(from.yaw||0)*(1-u)),opacity:1-fade};
        if(!touchBridge)key.filter='brightness('+light+') saturate('+(1+.48*heat)+') drop-shadow(0 0 '+(8*heat)+'px #6fe5ffb8)';
        return key;
      }),span,step,'linear');
@@ -1225,9 +1229,10 @@ const Motion=(()=>{
    // The projection grows sharper as the portrait approaches the leather.
    const shadow=node('ground');
    shadow.style.width=dst.w*1.42+'px';shadow.style.height=dst.h*.47+'px';
-   temp(shadow,[{transform:frame(floor,.65),opacity:0},
-     {transform:frame(floor,.84),opacity:.31,offset:stage?seat*.45:.28,easing:'ease-in'},
-     {transform:frame(floor,1.05),opacity:.77,offset:seat,easing:'ease-out'},
+   temp(shadow,[{transform:frame(floor,.75),opacity:0},
+     {transform:frame(floor,1.11),opacity:.29,offset:seat*.42,easing:'ease-in'},
+     {transform:frame(floor,.91),opacity:.93,offset:seat},
+     {transform:frame(floor,.94),opacity:.83,offset:seat+(1-seat)*.22},
      {transform:frame(floor,.89),opacity:0}],span,start,'linear');
    const accented=!!stage||primary&&ExpMotion.battlecryLanding(k,dst,start,landing,start+span);
    if(!accented){
@@ -1239,13 +1244,20 @@ const Motion=(()=>{
    const stats=el.querySelector('.stats');
    if(stats)stats.animate([{opacity:0},{opacity:1}],{
      duration:span*.18,delay:start+span*Math.max(.085,reveal),fill:'backwards'});
+   // Keep the authored contact time. The last part of the descent
+   // accelerates, then the token holds against the board before settling.
+   const raise=big?-36:sheet?-21-weight*9:-12;
+   const crest=big?1.24:1.075+.071*weight;
    const landingFrames=[
-     {opacity:0,transform:big?pose(-16,.48,.58,-23):sheet?pose(-15,.98,.99,8):pose(1,.61,.54,-14),
-       filter:'brightness(1.37)',easing:'cubic-bezier(.20,.54,.35,1)'},
-     {opacity:1,transform:pose(big?-37:sheet?(massive?-32:-24):-13,big?1.31:1.12,big?1.35:1.13,big?-13:-8),
-       filter:'brightness(1.05)',offset:stage?seat*.43:.265,easing:'cubic-bezier(.41,.01,.75,.53)'},
-     {transform:massive?pose(3,1.056,.935,5):pose(2,1.032,.957,3),filter:'brightness(1.14)',offset:seat,easing:'cubic-bezier(.16,.69,.34,1)'},
-     {transform:pose(-1.55,.994,1.015,-1.2),filter:'brightness(1.02)',offset:stage?seat+(1-seat)*.43:.767,easing:'ease-in-out'},
+     {opacity:0,transform:sheet?pose(-14,.95,.95,5):pose(-4,.74,.74,-11),
+       filter:'brightness(1.27)',easing:'cubic-bezier(.18,.58,.35,1)'},
+     {opacity:1,transform:pose(raise,crest,crest,big?-11:-7),
+       filter:'brightness(1.04)',offset:seat*.395,easing:'ease-in-out'},
+     {transform:pose(raise*.96,crest,crest,-6),offset:seat*.525,easing:'cubic-bezier(.52,.01,.84,.39)'},
+     {transform:pose(2+weight*1.5,1.022+.019*weight,.971-.028*weight,4),
+       filter:'brightness(1.16)',offset:seat},
+     {transform:pose(2,1.023,.967,3),filter:'brightness(1.04)',offset:seat+(1-seat)*.245,easing:'cubic-bezier(.11,.69,.3,1)'},
+     {transform:pose(-.66,1,1.006,-.55),filter:'brightness(1)',offset:seat+(1-seat)*.68,easing:'ease-in-out'},
      {opacity:1,transform:pose(0,1,1),filter:'brightness(1)'}
    ];
    // The halo and ripple mark contact. Avoid filtering the entire moving
@@ -1261,10 +1273,27 @@ const Motion=(()=>{
      // Launch during the last rebound, never before seat contact.
      k.cryCue={body,at:Math.max(landing,start+span-mul(180,k.speed))};
    }
-   if(!step)cue(landing,()=>{
-     if(primary&&!k.n&&playing===k)arenaPulse('land');
-     S.fx('summon',massive?1:primary?.56:.2)
-   });
+   if(!step){
+     // Anchor sound and haptics to the compositor's clock. A busy
+     // main thread can delay the first displayed frame after release.
+     if(primary&&!k.n&&landing>126)cue(landing-112,()=>{
+       if(playing===k&&heft)arenaPulse('brace')
+     });
+     const contact=()=>{
+       if(playing!==k||run?.s!==k.s||!motion()||!el.isConnected)return;
+       if(primary&&!k.n)arenaPulse(heft?'heavy':weight>.46?'hit':'land');
+       S.fx('seat',weight,Math.max(-.56,Math.min(.56,(dst.x/W()-.5)*1.5)));
+       if(primary&&!big&&!drag?.moving){
+         const floorLayer=$('.stageBoard'),dy=height*(.0023+.0051*weight);
+         // Cover the top and bottom edges while the table gives under the piece.
+         const sink=y=>'translateY('+y+'px) scaleY('+(1+2.1*Math.abs(y)/height)+')';
+         floorLayer?.animate([{transform:sink(0)},{transform:sink(dy),offset:.135},
+           {transform:sink(-dy*.34),offset:.406},{transform:sink(0)}],
+           {duration:165+78*weight,easing:'ease-out'})
+       }
+     };
+     body.ready.then(()=>cue(Math.max(0,landing-(body.currentTime||0)),contact),()=>{})
+   }
    if(!stage)dust(floor,speed,landing,massive?1.43:primary?1.1:.7);
    if(!stage&&(primary||!step)){
      const ripple=node('ripple');
@@ -1309,7 +1338,7 @@ const Motion=(()=>{
    // hand and subsequent summons use this same position as their origin.
    const targets=new Set();
    for(const action of events.slice(events.indexOf(e)+1)){
-     if(k.volley?.held.has(action)||!['damage','heal','armor','buff','freeze','shield','death'].includes(action.type))continue;
+     if(k.deckFX?.held.has(action)||k.volley?.held.has(action)||!['damage','heal','armor','buff','freeze','shield','death'].includes(action.type))continue;
      const to=old.get(action.target);
      if(!to||to===dst||targets.has(to)||targets.size>=5)continue;
      targets.add(to);
@@ -1373,11 +1402,13 @@ const Motion=(()=>{
    const pieces=$$('main .unit[data-uid]').map(el=>({el,origin:old.get(+el.dataset.uid),dst:mark(el,root)}));
    for(const {el,origin,dst} of pieces){
      if(!origin){
-       const revive=events.find(e=>e.type==='summon'&&e.rebornOf!=null&&e.target===+el.dataset.uid);
+       const entry=events.find(e=>e.type==='summon'&&e.target===+el.dataset.uid);
        const delay=Math.round(Math.min(index++,4)*72*speed);
-       moves.push(revive?rise(el,dst,old.get(revive.rebornOf),speed,delay):arrive(el,dst,k,delay));
+       moves.push(entry?.rebornOf!=null?rise(el,dst,old.get(entry.rebornOf),speed,delay):
+         arrive(el,dst,k,deckScene.arrival(k,entry,dst,delay)));
        continue;
      }
+     deckScene.status(k,el,dst,+el.dataset.uid);
      if(origin.el===el){
        const slide=slideUnit(el,origin,dst,speed);
        if(slide)moves.push(landed(slide));
@@ -1456,7 +1487,8 @@ const Motion=(()=>{
    // have resized during a flight, so resample after the DOM swap.
    const prior=motion()&&shell.getBoundingClientRect();
    const rows=prior?[hand(0),hand(1)]:[[],[]];
-   const handBefore=rows.map((cards,n)=>cards.map(el=>handPose(el,n,prior)));
+   const handBefore=rows.map((cards,n)=>k.events.some(e=>e.type==='handExchange'&&e.side===n)?[]:cards.map(el=>handPose(el,n,prior)));
+   deckScene.clearExchange(k);
    // Read the entire fan before cancelling any of its transforms. Reused
    // nodes must report their resting positions on the next layout pass.
    rows[0].forEach(HandUI.fanMotion.settle);
@@ -1551,7 +1583,7 @@ const Motion=(()=>{
      const c=e.id==null?null:C(e.id);
      if(!c)continue;
      const who=e.side?'对手':'我方';
-     if(e.autoCast&&!(e.side&&c.secret)){
+     if(e.autoCast&&!e.fromDeck&&!(e.side&&c.secret)){
        out.push({...e,countered:k.counteredPlays?.has(e),title:who+(k.counteredPlays?.has(e)?' · 被反制':' · 自动施放')});
      }else if(e.loss||e.type==='discard'){
        out.push({...e,title:who+(e.zone||'手牌')+' · '+(e.loss||'弃掉')});
@@ -1563,7 +1595,7 @@ const Motion=(()=>{
  // hand should not replay its entrance. Keep the full event list for
  // damage, playback, game history and the next decision.
  function secondaryTriggers(k){
-   const events=k.events.filter(e=>!e.autoCast&&!(e.type==='gain'&&CardStage.subtle(e.id)));
+   const events=k.events.filter(e=>!e.autoCast&&!deckScene.drawn(e)&&!(e.type==='gain'&&CardStage.subtle(e.id)));
    return ExpMotion.triggers(events.length===k.events.length?k:{...k,events});
  }
  async function showPublic(k,queue,opening){
@@ -1627,6 +1659,16 @@ const Motion=(()=>{
      }finally{sheet.remove()}
    }
  }
+ const deckScene=deckMotion({H,hand,handPose,center,mix,curve,path,frame,smooth,cardEl,temp,landed,beat,wake,polish,motion,impacts});
+ // Opening draws normally bypass Motion.play. Their result already appears
+ // on the first board, so only play the explicit trips to/from the stack.
+ async function openingDeck(s,opening){
+   const k={s,events:s.events,opening,n:s.first,speed:1,at:uid=>mark(getUnit(uid)),lastVitals:new Map()};
+   k.deckFX=deckScene.plan(k);
+   if(!k.deckFX.items.length)return s.events;
+   await deckScene.play(k);
+   return s.events.filter(e=>!deckScene.drawn(e))
+ }
  async function play(k){
    const {n,s,c,a,speed}=k;
    const events=k.events=s.events.slice();
@@ -1667,6 +1709,7 @@ const Motion=(()=>{
    const faces=prepareArrivals(events);
    ExpMotion.prepare(k);
    k.volley=Volley.plan(k);
+   k.deckFX=deckScene.plan(k);
    k.retired=new Set();
    const scattering=[],wipe=events.filter(e=>e.type==='death').length>=2;
    // Surviving neighbours can move as soon as the silhouette splits.
@@ -1707,7 +1750,8 @@ const Motion=(()=>{
        if(gem){Harbor.spend(gem,p,speed);tempGlow(gem,speed)}
      }
      if(c){
-       S.fx('pick');await lift(k);
+       if(n||!k.surface)S.fx('pick');
+       await lift(k);
      }
      for(const e of events.filter(e=>e.type==='reveal').slice(0,3)){
        await Harbor.reveal(cardEl(e.id),e.side,speed);
@@ -1716,6 +1760,7 @@ const Motion=(()=>{
      // Triggered abilities and revealed traps share the attack's public log.
      // The initial exchange already has a dedicated contact animation.
      await strike(k);
+     await deckScene.play(k);
      await showPublic(k,publicCards);
      secondaryTriggers(k)
    }
@@ -1772,6 +1817,7 @@ const Motion=(()=>{
          }
        }
        if(a.type==='play'&&c&&!k.countered&&!k.deferredPlay)await deploy(k);
+       await deckScene.play(k);
        await showPublic(k,publicCards);
        const pause=secondaryTriggers(events.some(e=>e.type==='ability')?{...k,speed:speed*pace.unit}:k);
        if(pause)await wait(pause);
@@ -1794,7 +1840,7 @@ const Motion=(()=>{
          const el=$('.h'+e.side+' .blade');
          if(el){ExpMotion.event(k,e.id,'death',mark(el),{ms:407*speed,side:e.side});S.fx('clang');breakApart(el,mark(el),speed);dead.add('blade')}
        }
-       if(e.type==='burn'&&!e.loss||e.type==='fatigue')say(e.text)
+       if(e.type==='burn'&&!e.loss)say(e.text)
      }
      // Death may already have started within the spell timeline. Wait
      // for only the remaining motion, in parallel even for a full wipe.
@@ -1824,7 +1870,8 @@ const Motion=(()=>{
      // Reserve the new hand slot now. The normal turn draw leaves the
      // stack during the banner's exit, separate from opening and spell draws.
      const lead=a.type==='end'&&turn?.side===0?mul(800,speed):0;
-     const reading=draws(k.treasures?events.filter(e=>!k.treasures.has(e)):events,turn?.side===0?1:speed,true,k.from,lead,k.hands,k);
+     const arrivals=events.filter(e=>!deckScene.drawn(e)&&!k.treasures?.has(e));
+     const reading=draws(arrivals,turn?.side===0?1:speed,true,k.from,lead,k.hands,k);
      // Only the board motion is a prerequisite to the next attack. Let
      // non-interactive card flights land at their full original speed.
      await Promise.all([HandUI.untilInput(s,reading,true),settled]);
@@ -1834,11 +1881,12 @@ const Motion=(()=>{
      }
    }finally{
      playing=null;
+     deckScene.clearExchange(k);
      if(k.treasures)for(const el of k.treasures.values())el.remove();
      if(k.water)for(const el of k.water.values())el.remove();
      faces.length=0;
      k.card?.remove();
    }
  }
- return {showPublic,publicQueue,get pace(){return pace},setPreviewPace,steadyCamera,early,capture,play,draws,rebindDraws,previewContact:impacts,presented:s=>last===s};
+ return {openingDeck,showPublic,publicQueue,get pace(){return pace},setPreviewPace,steadyCamera,early,capture,play,draws,rebindDraws,previewContact:impacts,presented:s=>last===s};
 })();

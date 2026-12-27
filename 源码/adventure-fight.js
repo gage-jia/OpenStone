@@ -168,7 +168,7 @@ function advAction(c){
   case 'NAX3_02':case 'NAX3_02H':return use((s,p,q)=>{
    for(let i=k.endsWith('H')?2:1;i;i--){
     const v=pickOne(s,crew(q));if(!v)break;
-    q.board.splice(q.board.indexOf(v),1);give(s,q,v.id);
+    q.board.splice(q.board.indexOf(v),1);give(s,q,v.id,false,v.uid);
    }
   });
   case 'NAX5_02':case 'NAX5_02H':return use((s,p,q)=>damage(s,crew(q)[0],k.endsWith('H')?3:2,p));
@@ -195,7 +195,7 @@ function advAction(c){
    for(const side of [p,q]){
     if(!openSlots(side))continue;
     const id=pickOne(s,side.deck.filter(i=>card(i)?.hp));
-    if(id)summon(s,side,side.deck.splice(side.deck.indexOf(id),1)[0]);
+    if(id)summonFrom(s,side,'deck',side.deck.splice(side.deck.indexOf(id),1)[0]);
    }
   });
   case 'BRMA03_2':case 'BRMA03_2H':return use((s,p,q,t)=>damage(s,t,30,p),'any');
@@ -673,7 +673,7 @@ function advCommands(c,use){
    }
   });
   case 'DRGA_BOSS_13t':return use((s,p,q)=>{
-    for(const u of crew(q)){q.board.splice(q.board.indexOf(u),1);give(s,q,modifyCard(u.id,{setCost:Math.floor(card(u.id).cost/2)}))}
+    for(const u of crew(q)){q.board.splice(q.board.indexOf(u),1);give(s,q,modifyCard(u.id,{setCost:Math.floor(card(u.id).cost/2)}),false,u.uid)}
   });
   case 'BOM_07_Scabbs_MrSmite_006p1':case 'BOM_07_Scabbs_Smite_006p':return use((s,p,q)=>{
    for(let i=0;i<2;i++)damage(s,pickOne(s,[q,...crew(q)]),2,p);

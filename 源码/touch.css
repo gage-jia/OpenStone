@@ -22,7 +22,7 @@
 #shell main.match .battle .piece.handCasting,#shell main.match .battle .unit:active{transform:none}
 :is(.handFlight,.queuedPlay){
  position:absolute;z-index:54;left:0;top:0;transform-origin:center;will-change:transform;
- filter:drop-shadow(0 1.2cqh .76cqh #170909aa)
+ filter:drop-shadow(0 1cqh .52cqh #170909cf)
 }
 :is(.handFlight,.queuedPlay).handPlayable>:is(.face,.heldToken){
  filter:drop-shadow(0 0 .69cqh #86ff48)

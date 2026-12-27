@@ -50,7 +50,8 @@ with sync_playwright() as pw,pw.chromium.launch(channel='chrome') as browser:
       const layer=ExpMotion.layer,start=CardStage.start;
       window.trace={};
       ExpMotion.layer=(k,p,ms,delay,draw,src,dst,r,veil,priority)=>{
-        if(!src||veil||priority)trace.wide++;
+        // Fatigue is a separately scheduled, bounded trail. It has its own priority.
+        if(!src||veil||priority&&p.type!=='fatigue')trace.wide++;
         return layer(k,p,ms,delay,draw,src,dst,r,veil,priority)
       };
       CardStage.start=(k,id,pt,p,opts)=>{

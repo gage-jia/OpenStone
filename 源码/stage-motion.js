@@ -49,18 +49,30 @@ const CardStage=(()=>{
    return p.hit||Math.min(p.d*.45,unit?665:p.kind==='ray'?427:319);
  }
  const kernels=new Map();
+ window.addEventListener('openstonepressure',()=>kernels.clear());
  function kernel(color){
    if(kernels.has(color))return kernels.get(color);
    const c=document.createElement('canvas');c.width=c.height=64;
    const g=c.getContext('2d'),f=g.createRadialGradient(32,32,0,32,32,31);
    for(const [s,a] of [[0,'ff'],[.19,'bb'],[.5,'43'],[.81,'09'],[1,'00']])f.addColorStop(s,color+a);
-   g.fillStyle=f;g.fillRect(0,0,64,64);kernels.set(color,c);return c
+   g.fillStyle=f;g.fillRect(0,0,64,64);if(kernels.size>=64)kernels.delete(kernels.keys().next().value);kernels.set(color,c);return c
  }
  // Local space is anchored on the real card. Board space has a fixed camera
  // in the middle of the viewport. Neither placement nor DPI can crop the latter.
  function paint(g,p,code,ms,hit,unit,side,detail=1,power=1,secondary=false,spread=1,batch,view){
    if(ms<=0||ms>=p.d)return;
    const kind=StagePanorama.role(code,p,unit,secondary,batch);
+   // Keep bespoke tracks. Procedural legends use a per-print silhouette
+   // and choreography instead of a damage field selected by palette.
+   const actor=unit&&E.byCode(code);
+   if(actor?.rarity===3&&kind!=='special'&&!secondary){
+     const frame=view||{x:0,y:0,ratio:1,scale:1,dose:1};
+     const {ratio,scale,x,y,dose}=frame;
+     g.save();g.scale(ratio/scale,1/scale);g.translate(-x,-y);
+     StageIntent.legend(g,actor,p,ms,hit,side,detail,power*dose,frame);
+     g.restore();
+     return
+   }
    if(kind==='local')return StageSupport.paint(g,p,code,ms,hit,side,detail,power,secondary,batch);
    if(kind==='basic')return StageFields.draw(g,p,code,ms,hit,unit,side,detail,power,secondary,spread,batch);
    const frame=view||{x:0,y:0,ratio:1,scale:1,dose:1};
@@ -140,11 +152,30 @@ const CardStage=(()=>{
    if(!point||!p||k.preview||k.hidden||!Number.isFinite(point.x+point.y))return;
    const code=codeOf(id);
    const tier=unitTier(id);
+   const card=E.byCode(code),style=StageFields.get(code);
+   const skill=k.a?.type==='skill'||k.a?.type==='blood';
+   const hero=card?.type==='hero';
+   // Summons and triggers have their own local stamps. A skill summoning
+   // a legendary does not play its battlecry or darken the whole board.
+   const quiet=StageIntent.quiet(card)||hero||skill||tier!=null&&secondary&&(!unit||batch?.local);
    if(!opening&&openingOnly(id))return true;
    if(tier!=null&&!opening){
-     if(tier<3)return glint(k,p,point,tier,delay,hit,power,scale);
+     if(tier<3&&!quiet&&!batch?.local)return glint(k,p,point,tier,delay,hit,power,scale);
    }
-   const style=StageFields.get(code);
+   if(!opening&&quiet){
+     const mode=batch?.local||StageIntent.local(StageIntent.role(card,style));
+     const d=hero?750:skill?402:478,beat=hero?229:143;
+     scale*=hero?.78:skill?.52:.64;
+     const seed=style?.seed||p.s||1;
+     ExpMotion.layer(k,p,d,delay,(g,h,t,detail)=>{
+       const z=h/393*scale;
+       g.save();g.translate(point.x,point.y);g.scale(z,z);
+       StageSupport.paint(g,{s:seed,d,tone:p.tone},code,t*d,beat,side,detail,power,false,{...batch,local:mode});
+       if(card?.rarity===3)StageIntent.sign(g,card,t*d,beat,side,power);
+       g.restore()
+     },point,point,Math.ceil(105*scale));
+     return true
+   }
    const custom=unit&&style?.motif==='special';
    const kind=StagePanorama.role(code,p,unit,secondary,batch);
    const local=kind==='local',full=!local&&kind!=='basic';
@@ -156,7 +187,7 @@ const CardStage=(()=>{
    const exposure=!local&&StageFields.veil(code,p,side,unit,secondary,hit);
    const accent=!local&&!custom&&!secondary&&style?.motif!=='hellfire'&&p.kind!=='dust'&&p===get(k,id)&&ExpMotion.accent(code,unit);
    // Long source tails beyond the last visible glint need no surface.
-   const duration=local?Math.min(p.d,hit+718):p.d;
+   const duration=local?Math.min(p.d,hit+718):unit&&tier===3&&!custom?Math.min(p.d,hit+700):p.d;
    ExpMotion.layer(k,p,duration,delay,(g,h,t,detail,dose=1)=>{
      view.dose=dose;
      const z=h/393*scale;
@@ -166,10 +197,12 @@ const CardStage=(()=>{
        if(time>0&&time<1&&(kind!=='impact'||t*p.d>=hit))accent(g,time,.31*power,side)
      }
      paint(g,p,code,t*duration,hit,unit,side,detail,power,secondary,expansion,batch,view);
+     if(card?.rarity===3&&(!unit||custom)&&!batch?.index)
+       StageIntent.sign(g,card,t*duration,hit,side,power,custom?1.8:1);
      // Keep the portrait and both stat gems legible during the landing.
      // This affects only the transparent light plane, never card artwork.
      if(unit){
-       const t0=t*p.d-hit,cut=smooth((t0+120)/120)*(1-smooth((t0-300)/1200));
+       const t0=t*duration-hit,cut=smooth((t0+120)/120)*(1-smooth((t0-300)/1200));
        if(cut>0){
          g.globalCompositeOperation='destination-out';g.globalAlpha=cut*.95;
          const r=1/scale;
@@ -189,6 +222,10 @@ const CardStage=(()=>{
    const p=(played?get(k,id):get(k,id,'spawn')||get(k,id,'enter'))||
      (c?.type==='unit'?generic[+!!played]:null);
    if(!p)return;
+   if((!played&&(k.a?.type==='skill'||k.a?.type==='blood'))||c?.type==='location'){
+     start(k,id,point,p,{hit:194,unit:true,delay,side,scale:.83,power:.79,batch:{local:played?'power':'portal'}});
+     return {ms:417,stage:{begin:64,hit:234}}
+   }
    if(c?.type==='unit'&&(openingOnly(c)||c.rarity<3)){
      const silent=openingOnly(c);
      const hit=played?(silent?424:[428,518,671][c.rarity]):262;
@@ -216,7 +253,9 @@ const CardStage=(()=>{
    if(!point||!id||k.hidden||k.preview)return;
    const recorded=get(k,id,'trigger');
    const main=get(k,id);
+   if(!recorded&&!main&&opts.batch?.local)return start(k,id,point,generic[0],{...opts,secondary:true});
    if(!recorded&&!main)return subtle(id)&&event(k,id,'trigger',point,opts);
+   if(opts.batch?.local)return start(k,id,point,recorded||main,{...opts,secondary:true});
    if(main&&['EX1_559','CORE_EX1_559','LOE_077'].includes(codeOf(id))){
      return start(k,id,point,{...main,d:1080,hit:522},{...opts,unit:true,power:.84,secondary:true})
    }
@@ -229,6 +268,9 @@ const CardStage=(()=>{
    const p=get(k,id,channel);
    // The fallback for a printed minion is always a small tier-specific
    // response. Never look up a full field track for a secondary event.
+   if(!p&&(StageIntent.quiet(E.byCode(codeOf(id)))||E.byCode(codeOf(id))?.type==='hero')&&!opts.opening){
+     return !!point&&start(k,id,point,generic[0],{...opts,secondary:true})
+   }
    if(!p&&subtle(id)&&!opts.opening){
      if(point&&!openingOnly(id)&&['trigger','death','main'].includes(channel))
        start(k,id,point,generic[0],{...opts,hit:98,unit:true,secondary:true,scale:(opts.scale??1)*.72});

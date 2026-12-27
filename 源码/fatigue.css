@@ -1,0 +1,38 @@
+/* The orange light sits inside the original deck slot. */
+#shell main.match .battle .heroRow .pile.spentPile.depleted{
+ filter:none;background:transparent;box-shadow:none;overflow:visible
+}
+.spentCrest{
+ position:absolute;inset:1% 13%;pointer-events:none;border-radius:42% / 15%;
+ background:radial-gradient(ellipse at 50% 65%,#f1440a 9%,#ff7213 50%,#ffd962 82%),
+            linear-gradient(#ffc857,#fe540d);
+ box-shadow:0 0 .4cqh .32cqh #fff3af,0 0 1.45cqh .64cqh #ff951b,0 0 3.5cqh .22cqh #ff4c00b0,
+            inset 0 0 1.1cqh .43cqh #fff599,inset .2cqh .1cqh 1.8cqh .77cqh #ffae1d
+}
+.spentCrest:after{
+ content:"";position:absolute;inset:8% 15%;border-radius:50%;
+ background:radial-gradient(ellipse 58% 52% at 48% 85%,#ffcc4a,transparent),
+ radial-gradient(ellipse 24% 58% at 32% 44%,#ffe4569c,transparent),
+ radial-gradient(ellipse 40% 54% at 67% 47%,#ffd74050,transparent)
+}
+#fx .mv-fatigue,#fx .mv-ashRing{position:absolute;top:0;left:0;pointer-events:none;z-index:16}
+#fx .mv-fatigue{
+ width:29.8cqh;height:45.2cqh;isolation:isolate;
+ text-align:center;font-family:var(--kai);filter:drop-shadow(.45cqh .9cqh .7cqh #240e0cc4)
+}
+.mv-fatigue svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mv-fatigue .emberEyes{filter:drop-shadow(0 0 .55cqh #ff4219)}
+.mv-fatigue b{
+ position:absolute;left:0;right:0;top:44.9%;font-size:3.55cqh;line-height:1.27;
+ letter-spacing:.28cqh;color:#fff2d7;text-shadow:var(--ink)
+}
+.mv-fatigue span{
+ position:absolute;top:59%;left:11%;right:11%;color:#261406;font-size:2.85cqh;font-weight:700;line-height:1.42;
+ text-shadow:0 .15cqh .1cqh #ffeabf88
+}
+
+#fx .mv-ashRing{
+ width:31cqh;aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle,#ffeead00 33%,#ff8b2633 43%,#ff5928ab 55%,#ffce80 58%,#dc27187a 61%,#ec381200 70%);
+ z-index:1
+}

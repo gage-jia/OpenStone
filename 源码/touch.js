@@ -254,9 +254,9 @@ const HandUI=(()=>{
      if(spent&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)<.3&&Math.abs(a.angle-b.angle)<.1)return;
      el.style.transformOrigin=(b.x+r.left-hit.left)+'px '+(b.y+r.top-hit.top)+'px';
      const start='translate3d('+(a.x-b.x)+'px,'+(a.y-b.y)+'px,0) rotate('+(a.angle-b.angle)+'deg) scale('+(a.w/b.w)+','+(a.h/b.h)+')';
-     const duration=spent?296:(open?263:218)+Math.min(6,open?i:cards.length-i-1)*8;
+     const duration=spent?252:(open?236:194)+Math.min(6,open?i:cards.length-i-1)*8;
      const hop=Math.min(b.h*.078,Math.hypot(a.x-b.x,a.y-b.y)*.055);
-     const settleAt='translate3d('+((b.x-a.x)*.016)+'px,'+(-hop*.26)+'px,0) rotate('+((b.angle-a.angle)*.036)+'deg) scale(1.012)';
+     const settleAt='translate3d('+((b.x-a.x)*.016)+'px,'+(-hop*.15)+'px,0) rotate('+((b.angle-a.angle)*.036)+'deg) scale(1.004)';
      const anim=animate(el,[
        {transform:start,easing:'cubic-bezier(.3,.13,.33,1)'},
        {transform:settleAt,offset:.83,easing:'ease-in-out'},
@@ -278,7 +278,7 @@ const HandUI=(()=>{
    if(!e.isPrimary)return;
    readingTap=!!e.target.closest('.battle .track [data-history]');
    // A new physical press can follow a long press without a debounce delay.
-   if(isMatch()&&e.target.closest('.battle'))ignoreClick=0;
+   if(isMatch()&&e.target.closest('.battle,.choiceLayer'))ignoreClick=0;
  },true);
  document.addEventListener('click',e=>{
    if(readingTap&&(e.detail||e.pointerType)){readingTap=false;e.stopImmediatePropagation()}
@@ -302,7 +302,7 @@ const HandUI=(()=>{
  function cardArt(k,c,cost,kind){
    const p=run.s.p[0];
    c??=C(p.hand[k]);cost??=E.cost(run.s,p,k);kind??=E.payment(run.s,p,k);
-   const price=cost===(C(c.originalId)||c).cost&&kind==='mana'?'':fee(cost,kind);
+   const price=printed(c)?CardInk.cost(c,cost,kind):'';
    return printed(c)?handFace(c)+(!c.xDonor?ActiveText.face(run.s,p,c,k):"")+price:
      '<span class="heldToken">'+artOf(c)+fee(cost,kind)+'<b>'+c.name+'</b>'+stats(c)+'</span>';
  }
@@ -317,7 +317,7 @@ const HandUI=(()=>{
    const owner=run.s.p[unit?.side??0];
    const live=unit&&unit.hp&&!unit.location?{...c,originalId:c.originalId||c.id,atk:unit.atk,hp:unit.hp}:c;
    const info=unit&&!c.xDonor?ActiveText.face(run.s,owner,c,-1,unit):'';
-   const art=printed(c)?(unit?handFace(live)+info:cardArt(d.k)):PlayHistory.cardView(c);
+   const art=printed(c)?(unit?handFace(live)+info+CardInk.cost(c):cardArt(d.k)):PlayHistory.cardView(c);
    const panel=ActiveText.panel(run.s,owner,c,unit);
    if(panel)pane.classList.add('hasPowers');
    pane.innerHTML='<div class="readCard recordPeek">'+art+'</div>'+panel;
@@ -384,24 +384,24 @@ const HandUI=(()=>{
      // Keep the face still for that transfer, then follow every new delta.
      if(d.readLift){d.pick.x-=d.dx;d.pick.y-=d.dy}
    }
-   const rise=d.mouse?78:158;
+   const rise=d.mouse?83:148;
    const travel=d.readLift?Math.max(0,(d.travel-.12)/.88):d.travel;
    const t=moving?clamp(Math.max((now-d.lift)/rise,travel),0,1):1;
    const ease=smooth(t);
    // Let the art finish lifting at its original pace while the contact
    // point already follows the finger. A fast flick can skip the lift.
-   const grip=d.touch&&moving?smooth(clamp(Math.max((now-d.lift)/(d.readLift?128:96),travel),0,1)):ease;
+   const grip=d.touch&&moving?smooth(clamp(Math.max((now-d.lift)/(d.readLift?113:79),travel),0,1)):ease;
    const a=d.pick,b=d.dest,dt=now-d.paintAt;
    d.paintAt=now;
    // The centre tracks the latest finger sample immediately. Only the
    // rotation has inertia. Use elapsed time so 60/120 Hz settle alike.
-   const decay=moving?Math.exp(-(now-d.movedAt)/56):0;
-   const follow=moving?1-Math.exp(-dt/29):1;
+   const decay=moving?Math.exp(-(now-d.movedAt)/42):0;
+   const follow=moving?1-Math.exp(-dt/38):1;
    d.angle=mix(d.angle,d.bank*decay,follow);
    d.yaw=mix(d.yaw,d.turn*decay,follow);
    const turning=Math.max(Math.abs(d.angle),Math.abs(d.yaw),Math.abs(d.turn)*decay,Math.abs(d.bank)*decay)>.09;
    if(!turning)d.yaw=d.angle=0;
-   const size=moving&&!d.readLift?1+.022*Math.sin(Math.PI*t):1;
+   const size=moving&&!d.readLift?1+.009*Math.sin(Math.PI*t):1;
    // Start exactly at the visible fan angle and grab point. Only blend the
    // finger offset and screen margins, never two different pointer samples.
    // Clamping to full carry height on frame one would jump half a card.
@@ -647,7 +647,7 @@ const HandUI=(()=>{
      d.pick=reading?{...bounds(reading,d.shell),angle:0}:pose(d.el,d.shell);
      d.card=C(run.s.p[0].hand[d.k]);
      d.pile=$('.h0 .pile');d.pileRect=box(d.pile);
-     const h=d.shell.height*(d.places.length?.372:.447);
+     const h=d.shell.height*(d.places.length?.395:.452);
      d.carry={w:h*256/388,h};
      if(d.places.length)rowSnapshot(d);
    }
@@ -681,7 +681,10 @@ const HandUI=(()=>{
      d.el.classList.add('handCasting');
    }
    try{main.setPointerCapture(d.id)}catch{}
-   if(d.touch&&d.commits.length)arenaPulse('grab');
+   if(d.commits.length){
+     if(cards&&canMove())S.fx('grip',.43);
+     if(d.touch)arenaPulse('grab');
+   }
  }
  function aimArrow(){
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -889,8 +892,8 @@ const HandUI=(()=>{
        // The outside cards also turn gently when lifted straight upwards.
        const now=performance.now(),rate=1000/(h*Math.max(8,now-d.movedAt));
        const vx=(x-d.prevX)*rate,vy=(y-d.prevY)*rate;
-       d.bank=clamp(vx*1.24,-6.4,6.4);
-       d.turn=clamp(vx*4.5+clamp(d.pick.angle*.08,-1,1)*clamp(vy*1.6,-7,7),-20,20);
+       d.bank=clamp(vx*.83,-3.8,3.8);
+       d.turn=clamp(vx*2.6+clamp(d.pick.angle*.08,-1,1)*clamp(vy*1.16,-5,5),-11,11);
        d.prevX=x;d.prevY=y;d.movedAt=now;
      }
      d.travel=Math.max(d.travel,travel);d.dx=dx;d.dy=dy;

@@ -38,7 +38,7 @@
  const drawCard=(s,p,test,patch)=>drawWhere(s,p,test,patch);
  const hold=(s,p,c,mark)=>{if(give(s,p,c))followCard(s,p,p.hand.length-1,mark)};
  const nextDraw=(s,p,patch)=>{const i=p.hand.length;draw(s,p);if(p.hand.length>i&&patch)modifyHand(s,p,i,patch);return card(p.hand[i])};
- const shuffleIn=(s,p,id)=>{if(!id)return;p.deck.push(id);shuffle(p.deck,s);shuffled(s,p)};
+ const shuffleIn=(s,p,id)=>{if(!id)return;p.deck.push(id);shuffleDeck(s,p)};
  const pickFrom=(s,p,f,extra)=>discover(s,p,pool(p,f),extra);
  const takeCard=(s,p,c,patch)=>{
    const i=p.deck.lastIndexOf(c.id);if(i===-1)return;
@@ -47,7 +47,7 @@
  const bounce=(s,t,p=s.p[t.side],patch=null)=>{
    const owner=s.p[t.side],i=owner.board.indexOf(t);if(i<0)return;
    if(p.hand.length===10){destroy(s,t);return}
-   owner.board.splice(i,1);give(s,p,patch?modifyCard(t.id,patch):t.id);
+   owner.board.splice(i,1);give(s,p,patch?modifyCard(t.id,patch):t.id,false,t.uid);
  };
  const clone=(s,p,u)=>{
    if(!alive(u))return null;
@@ -55,10 +55,7 @@
    const keep={uid:v.uid,side:p.side,fresh:true,attacks:0,ready:!!(u.rush||u.haste)};
    Object.assign(v,JSON.parse(JSON.stringify(u)),keep);return v;
  };
- const fatigue=(s,p)=>{
-   p.fatigue++;log(s,'fatigue',p.side,label(p)+'英雄疲劳（'+p.fatigue+'）',{target:p.uid,value:p.fatigue});
-   damage(s,p,p.fatigue,{uid:p.uid,side:p.side,fatigue:true});
- };
+ const fatigue=resolveFatigue;
  const schools=p=>new Set(p.history.map(id=>card(id)?.spellSchool).filter(Boolean));
  // The location itself has all three deckbuilding runes, but its own placement must not unlock it.
  const rune=(p,i)=>p.history.some(id=>card(id)?.code!=='BE_780'&&card(id)?.runes?.[i]>0);
@@ -213,7 +210,7 @@
  act('CORE_LOOT_309',(s,p)=>{
    armor(s,p,6);
    const i=pickOne(s,p.deck.map((id,i)=>minion(card(id))&&card(id).cost<=4?i:-1).filter(i=>i>=0));
-   if(i!=null&&openSlots(p))summon(s,p,p.deck.splice(i,1)[0])
+   if(i!=null&&openSlots(p))summonFrom(s,p,'deck',p.deck.splice(i,1)[0])
  });
  const tree=c=>c?.name==='树人';
  hooks.summon.push((s,p,q,u)=>{if(u&&tree(card(u.id)))p.trees=(p.trees||0)+1});
@@ -256,11 +253,6 @@
  reg('JAIL_EVENT_101hp',{flags:{heroSkill:{name:'坍缩之星',text:'随机对一个敌人造成2点伤害。每当你召唤一个恶魔，复原此技能。',cost:1}},skill:(s,p,q)=>damage(s,pickOne(s,enemies(q)),p.starDamage||2)});
  hooks.summon.push((s,p,q,u)=>{if(p.powerOverride&&p.powerOverride===idOf('JAIL_EVENT_101hp')&&belongs(u,'恶魔'))p.used=false});
  act('TTN_845',(s,p)=>pickFrom(s,p,c=>spell(c)&&c.cost<=3,{castPick:'shuffleSpell'}));
- hooks.draw.push((s,p,q,c,i)=>{
-   if(!p.castOnPick?.includes(c.id)||p.hand[i]!==c.id)return;
-   p.castOnPick.splice(p.castOnPick.indexOf(c.id),1);takeFromHand(p,i);
-   playFree(s,p,c);draw(s,p);
- });
  act('WW_403',(s,p,q,t)=>{hit(s,p,t,3);if(expQuick(s,p)){queue(q,'any',-1);q.castFees.at(-1).after=-1}},'any');
  act('BE_877',(s,p,q,t)=>hit(s,p,t,2),'any',{flags:{lifesteal:true},cost:(s,p)=>p.lostMinionOn===s.turn?0:byCode('BE_877').cost});
  act('TTN_865',(s,p)=>draw(s,p,2));
@@ -299,11 +291,15 @@
  });
  act('CORE_EX1_606',(s,p)=>{armor(s,p,5);draw(s,p)});
  act('WW_348',(s,p,q,t)=>{
-   const targets=unitList(p,q);
-   const first=t||pickOne(s,targets);hit(s,p,first,3);
-   const next=sample(s,targets.filter(v=>v!==first&&alive(v)),2);
-   if(t)selectUnit(s,p,targets.filter(v=>v!==t&&validTarget(p,v,true)),{castTarget:'bomb',first:t.uid,title:'再造成2点伤害',n:sd(p,2)});
-   else next.forEach((v,i)=>hit(s,p,v,2-i))
+   // Each shot can hit a surviving target again. A dead or untargetable
+   // minion must disappear before the next selection.
+   if(t){
+     hit(s,p,t,3);
+     selectUnit(s,p,unitList(p,q).filter(v=>validTarget(p,v,true)),{castTarget:'bomb',title:'再造成2点伤害',n:sd(p,2)})
+   }else for(const n of [3,2,1]){
+     const next=pickOne(s,unitList(p,q).filter(alive));if(!next)break;
+     hit(s,p,next,n)
+   }
  },(s,p,q,i)=>expQuick(s,p,i)?unitList(p,q):null);
  act('WW_380',(s,p,q,t)=>{destroy(s,t);expDig(s,p)},wounded);
  act('BE_042',(s,p)=>tempAttack(s,p,4),null,{payment:()=> 'armor'});
@@ -545,7 +541,7 @@
  hooks.end.push((s,p)=>{for(const x of p.castWords||[])x.after=-1});
  act('CORE_AT_055',(s,p,q,t)=>heal(s,t,5),'any');
  act('END_027',(s,p)=>{
-   const past=library.filter(c=>c.group==='起始牌组补充'&&c.hp&&hasType(c,'龙')&&isPast(c));
+   const past=pastCards(c=>c.hp&&hasType(c,'龙'));
    darkDiscover(s,p,past);
  });
  act('BE_220',(s,p)=>rep(2,()=>give(s,p,pick(s,c=>spell(c)&&shadow(c)))));
@@ -659,7 +655,7 @@
  act('BE_780',(s,p)=>summonAt(s,p,5),'space',{can:(s,p)=>[0,1,2].every(i=>rune(p,i))});
  act('BE_251',(s,p)=>{const c=nextDraw(s,p);if(c&&!c.hp)extraMana(p,2)});
  act('TIME_890t2',(s,p)=>rep(2,()=>summonAt(s,p,8)),'space',{cost:(s,p)=>is(p.weapon,'TIME_890t')?0:10});
- act('TIME_852t3',(s,p)=>{for(const id of p.deaths)if(hasType(card(id),'龙'))summon(s,p,id)},'space');
+ act('TIME_852t3',(s,p)=>{for(const id of p.deaths)if(hasType(card(id),'龙'))summonFrom(s,p,'grave',id)},'space');
  for(const suffix of ['','t']){
    act('TIME_211t1'+suffix,(s,p)=>{
      rep(10-p.hand.length,()=>{
@@ -833,7 +829,7 @@
        const atk=t.atk,hp=t.hp;statsTo(t,a.atk,a.hp);statsTo(a,atk,hp)
      }else{
        damage(s,t,ch.n);
-       if(ch.castTarget==='bomb')selectUnit(s,p,unitList(p,q).filter(v=>v.uid!==ch.first&&v!==t&&validTarget(p,v,true)),{castTarget:'last',title:'再造成1点伤害',n:ch.n-1})
+       if(ch.castTarget==='bomb')selectUnit(s,p,unitList(p,q).filter(v=>validTarget(p,v,true)),{castTarget:'last',title:'再造成1点伤害',n:ch.n-1})
      }
      return true
    }
@@ -857,7 +853,7 @@
      case 'shuffleSpell':{
        give(s,p,c);
        const id=modifyCard(c,{setCost:c.cost});
-       (p.castOnPick??=[]).push(id,id);p.deck.push(id,id);shuffle(p.deck,s);shuffled(s,p,2);break;
+       (p.castOnPick??=[]).push(id,id);p.deck.push(id,id);shuffleDeck(s,p,2,'choice');break;
      }
      case 'taunt':give(s,p,modifyCard(c,{atk:1,hp:2}));break;
      case 'frack':{
@@ -901,10 +897,11 @@
 
 function expSplitSoul(s,pile){
  const soul=byCode('CATA_EVENT_110').id;
- if(!pile.includes(soul))return;
+ let added=0;
+ if(!pile.includes(soul))return added;
  for(let i=pile.length-1;i>=0;i--)if(pile[i]===soul){
    const ids=[2,3,4,5,6,7].map(n=>byCode('CATA_EVENT_110t'+n).id);
-   pile.splice(i,1,...ids);
+   pile.splice(i,1,...ids);added+=ids.length;
  }
- shuffle(pile,s);
+ shuffle(pile,s);return added;
 }

@@ -1,32 +1,39 @@
-/* Fit inside the printed parchment without painting over the name, tribe,
-   mana crystal, rarity gem or live stat dice. */
-.liveRules{
- position:absolute;display:grid;place-items:center;pointer-events:none;
- container-type:inline-size;inset:61.3% 17% 20.4%;isolation:isolate;
- color:#25180e;text-align:center;text-shadow:none;letter-spacing:normal;
- -webkit-text-stroke:0;line-height:1.08
+/* The svg has the very same viewBox as the underlying print. Its own
+   preserveAspectRatio also follows object-fit:contain in the history rail. */
+#shell svg.inkPlate,#shell .battle .hand .handcard .handStock svg.inkPlate.mana,
+#shell #fx :is(.handFlight,.readCard,.mv-card)>.inkPlate.mana{
+ display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+ border:0;background:none;outline:none;box-shadow:none;filter:none;
+ margin:0;padding:0;box-sizing:border-box;transform:none;aspect-ratio:auto;
+ text-shadow:none;letter-spacing:normal;-webkit-text-stroke:0;z-index:1;
+ border-radius:0;overflow:visible;font-weight:400;
 }
-.liveRules:before{
- content:"";position:absolute;inset:0;z-index:-1;border-radius:6% / 14%;
- background:radial-gradient(ellipse at 51% 60%,#d1bfaa 3%,#cbb9a4 48%,#b4a18e 100%);
- -webkit-mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent);
- mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent)
+#shell svg.inkPlate image{pointer-events:none}
+#shell svg.inkPlate.inkStats{z-index:2}
+#shell svg.inkPlate.liveRules text{
+ fill:#2d2017;font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+ font-weight:400;text-shadow:none;stroke:none;text-rendering:geometricPrecision
 }
-.liveRules.unitRules:before{
- clip-path:polygon(0 0,100% 0,100% 72%,94% 78%,89% 92%,87% 100%,15% 100%,11% 90%,7% 84%,0 80%)
+#shell svg.inkPlate.liveRules.weaponRules text{fill:#ebe5dc}
+#shell svg.inkPlate.liveRules text.ruleProgress{font-style:italic}
+#shell svg.inkPlate .inkValue{
+ stroke:#1b1210;fill:#fffefb;font-family:ArenaFigures,Georgia,serif;font-weight:700;
+ font-synthesis:none;paint-order:stroke fill;stroke-linejoin:round;
+ text-shadow:0 2px 1px #100a07;letter-spacing:0
 }
-.liveRules.spellRules{inset:62.4% 20.1% 20.3%}
-.liveRules.spellRules:before{
- background:radial-gradient(ellipse at 50% 56%,#d9c6ae,#c9b6a1 72%,#b6a38f)
+#shell svg.inkCost .inkValue{stroke:#0d1424}
+#shell svg.inkPlate .inkValue.statDown{fill:#ff4435}
+#shell svg.inkPlate .inkValue.statUp{fill:#67ff32}
+/* Wide values may extend outside the die. Cut just those corners,
+   so changing a three-digit cost to a single one leaves no old strokes. */
+/* Clip in the original 512x776 coordinates. A history slot or a tall
+   popover can have margins above the actual image in object-fit:contain. */
+#shell .face:has(~.inkCost.overWide:not(.heroCost)){--inkLeft:67px}
+#shell .face:has(~.inkStats.cutSword){--inkSword:118px}
+#shell .face:has(~.inkStats.cutLife){--inkLife:394px}
+#shell .face:has(~:is(.inkStats.cutLife,.inkStats.cutSword,.inkCost.overWide:not(.heroCost)))>.basePrint{
+ clip-path:polygon(0 178px,var(--inkLeft,0px) 178px,var(--inkLeft,0px) 0,512px 0,512px 598px,var(--inkLife,512px) 598px,var(--inkLife,512px) 684px,512px 684px,512px 776px,0 776px,0 684px,var(--inkSword,0px) 684px,var(--inkSword,0px) 598px,0 598px)
 }
-.liveRules.emptySheet:before{display:none}
-.liveRules>span{
- display:block;position:relative;width:100%;font:500 7cqw/1.08 "PingFang SC","Microsoft YaHei",sans-serif;
- text-shadow:none;color:inherit;-webkit-text-stroke:0;white-space:nowrap
-}
-.liveRules>span>span{display:block}
-.liveRules strong{font-weight:800}
-.liveRules .ruleProgress{color:#342817;font-style:italic;font-weight:600;font-size:93%}
 #shell .handRead.hasPowers{
  display:flex;align-items:center;justify-content:center;gap:.45cqh;
  background:radial-gradient(closest-side,#150c0540,#12090023 72%,transparent)

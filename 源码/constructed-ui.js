@@ -59,7 +59,7 @@ globalThis.Constructed=(()=>{
      }
    }
    if(top?.a!=='ctDeck:'+val)return;
-   if(cmd==='ctRank')return panel('ctRank:'+val);
+   if(cmd==='ctRank'||cmd==='ctChest')return panel(cmd+':'+val);
    if(cmd!=='ctStart')return;
    const format=mode;
    panels=[];modal();
@@ -82,6 +82,11 @@ globalThis.Constructed=(()=>{
    const [kind,idx]=obj.a.split(':'),d=deck(idx);
    if(!d)return close();
    const s=Ladder.current(),r=s[mode],legend=r.position>0,stars=r.points%3;
+   if(kind==='ctChest'){
+     layer.innerHTML='<div class="shade ctDim"></div><section class="rankPayout" role="dialog" aria-modal="true" aria-label="下月初奖励">'+
+       closeButton()+'<span>下月初</span><b>'+Ladder.gift(r)+' 金币</b></section>';
+     return
+   }
    const rank=Ladder.title(r.points),tier=Math.floor(r.points/30),bonus=Ladder.multiplier(r);
    const wins=(data.constructedHistory||[]).filter(e=>e.mode===mode&&e.idx===d.idx&&e.winner===0).length;
    const starsBar=legend?'传说':[0,1,2].map(i=>'<i class="'+(stars>i?'lit':'')+'">★</i>').join('');
@@ -90,6 +95,7 @@ globalThis.Constructed=(()=>{
        '<span class="rankStars">'+starsBar+'</span><span class="rankArt tier'+tier+'"></span>'+
        '<span class="rankNumber'+(legend?' legend':'')+'">'+(legend?'#'+r.position:10-Math.floor(r.points/3)%10)+'</span>'+
        '<span class="rankBonus">'+(legend?'传说':'×'+bonus)+'</span></span>','rankButton',label(rank+(legend?' 第 '+r.position+' 名':' · '+stars+' 星 · '+bonus+' 倍加成')+' · 段位与奖励'))+
+     b('ctChest:'+idx,'','rankChest',label('下月初奖励'))+
      '<div class="ctReadyWindow">'+heroImage(d.cl)+'</div><span class="rankClass">'+heroImage(d.cl,'Power')+'</span>'+
      '<h2>'+esc(d.name)+'</h2><p>近期获胜　'+wins+' 场</p>'+
      b('ctStart:'+idx,'<span class="ctVisuallyHidden">开始</span>','ctGo',label('开始'))+'</section>';

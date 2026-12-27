@@ -18,7 +18,7 @@
    if(!openSlots(p))return null;
    const id=pickOne(s,p.deck.filter(id=>pred(card(id))));if(!id)return null;
    p.deck.splice(p.deck.lastIndexOf(id),1);
-   return summon(s,p,card(id));
+   return summonFrom(s,p,'deck',card(id));
  };
  const spend=(p,n)=>{if(p.corpses<n)return false;p.corpses-=n;p.usedCorpses=(p.usedCorpses||0)+n;return true};
  const dupe=(s,p,u,rush=false)=>{
@@ -42,8 +42,7 @@
  const edge=(i,p)=>i===0||i===p.hand.length;
  const leech=p=>({side:p.side,lifesteal:true});
  const foreign=(p,c)=>!c.jobs.includes('中立')&&!c.jobs.includes(p.job);
- const bShuffled=(s,p)=>shuffled(s,p);
- const shuffleIn=(s,p,id,n=1)=>{repeat(n,()=>p.deck.push(id));shuffle(p.deck,s);bShuffled(s,p)};
+ const shuffleIn=(s,p,id,n=1,from)=>{repeat(n,()=>p.deck.push(id));shuffleDeck(s,p,n,from,1)};
  const healthChanged=(s,p)=>p.hpChangeTurn===s.turn;
  const mod2=(s,u)=>{if(alive(u)){buff(s,u,2,0);u.stealth=true}};
 
@@ -135,7 +134,7 @@
  play('WW_368',(s,p)=>many(s,p,straw,4),'space');
 
  play('RLK_062',(s,p,q,t,c,u)=>repeat(2,()=>dupe(s,p,u)));
- play('TIME_616',(s,p)=>{const dead=p.deaths.map(card).filter(c=>hasType(c,'亡灵'));const n=Math.max(...dead.map(c=>c.cost));summon(s,p,pickOne(s,dead.filter(c=>c.cost===n)))},'space');
+ play('TIME_616',(s,p)=>{const dead=p.deaths.map(card).filter(c=>hasType(c,'亡灵'));const n=Math.max(...dead.map(c=>c.cost));summonFrom(s,p,'grave',pickOne(s,dead.filter(c=>c.cost===n)))},'space');
  reg('TOY_824',{end:(s,p,q,u)=>spray(s,q,u.atk,u)});
  reg('VAC_429',{cost:(s,p)=>allCold(p,s.p[1-p.side]).length?1:4});
  play('VAC_445',(s,p,q)=>{
@@ -159,7 +158,7 @@
  play('RLK_506',(s,p)=>{const count=Math.min(p.corpses,6,openSlots(p));spend(p,count);many(s,p,foot,count)});
  play('RLK_741',(s,p,q,t,c,u)=>{gainCorpses(s,p,crew(q).length);all(p,q).forEach(v=>{if(v!==u)destroy(s,v)})});
  play('TLC_810',(s,p)=>{const a=dredge(s,p,rattleUnit),b=dredge(s,p,rattleUnit);if(a&&b)strike(s,a,b)});
- death('GDB_468',(s,p,q,u)=>summon(s,p,grave(s,p,c=>!sameCard(c,u.id)&&rattleUnit(c))));
+ death('GDB_468',(s,p,q,u)=>summonFrom(s,p,'grave',grave(s,p,c=>!sameCard(c,u.id)&&rattleUnit(c))));
  reg('VAC_436');
  hooks.play.push((s,p,q,c,u)=>{if(u&&rattleUnit(c)&&has(p,'VAC_436'))u.reborn=true});
  reg('DINO_416');
@@ -213,7 +212,7 @@
    const arr=p.hand.map((id,i)=>card(id).hp?cost(s,p,i):-1),price=Math.max(...arr);
    if(price<0)return;
    const i=pickOne(s,arr.map((val,i)=>val===price?i:-1).filter(i=>i>=0));
-   const n=sd(p,5);damage(s,summon(s,p,card(takeFromHand(p,i))),n);
+   const n=sd(p,5);damage(s,summonFrom(s,p,'hand',card(takeFromHand(p,i))),n);
  },'space');
  death('TOY_606',(s,p,q,u)=>spray(s,q,8,u,true));
  play('DINO_433',(s,p)=>[6,4,2].forEach(n=>summon(s,p,randomUnit(s,n,c=>c.guard))),'space');
@@ -262,7 +261,7 @@
  });
  play('VAC_925',(s,p)=>queue(p,'pirate'));
  reg('VAC_927');
- play('WORK_014',(s,p,q,t)=>{damage(s,t,sd(p,4),leech(p));const x=pickOne(s,cards.filter(c=>demon(c)&&c.cost>=5));if(x)p.deck.push(x.id)},'unit');
+ play('WORK_014',(s,p,q,t)=>{damage(s,t,sd(p,4),leech(p));const x=pickOne(s,cards.filter(c=>demon(c)&&c.cost>=5));if(x){p.deck.push(x.id);deckArrival(s,p,1,'top','hidden')}},'unit');
  play('GDB_902',(s,p,q,t)=>{const n=sd(p,3);all(p,q).forEach(v=>{if(t!==v)damage(s,v,n)})},'unit');
  reg('TLC_840',{afterAttack:(s,p,q,u)=>{if(alive(u))damage(s,q,2,u)}});
  play('VAC_928',(s,p,q,t,c,u,i)=>{const out=edge(i,p);draw(s,p,3);if(!out)draw(s,q,3)});
@@ -290,7 +289,7 @@
    const divers=crew(p).filter(u=>u.bDive);
    if(divers.length){
      p.board=p.board.filter(u=>!divers.includes(u));
-     p.deck.push(...divers.map(u=>u.id));shuffle(p.deck,s);bShuffled(s,p);
+     p.deck.push(...divers.map(u=>u.id));shuffleDeck(s,p,divers.length,'board',1);
    }
  });
  death('EDR_892',(s,p,q,u)=>revivePair(s,p,v=>!sameCard(v,u.id)&&v.cost>=5));
@@ -327,7 +326,7 @@
  const raffle=token(2244,'奖券',0,0,[],{text:'抽到时施放。召唤一个3/3的玩具熊。'},1,{castOnDraw:(s,p)=>summon(s,p,bear),play:(s,p)=>summon(s,p,bear)});
  const bounce=(s,p,t)=>{
    p.board.splice(p.board.indexOf(t),1);
-   if(give(s,p,t.id,true)&&is(t,'EDR_781'))repeat(2,()=>summon(s,p,randomUnit(s,2)));
+   if(give(s,p,t.id,true,t.uid)&&is(t,'EDR_781'))repeat(2,()=>summon(s,p,randomUnit(s,2)));
  };
  const coin=card(2016);
  const knives=(s,p,q)=>{const n=sd(p,1);crew(q).forEach(v=>damage(s,v,n));draw(s,p)};
@@ -336,7 +335,7 @@
  play('ETC_076',(s,p,q,t)=>{bounce(s,p,t);setStats(summon(s,p,dancer),t.atk,t.hp)},'ally');
  play('TIME_039',(s,p,q)=>discover(s,p,q.hand,{z:'stealCopy'}));
  play('TOY_510',(s,p)=>{const c=drawWhere(s,p,c=>c.hp);if(hasType(c,'海盗'))give(s,p,coin)});
- play('TTN_922',(s,p)=>{if(p.hand.length){repeat(Math.min(2,p.hand.length),()=>p.deck.push(takeFromHand(p,0)));shuffle(p.deck,s);bShuffled(s,p)}draw(s,p,3)});
+ play('TTN_922',(s,p)=>{if(p.hand.length){const n=Math.min(2,p.hand.length);repeat(n,()=>p.deck.push(takeFromHand(p,0)));shuffleDeck(s,p,n,'hand',1)}draw(s,p,3)});
  play('VAC_335',(s,p)=>{const a=cards.filter(c=>foreign(p,c)&&c.type==='spell'&&c.cost===1);repeat(2,()=>give(s,p,pickOne(s,a)))});
  play('CS3_005',(s,p,q,t,c)=>{if(q.lastCard)repeat(bCombos(p,c),()=>give(s,p,opponentCopy(q.lastCard)))});
  play('EDR_523',(s,p,q,t)=>{bounce(s,p,t);summon(s,p,spider)},'ally');
@@ -360,7 +359,7 @@
  play('BRM_008',(s,p,q,t,c,u)=>crew(q).filter(v=>v.hp===v.maxHp).forEach(v=>damage(s,v,2,u)));
  play('EDR_524',(s,p,q)=>{
    const id=pickOne(s,q.hand.filter(id=>p.hand.some(other=>sameCard(other,id))));
-   if(id){takeFromHand(q,q.hand.indexOf(id));shuffleIn(s,q,id)}
+   if(id){takeFromHand(q,q.hand.indexOf(id));shuffleIn(s,q,id,1,'hand')}
  });
  reg('FIR_919',{cost:(s,p)=>4-p.played,death:(s,p)=>{p.bPhoenix=(p.bPhoenix||0)+1}});
  hooks.end.push((s,p,q)=>{for(const v of [p,q])if(v.bPhoenix){repeat(v.bPhoenix,()=>give(s,v,byCode('FIR_919')));v.bPhoenix=0}});
@@ -425,9 +424,9 @@
    switch(ch.mode){
      case 'bReborn':{const v=summon(s,p,c);if(v)v.reborn=true;break}
      case 'bLegend':summon(s,p,modifyCard(c,{setAtk:10,setHp:10}));break;
-     case 'bReturn':summon(s,p,c);break;
+     case 'bReturn':summonFrom(s,p,'grave',c);break;
      case 'bTea':give(s,p,c);give(s,p,c);break;
-     case 'bVendor':give(s,p,c);p.deck.push(...ch.ids.filter(id=>id!==c.id));shuffle(p.deck,s);bShuffled(s,p);break;
+     case 'bVendor':{give(s,p,c);const rest=ch.ids.filter(id=>id!==c.id);p.deck.push(...rest);shuffleDeck(s,p,rest.length,'choice',1);break}
      default:return false;
    }
    return true;
@@ -469,11 +468,11 @@
  play('TLC_521',(s,p,q)=>bChoice(s,p,selected(s,q.deck,3),'bDeck','将一张牌置于敌方牌库顶'));
  hooks.choose.push((s,p,ch,c)=>{
    if(ch.mode==='bHand'){
-     const i=p.hand.indexOf(c.id);if(i>=0)shuffleIn(s,p,takeFromHand(p,i));return true;
+     const i=p.hand.indexOf(c.id);if(i>=0)shuffleIn(s,p,takeFromHand(p,i),1,'hand');return true;
    }
    if(ch.mode==='bDeck'){
      const q=s.p[1-p.side],i=q.deck.lastIndexOf(c.id);
-     if(i>=0)q.deck.push(q.deck.splice(i,1)[0]);
+     if(i>=0){q.deck.push(q.deck.splice(i,1)[0]);deckArrival(s,q,1,'top',p.side?'hidden':'effect')}
      return true;
    }
    return false;
@@ -542,7 +541,7 @@
  play('DMF_238',(s,p)=>summon(s,p,holy));
  reg('GDB_726',{play:(s,p)=>cheaper(s,p),death:(s,p)=>cheaper(s,p)});
  death('VAC_330',(s,p)=>give(s,p,coin));
- reg('DINO_408',{play:(s,p)=>{if(p.hand.length)shuffleIn(s,p,takeFromHand(p,0))},death:(s,p)=>draw(s,p,2)});
+ reg('DINO_408',{play:(s,p)=>{if(p.hand.length)shuffleIn(s,p,takeFromHand(p,0),1,'hand')},death:(s,p)=>draw(s,p,2)});
  play('EDR_812',(s,p)=>{
    const rune=card(p.lastCard)?.runeCost,w=p.weapon;
    if(w&&rune)modifyWeapon(s,p,w.atk+(rune.unholy?1:0),w.durability+(rune.blood?1:0));
@@ -653,7 +652,7 @@
  hooks.summon.push((s,p,q,u)=>{if(p.bZergBoost&&bZerg(card(u.id)))buff(s,u,p.bZergBoost,0)});
  play('SC_018',(s,p,q,t,c,u)=>{
    const i=pickOne(s,bSlots(q,bUnit));if(i==null||!openSlots(q))return;
-   const victim=summon(s,q,takeFromHand(q,i));
+   const victim=summonFrom(s,q,'hand',takeFromHand(q,i));
    const team=crew(p).filter(v=>v!==u&&bZerg(card(v.id)));
    team.forEach(v=>v.reborn=true);
    for(const v of team)if(alive(v)&&alive(victim))strike(s,v,victim);
@@ -725,7 +724,7 @@
  play('TOY_607',(s,p,q)=>{
    const set=[];
    for(const id of p.deaths)if(bMech(card(id))&&card(id).cost>=5&&!set.some(old=>sameCard(old,id)))set.push(id);
-   for(const u of selected(s,set,2).map(id=>summon(s,p,id)))if(alive(u))strike(s,u,pickOne(s,enemies(q)));
+   for(const u of selected(s,set,2).map(id=>summonFrom(s,p,'grave',id)))if(alive(u))strike(s,u,pickOne(s,enemies(q)));
  });
  const bDrink=n=>(s,p)=>{bUnitBuff(s,p,{atk:2,hp:1});if(n>1)give(s,p,2510-n)};
  for(const n of [2,1])token(2509-n,'腱力金杯',0,0,[],{text:'使你手牌中的一张随从牌获得+2/+1。（还剩'+n+'杯！）'},1,{play:bDrink(n)});
@@ -810,7 +809,7 @@
  hooks.end.push((s,p)=>{if(p.weapon?.bVenom){delete p.weapon.bVenom;delete p.weapon.poison}});
  play('EDR_527',(s,p,q)=>selected(s,q.deck,10-p.hand.length).forEach(id=>give(s,p,opponentCopy(id,{cost:-3}))));
  play('GDB_467',(s,p)=>{
-   p.deck=shuffle(p.deck.concat(p.hand).map(id=>modifyCard(id,{cost:-3})),s);if(p.hand.length)bShuffled(s,p);p.hand=[];p.follow=[];
+   p.deck=p.deck.concat(p.hand).map(id=>modifyCard(id,{cost:-3}));shuffleDeck(s,p,p.hand.length,'hand',Number(!!p.hand.length));p.hand=[];p.follow=[];
  });
  play('GDB_881',(s,p,q,t)=>{damage(s,t,sd(p,3));bHand(s,p,comboCard,{cost:-1})},'unit');
  play('MIS_708',(s,p)=>bPack(s,p,c=>foreign(p,c)));
@@ -874,7 +873,7 @@
      const c=pickOne(s,cards.filter(x=>x.jobs.includes(job)&&!x.jobs.includes(p.job)&&!x.generatedOnly));
      if(c)added.push(modifyCard(c,{setCost:1}));
    }
-   p.deck.push(...added);shuffle(p.deck,s);bShuffled(s,p);drawWhere(s,p,c=>added.includes(c.id));
+   p.deck.push(...added);shuffleDeck(s,p,added.length,'hidden',1);drawWhere(s,p,c=>added.includes(c.id));
  });
 
  // 亡语、击杀记录和每局持续生效的攻击力。
@@ -1080,7 +1079,7 @@
    for(const direction of [-1,1]){
      let index=i+(direction===-1?-1:0);
      while(openSlots(p)&&card(p.hand[index])?.bCrew){
-       summon(s,p,takeFromHand(p,index));
+       summonFrom(s,p,'hand',takeFromHand(p,index));
        if(direction===-1){i--;index--}
      }
    }
@@ -1089,7 +1088,7 @@
  const bCrewCards=['引擎','战术','火力','舰桥','通信','科研','医疗','运营'].map((name,i)=>
    token(2530+i,name+'组乘务员',4,4,['德莱尼'],{bCrew:true,[bCrewKeys[i]]:true,text:words[bCrewKeys[i]]+'。战吼：召唤所有接邻的乘务员。'},4,{play:bCrewPlay}));
  const bMate=(s,p)=>give(s,p,pickOne(s,bCrewCards));
- reg('GDB_117',{play:(s,p)=>{p.deck.push(...bCrewCards.map(c=>c.id));shuffle(p.deck,s);bShuffled(s,p)},
+ reg('GDB_117',{play:(s,p)=>{p.deck.push(...bCrewCards.map(c=>c.id));shuffleDeck(s,p,bCrewCards.length,'effect',1)},
     death:(s,p)=>repeat(2,()=>drawWhere(s,p,c=>c.bCrew))});
  play('GDB_119',(s,p)=>{
    bMate(s,p);give(s,p,pickOne(s,cards.filter(c=>!c.generatedOnly&&demon(c)&&c.cost<=3)));bMate(s,p);
@@ -1118,7 +1117,7 @@
    if(ch.mode==='bCremate'){give(s,p,modifyCard(c,{cost:-2}));return true}
    if(ch.mode==='bDarkDemon'){
      const rest=ch.ids.filter(id=>id!==c.id);
-     if(rest.length){p.deck.push(...rest);shuffle(p.deck,s);bShuffled(s,p)}
+     if(rest.length){p.deck.push(...rest);shuffleDeck(s,p,rest.length,'choice',1)}
      give(s,p,c);return true;
    }
    return false;
@@ -1296,7 +1295,7 @@
    const steps=[base];
    for(let i=1;i<=2*threshold;i++){
      const level=1+Math.floor(i/threshold),text=description(level)+(level<3?'（还需'+(threshold-i%threshold)+(threshold===5?'份残骸':'次英雄攻击')+'升级。）':'');
-     steps.push(token(start+i-1,['小型','','大型'][level-1]+name,0,0,[],{code,jobs:base.jobs,text},base.cost,
+     steps.push(token(start+i-1,['小型','','大型'][level-1]+name,0,0,[],{code,jobs:base.jobs,text,handUpgrade:true},base.cost,
        {play:(s,p)=>effect(s,p,level)}));
    }
    return (s,p,n)=>{
@@ -1304,7 +1303,7 @@
        const id=p.hand[i],c=card(id);if(c.code!==code)continue;
        const j=steps.findIndex(x=>sameCard(x,id));if(j<0)continue;
        const next=steps[Math.min(steps.length-1,j+n)];
-       p.hand[i]=id-originalId(id)+next.id+(c.golden?5000:0);
+       p.hand[i]=changeSpellFace(c,next.id);
      }
    };
  };
@@ -1342,7 +1341,7 @@
      if(c.id===bMore.id)bBookPage(s,p,ch.offset+2);
      else{
        const i=p.hand.indexOf(c.id,ch.offset);
-       if(i>=0)shuffleIn(s,p,takeFromHand(p,i));
+       if(i>=0)shuffleIn(s,p,takeFromHand(p,i),1,'hand');
      }
      return true;
    }
@@ -1356,7 +1355,7 @@
  const bHolyTotal=p=>p.history.filter(id=>sacred(card(id))).length;
  const bBigBot=token(2587,'灯火机器人',8,8,['机械'],{text:byCode('MIS_918').text.replace('扩大','')},8,{cost:(s,p)=>8-bHolyTotal(p)});
  reg('MIS_918',{cost:(s,p)=>5-bHolyTotal(p),play:(s,p)=>give(s,p,bBigBot)});
- const bPast=fn=>cards.filter(c=>!c.generatedOnly&&isPast(c)&&fn(c));
+ const bPast=fn=>pastCards(fn);
  play('MIS_700',(s,p)=>discover(s,p,bPast(c=>c.jobs.includes('圣骑士')&&c.type==='weapon').map(c=>modifyCard(c,{atk:1,hp:1}))));
  death('TIME_444',(s,p)=>give(s,p,pickOne(s,bPast(demon))));
  play('TIME_711',(s,p,q,t,combo)=>{
@@ -1397,7 +1396,7 @@
      }
      if(c.code!=='FIR_914')continue;
      if(c.bLevel===3)discardAt(s,p,i);
-     else p.hand[i]=c.id-originalId(c)+(c.bLevel===2?2589:2588)+(c.golden?5000:0);
+     else p.hand[i]=changeSpellFace(c,c.bLevel===2?2589:2588);
    }
  });
 

@@ -7,6 +7,7 @@ const ActiveText=(()=>{
  const addSpellPower=(p,c,n,i)=>n+(i<0||!p?0:E.spellDamage(p,c));
  function text(s,p,c,index=-1,unit=null){
    if(!c||unit?.silenced)return '';
+   if(c.aLevel||c.bLevel||c.handUpgrade)return c.text;
    // History, card flight and the book can render without a live owner.
    // Only read the private payload of this copy in those views.
    if(c.payloadKind==='craft'&&c.components)return c.components.map(x=>x.text).join('\n');
@@ -96,38 +97,10 @@ const ActiveText=(()=>{
    }
    return ''
  }
- // Render complete Chinese lines in the original rules box. Digit groups
- // (including costs and stats) stay intact even if a counter gains a digit.
- const measure=s=>Array.from(s).reduce((n,ch)=>n+(/[ -~]/.test(ch)?.61:1),0);
- const words=t=>t.match(/[0-9+./]+|[（「“]?[^（「“][，。！？：）」”]*/gu)||[];
- function wrap(t,max){
-   const lines=[];
-   for(const paragraph of t.split('\n')){
-     let line='';
-     for(const word of words(paragraph)){
-       if(line&&measure(line+word)>max){lines.push(line);line=''}
-       line+=word
-     }
-     if(line)lines.push(line)
-   }
-   return lines
- }
  function face(s,p,c,index=-1,unit=null){
    const t=text(s,p,c,index,unit);
-   if(!t||t===c.text&&!c.payload)return '';
-   const spell=c.type==='spell';
-   let lines,size;
-   for(let scale=spell?11:9.5;scale>=3;scale-=.25){
-     size=scale;lines=wrap(t,95/scale);
-     if(lines.length*size*1.08<=(spell?42:40))break
-   }
-   const line=str=>{
-     const note=str.startsWith('（');
-     const html=escape(str).replace(/古神|战吼|吸血|冻结|免疫|法术伤害|突袭|冲锋|圣盾|亡语/g,'<strong>$&</strong>');
-     return '<span'+(note?' class="ruleProgress"':'')+'>'+html+'</span>'
-   };
-   const paper=c.faceCode==='VAC_523t'?' emptySheet':'';
-   return '<span class="liveRules '+(spell?'spellRules':'unitRules')+paper+'"><span style="font-size:'+size+'cqw">'+lines.map(line).join('')+'</span></span>'
+   if(!t||t===c.text&&!c.payload&&!c.aLevel&&!c.bLevel&&!c.handUpgrade||c.tMech||c.xDonor)return '';
+   return CardInk.rules(c,t)
  }
  // Compute the effect which this slot can perform now. The order of the
  // consumed slots matters for Norgannon's doubling, not the layout order.
@@ -185,4 +158,128 @@ const ActiveText=(()=>{
    return '<aside class="powerGrid" aria-label="'+(old?'古神':'泰坦')+'技能"><div>'+left.join('')+'</div><div>'+right.join('')+'</div></aside>'
  }
  return {text,face,panel}
+})();
+
+// The original 512 by 776 print is the coordinate space for every live
+// inscription. Reuse an empty vellum from the same set and the blank dice
+// on the modular print. These are local references, not additional assets.
+const CardInk=(()=>{
+ const vellum=new Map();
+ for(const c of E.library){
+   if(c.type==='unit'&&!c.text&&!c.tribes?.length&&!c.adventureOnly&&c.code&&
+      c.set&&!vellum.has(c.set))vellum.set(c.set,c.code);
+ }
+ const sprite=(code,polygon,transform='')=>{
+   const c=E.byCode(code);
+   if(!c)return '';
+   return '<image width="512" height="776" href="'+fullFaceURL(c)+'" style="clip-path:polygon('+polygon+')"'+
+     (transform?' transform="'+transform+'"':'')+'/>';
+ };
+ function plane(kind,body){
+   return '<svg aria-hidden="true" focusable="false" class="inkPlate '+kind+'" viewBox="0 0 512 776">'+body+'</svg>'
+ }
+ function rules(c,text,kind=''){
+   if(!text)return '';
+   const spell=c.type==='spell',metal=c.type==='weapon';
+   const substrate=c.set==='CORE'?'CS2_200':vellum.get(c.set)||'CS2_200';
+   const paper=spell?'VAC_523t':metal?'CS2_091':substrate;
+   // The small saddle in the upper edge keeps the original rarity gem.
+   const region=spell?'104px 502px,163px 481px,230px 476px,247px 482px,265px 482px,280px 476px,350px 482px,407px 502px,407px 627px,105px 627px':
+     metal?'113px 480px,398px 480px,398px 604px,113px 604px':
+     '89px 492px,99px 469px,232px 469px,246px 475px,266px 475px,281px 469px,411px 469px,423px 488px,423px 567px,390px 624px,126px 624px,89px 579px';
+   const base=c.extraFace?c:E.byCode(printCode(c))||c;
+   const empty=!base.text||c.faceCode==='VAC_523t';
+   const backdrop=empty?'':sprite(paper,region);
+   const title=c.xHalf==='zombie'?sprite('ICC_828t','70px 385px,156px 374px,274px 367px,378px 364px,437px 381px,430px 445px,336px 425px,190px 440px,78px 452px'):'';
+   const words=t=>t.match(/[（「“]?(?:[-+0-9./]+|[^（「“])[，。！？：、）」”]*/gu)||[];
+   const width=str=>Array.from(str).reduce((n,ch)=>n+(/[ -~]/.test(ch)?.6:1),0);
+   const usable=spell?284:metal?278:317;
+   const height=spell?125:metal?116:133;
+   let rows,size;
+   for(size=spell?33:31;size>=10;size-=.5){
+     rows=[];
+     for(const para of text.split('\n')){
+       let row='';
+       for(const word of words(para)){
+         if(row&&width(row+word)*size>usable){rows.push(row);row=''}
+         row+=word;
+       }
+       if(row)rows.push(row)
+     }
+     if(rows.length*size*1.075<=height)break;
+   }
+   // Keep the print's light regular weight. Only rules keywords have
+   // emphasis. Narrow counters use one baseline with their surrounding text.
+   const letters=rows.map((line,i)=>{
+     const note=line.startsWith('（')&&/已|还剩|当前|本局|每回合/.test(line);
+     const html=line.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+       .replace(/古神|战吼|吸血|冻结|免疫|法术伤害|突袭|冲锋|圣盾|亡语|嘲讽|过载|连击|潜行|复生|法术迸发|发现|风怒|激励|可交易|剧毒|抉择|磁力/g,'<tspan font-weight="700">$&</tspan>');
+     const y=(spell?555:metal?540:550)+(i-(rows.length-1)*.5)*size*1.075+size*.35;
+     const stretch=width(line)*size>usable*.91?' textLength="'+Math.min(usable,width(line)*size)+'" lengthAdjust="spacingAndGlyphs"':'';
+     return '<text text-anchor="middle" x="256" y="'+y+'"'+stretch+' font-size="'+size+'"'+(note?' class="ruleProgress"':'')+'>'+html+'</text>'
+   }).join('');
+   return plane('liveRules '+kind+(spell?' spellRules':metal?' weaponRules':' unitRules'),backdrop+title+letters)
+ }
+ const blank='TOY_330';
+ const gem='54px 80px,107px 80px,134px 133px,109px 180px,55px 180px,27px 132px';
+ const blade='35px 607px,83px 587px,132px 603px,138px 665px,130px 685px,39px 685px';
+ const ruby='383px 612px,428px 571px,469px 612px,470px 673px,444px 693px,390px 685px';
+ const pip=(x,y,num,shade='')=>{
+   const value=String(showStat(num)),n=value.length;
+   const size=n>2?55:n>1?72:82;
+   const attr=n>1?' textLength="'+(n===2?96:113)+'" lengthAdjust="spacingAndGlyphs"':'';
+   return '<text class="inkValue '+shade+'" text-anchor="middle" x="'+x+'" y="'+(y+size*.353)+'"'+attr+
+     ' style="font-size:'+size+'px;stroke-width:'+(n>2?6:8.4)+'px">'+value+'</text>'
+ };
+ function cost(c,value=c.cost,resource='mana'){
+   const base=C(c.originalId)||c;
+   if(resource==='mana'&&value===base.cost&&!c.tMech)return '';
+   const hero=c.type==='hero',wide=base.cost>9,large=base.cost>=100;
+   const offset=hero?'translate(14 44)':'';
+   let art='';
+   if(!c.tMech){
+     const cosmos=large&&printCode(c)==='GDB_142';
+     const mask=cosmos?'0px 66px,186px 66px,186px 126px,168px 141px,147px 181px,0px 192px':
+       wide?'0px 75px,145px 75px,148px 104px,149px 156px,138px 183px,0px 187px':gem;
+     art=sprite(blank,mask,offset);
+     if(wide&&!cosmos&&!hero&&c.type==='unit'&&c.rarity!==3)
+       art+=sprite('CS2_200','111px 75px,151px 75px,151px 152px,129px 183px,113px 183px,138px 133px');
+     if(wide&&c.type==='spell')art+=sprite('VAC_523t','108px 75px,151px 75px,151px 176px,109px 188px,137px 133px');
+     // The 100-mana print protrudes into the oval. Recover that small
+     // crescent from this card's own matching portrait.
+     if(cosmos)art+='<g style="clip-path:polygon(70px 103px,81px 77px,100px 57px,113px 48px,113px 109px)"><image href="'+localPrint(c,'A')+'" x="75" y="74" width="357" height="360.5" preserveAspectRatio="none"/></g>'
+   }
+   const x=hero?96:81,y=hero?178:133;
+   const shade=resource==='mana'?(value===base.cost?'':value<base.cost?'statUp':'statDown'):'';
+   if(resource!=='mana'){
+     const paint=resource==='corpses'?'wear':'ruby';
+     art+='<foreignObject x="'+(x-61)+'" y="'+(y-64)+'" width="122" height="127"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:var(--metal-'+paint+') center/contain no-repeat"></div></foreignObject>'
+   }
+   return plane('mana inkCost '+resource+(wide?' overWide':'')+(hero?' heroCost':''),art+pip(x,y,value,shade))
+ }
+ function stats(c){
+   if(c.type!=='unit'&&c.type!=='weapon')return '';
+   const base=C(c.originalId)||c,weapon=c.type==='weapon';
+   let body='',kinds='';
+   for(const [key,x] of [['atk',88],['hp',427]]){
+     const stat=weapon&&key==='hp'?'durability':key,old=base[stat],next=c[stat];
+     if(old===next&&!c.tMech||next==null)continue;
+     const big=old>=10,atk=key==='atk';
+     const tone=old===next?'':next>old?'statUp':'statDown';
+     const mask=atk?(big?'0px 594px,138px 594px,146px 699px,0px 699px':blade):
+       big?'379px 591px,512px 591px,512px 697px,380px 697px':ruby;
+     if(weapon){
+       const texture=atk?'edge':'wear';
+       const pos=atk?94:424;
+       body+='<foreignObject x="'+(pos-68)+'" y="564" width="136" height="139"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:var(--metal-'+texture+') center/contain no-repeat"></div></foreignObject>'
+     }else if(!c.tMech){
+       if(big)body+=sprite('CS2_200',atk?'132px 600px,154px 600px,154px 681px,132px 681px':'372px 598px,387px 598px,387px 681px,372px 681px');
+       body+=sprite(blank,mask);
+     }
+     body+=pip(weapon?(atk?94:424):x,641,next,tone);
+     if(big)kinds+=atk?' cutSword':' cutLife'
+   }
+   return body?plane('inkStats'+kinds,body):''
+ }
+ return {rules,cost,stats}
 })();

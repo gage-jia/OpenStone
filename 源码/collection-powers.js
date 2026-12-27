@@ -3,7 +3,7 @@
 function installCollectionPowers(){
  const C=byCode,id=k=>C(k)?.id,code=i=>card(i)?.code;
  const many=(s,p,k,n=1)=>{for(let i=0;i<n&&openSlots(p);i++)summon(s,p,typeof k==='string'?id(k):k)};
- const shuffleIn=(s,p,k,n=1)=>{p.deck.push(...Array(n).fill(id(k)));shuffle(p.deck,s);shuffled(s,p,n)};
+ const shuffleIn=(s,p,k,n=1)=>{p.deck.push(...Array(n).fill(id(k)));shuffleDeck(s,p,n)};
  const sample=(s,a,n)=>shuffle(a.slice(),s).slice(0,n);
  const patch=(k,changes)=>{
    const c=C(k);
@@ -104,7 +104,7 @@ function installCollectionPowers(){
  hero('AV_203','AV_203p',(s,p,q)=>{
    for(const u of all(p,q)){
      const owner=s.p[u.side];
-     owner.board.splice(owner.board.indexOf(u),1);give(s,owner,u.id,true);
+     owner.board.splice(owner.board.indexOf(u),1);give(s,owner,u.id,true,u.uid);
    }
    many(s,p,'AV_203t',2);
  });
@@ -139,7 +139,7 @@ function installCollectionPowers(){
  hero('ICC_830','ICC_830p',(s,p,q)=>all(p,q).filter(t=>t.atk>=5).forEach(t=>destroy(s,t)));
  power('ICC_831p',(s,p,q,t)=>damage(s,t,3,{side:p.side,uid:p.uid,lifesteal:true}),'any');
  hero('ICC_831','ICC_831p',(s,p)=>{
-   for(const n of sample(s,p.deaths.filter(n=>hasType(card(n),'恶魔')),openSlots(p)))summon(s,p,n);
+   for(const n of sample(s,p.deaths.filter(n=>hasType(card(n),'恶魔')),openSlots(p)))summonFrom(s,p,'grave',n);
  });
  power('ICC_832p',(s,p)=>choose(s,p,['ICC_832pa','ICC_832pb'].map(id),'plague','抉择'));
  hero('ICC_832','ICC_832p',(s,p)=>choose(s,p,['ICC_832a','ICC_832b'].map(id),'plague','抉择'));
@@ -455,7 +455,7 @@ function installCollectionPowers(){
      case 'study':gift(p,c.code,0);break;
      case 'upgrade':replace(p,c.code);break;
      case 'totem':many(s,p,c.id);break;
-     case 'fate':if(c.code==='TTN_717t3'&&q.deck.at(-1)===ch.top)q.deck.unshift(q.deck.pop());break;
+     case 'fate':if(c.code==='TTN_717t3'&&q.deck.at(-1)===ch.top){q.deck.unshift(q.deck.pop());deckArrival(s,q,1,'bottom',p.side?'hidden':'effect')}break;
      default:return false;
    }
    return true;

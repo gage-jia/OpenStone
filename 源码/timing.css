@@ -11,7 +11,7 @@
 }
 /* Ease the gold edge out as the same card leaves the fingertip. */
 @media(prefers-reduced-motion:no-preference){
- #shell:not(.still) #fx>.carriedCard>img.face{animation:releaseGlint 105ms ease-out}
+ #shell:not(.still) #fx>.carriedCard>.face{animation:releaseGlint 105ms ease-out}
 }
 @keyframes releaseGlint{
  from{filter:drop-shadow(0 0 .3cqh #fff5a4) drop-shadow(0 0 .61cqh #ffb817)}
@@ -134,3 +134,6 @@
  background:radial-gradient(ellipse closest-side,#89e6ff33 32%,#14e4ff98 78%,#e9ffffcb 87%,#92faff75 92%,transparent);
  box-shadow:inset 0 0 2.1cqh .42cqh #63edffab,0 0 2cqh .6cqh #40cbffc7;
 }
+/* An inactive WebKit timeline can hold the home colour over the table
+   when the reduced-motion rule assigns a tiny duration to every change. */
+#shell.still>main{transition:none!important}

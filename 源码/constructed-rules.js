@@ -51,7 +51,7 @@ function classPayloadText(c){
  const more=(p,n)=>p.mana=Math.min(p.cap,p.mana+n);
  const ramp=(p,n,full=false)=>{const a=p.maxMana;p.maxMana=Math.min(p.cap,p.maxMana+n);if(full)more(p,p.maxMana-a)};
  const spend=(p,n)=>{if(p.corpses<n)return false;p.corpses-=n;p.usedCorpses=(p.usedCorpses||0)+n;return true};
- const mix=(s,p,a)=>{const list=a.filter(i=>card(i)).slice(0,Math.max(0,60-p.deck.length));if(list.length){p.deck.push(...list);shuffle(p.deck,s);shuffled(s,p,list.length)}};
+ const mix=(s,p,a,from)=>{const list=a.filter(i=>card(i)).slice(0,Math.max(0,60-p.deck.length));if(list.length){p.deck.push(...list);shuffleDeck(s,p,list.length,from)}};
  const slots=(p,pred=()=>true)=>p.hand.map((id,i)=>pred(card(id),i)?i:-1).filter(i=>i>=0);
  const hand=(s,p,pred,patch)=>slots(p,pred).forEach(i=>modifyHand(s,p,i,patch));
  const pile=(p,pred,patch)=>p.deck=p.deck.map(i=>pred(card(i))?modifyCard(i,patch):i);
@@ -64,7 +64,7 @@ function classPayloadText(c){
    const list=inHand?p.hand:p.deck,j=pick(s,list.map((id,i)=>pred(card(id))?i:-1).filter(i=>i>=0));
    if(j!=null)return inHand?takeFromHand(p,j):del(list,j)
  };
- const pull=(s,p,pred=minion,inHand=false)=>openSlots(p)?summon(s,p,randomTake(s,p,pred,inHand)):null;
+ const pull=(s,p,pred=minion,inHand=false)=>openSlots(p)?summonFrom(s,p,inHand?'hand':'deck',randomTake(s,p,pred,inHand)):null;
  const getDeck=(s,p,c,patch)=>{const n=p.deck.lastIndexOf(c.id);if(n<0)return;del(p.deck,n);return take(s,p,patch?modifyCard(c,patch):c.id)};
  const steal=(s,p,v)=>{if(!alive(v)||v.uid<2||v.side===p.side||!openSlots(p))return;
    const old=s.p[v.side];if(!old.board.includes(v))return;del(old.board,old.board.indexOf(v));p.board.push(v);
@@ -112,7 +112,7 @@ function classPayloadText(c){
  const schoolCards=(p,k)=>p.history.filter(i=>card(i)?.spellSchool===k&&spell(card(i)));
  const drawStep=(s,p,n=1,patch)=>{const i=p.hand.length;draw(s,p,n,patch);return p.hand.length>i?card(p.hand[i]):null};
  const bounce=(s,p,t,patch)=>{if(!alive(t)||!p.board.includes(t))return;if(p.hand.length>=10){destroy(s,t);return}
-   del(p.board,p.board.indexOf(t));give(s,p,modifyCard(t.id,patch));log(s,'return',p.side,'移回手牌',{target:t.uid,id:t.id})};
+   del(p.board,p.board.indexOf(t));give(s,p,modifyCard(t.id,patch),false,t.uid);log(s,'return',p.side,'移回手牌',{target:t.uid,id:t.id})};
  const hChoice=(s,p,options,title)=>choose(s,p,options,'branch',title,{aBoth:true});
  handlers.branch=(s,p,q,ch,c)=>effects[c.id]?.play?.(s,p,q,null,false,null,-1,0);
  const lose=(s,q)=>{q.bHusk=false;q.hp=0;log(s,'damage',q.side,'英雄被消灭',{target:q.uid,value:0,lifeAfter:0})};
@@ -219,7 +219,7 @@ function classPayloadText(c){
          names.add(c.name);adds.push(c.id);
          if(adds.length===5)break
        }
-       const before=p.deck.length;mix(s,p,adds);p.extraLegends=p.deck.length-before;
+       const before=p.deck.length;mix(s,p,adds,'hidden');p.extraLegends=p.deck.length-before;
        if(p.extraLegends)startSignal(p,'KAR_096');
      }
      if(initial(p,'JAIL_800')){
@@ -306,7 +306,7 @@ function classPayloadText(c){
    if(c.code==='CATA_190t10')many(s,p,'CATA_190t14');
    if(c.code==='CATA_190t11')destroy(s,extreme(s,crew(q),u=>u.hp));
    if(c.code==='CATA_190t12')mass(s,crew(q),4);
-   if(c.code==='CATA_190t13')mix(s,p,Array.from({length:5},()=>modifyCard(from(s,c=>dragon(c)&&legendary(c)),{setCost:1})));
+   if(c.code==='CATA_190t13')mix(s,p,Array.from({length:5},()=>modifyCard(from(s,c=>dragon(c)&&legendary(c)),{setCost:1})),'hidden');
    if(ch.left>1)choose(s,p,ch.ids.filter(id=>id!==c.id),'disaster','选择灾变',{left:ch.left-1})
  };
  // Death Knight, Zerg and Demon Hunter.
@@ -333,7 +333,7 @@ function classPayloadText(c){
  battle('LEG_RLK_071',(s,p,q)=>{publicLoss(s,q,randomTake(s,q,minion,true),'摧毁','手牌');publicLoss(s,q,randomTake(s,q));destroy(s,pick(s,crew(q)))});
  death('WW_373',controlEnemy);
  play('CATA_528',(s,p)=>delayed(p,'naga',1));
- play('JAIL_892',(s,p,q,t,b,u,i)=>each(edge(p,i)?2:1,()=>{hit(s,p,t,2);mix(s,p,[from(s,c=>spell(c)&&c.jobs.includes('恶魔猎手'))?.id])}),'any');
+ play('JAIL_892',(s,p,q,t,b,u,i)=>each(edge(p,i)?2:1,()=>{hit(s,p,t,2);mix(s,p,[from(s,c=>spell(c)&&c.jobs.includes('恶魔猎手'))?.id],'hidden')}),'any');
  play('CATA_526',(s,p,q)=>{const a=both(p,q);mass(s,a,sd(p,1));draw(s,p,a.filter(v=>!alive(v)).length)});
  play('JAIL_206',(s,p)=>{const i=p.hand.length;draw(s,p,3);choose(s,p,p.hand.slice(i),'bribe','选择交给对手的牌')});
  handlers.bribe=(s,p,q,ch,c)=>{const i=p.hand.lastIndexOf(c.id);if(i>=0)give(s,q,takeFromHand(p,i))};
@@ -343,12 +343,12 @@ function classPayloadText(c){
  play('BT_427',(s,p)=>draw(s,p,zTurn(p,s).died));
  battle('MAW_014',(s,p,q)=>q.zEdge=s.turn+1);
  play('SCH_356',(s,p,q,t,b,u,i)=>{
-   for(const v of edge(p,i)?[p,q]:[p]){const a=[];while(v.hand.length)a.push(takeFromHand(v,0));mix(s,v,a);draw(s,v,4)}
+   for(const v of edge(p,i)?[p,q]:[p]){const a=[];while(v.hand.length)a.push(takeFromHand(v,0));mix(s,v,a,'hand');draw(s,v,4)}
  });
  hero('AV_204','AV_204p',(s,p)=>tempAttack(s,p,2),null,2,(s,p)=>many(s,p,'AV_204t2',2,{setAtk:1+(p.zHeroAttacks||0)}));
  // Druid
  const matured=(s,n)=>playedMark(s,'zSpent')>=n;
- play('CATA_136',(s,p)=>mix(s,p,Array.from({length:5},()=>modifyCard(from(s,c=>minion(c)&&c.cost>=8),c=>({atk:c.atk,hp:c.hp})))));
+ play('CATA_136',(s,p)=>mix(s,p,Array.from({length:5},()=>modifyCard(from(s,c=>minion(c)&&c.cost>=8),c=>({atk:c.atk,hp:c.hp}))),'hidden'));
  battle('CATA_131',(s,p)=>matured(s,4)?ramp(p,1,true):more(p,1));
  battle('JAIL_507',(s,p)=>summon(s,p,at(s,p.maxMana>=10?6:2,c=>c.guard)));
  play('JAIL_866',(s,p)=>each(2,()=>drawWhere(s,p,minion,p.maxMana>=10?{atk:3,hp:3}:null)));
@@ -393,7 +393,7 @@ function classPayloadText(c){
 
  // Priest. Record the exact collection of minions destroyed by each cast
  // separately, including the copy of the spell handed to the opponent.
- const fatigue=(s,p)=>damage(s,p,++p.fatigue,{side:p.side,uid:p.uid,fatigue:true});
+ const fatigue=resolveFatigue;
  play('JAIL_940',(s,p,q)=>{const v=pick(s,p.graves);if(v)rattle(s,p,q,{...v})});
  play('CATA_302',(s,p,q,t)=>{if(t)heal(s,t,t.maxHp-t.hp);draw(s,p)},'unit');
  play('CATA_301',(s,p)=>{p.zRuby=s.turn;p.xConvertHeal=true});
@@ -434,7 +434,7 @@ function classPayloadText(c){
  play('DMF_187',(s,p)=>{hand(s,p,spell,{cost:-1});discover(s,p,pool(p,spell).map(c=>modifyCard(c,{cost:-1})))});
  play('REV_290',(s,p,q,t)=>{buff(s,t,2,1);draw(s,p)},'unit');
  play('ICC_213',(s,p)=>discover(s,p,p.deaths,{z:'resurrect'}),'space');
- handlers.resurrect=(s,p,q,ch,c)=>summon(s,p,c);
+ handlers.resurrect=(s,p,q,ch,c)=>summonFrom(s,p,'grave',c);
  play('YOP_006',(s,p,q,t)=>{for(let i=0;i<40&&alive(t);i++){const v=pick(s,both(p,q).filter(v=>v!==t));if(!v)break;strike(s,t,v)}},'enemy');
  play('ICC_235',(s,p)=>summon(s,p,modifyCard(pick(s,p.deck.filter(i=>minion(card(i)))),{setAtk:5,setHp:5})),'space');
  play('TSC_209',(s,p,q)=>{
@@ -466,15 +466,53 @@ function classPayloadText(c){
    if(n&1)draw(s,p);else armor(s,p,4);
    if(n<=2)hit(s,p,pick(s,enemies(q)),3);
    else if(n<=4)mass(s,both(p,q),sd(p,2));
-   else if(n<=6)crew(p).forEach(v=>buff(s,v,0,2));else summon(s,p,pick(s,p.deaths))
+   else if(n<=6)crew(p).forEach(v=>buff(s,v,0,2));else summonFrom(s,p,'grave',pick(s,p.deaths))
  }});
  play('EX1_144',(s,p,q,t)=>bounce(s,p,t,{cost:-2}),'ally');
- const dredge=(s,p,action)=>choose(s,p,p.deck.slice(0,3),'dredge','探底',{action});
- handlers.dredge=(s,p,q,ch,c)=>{
-   const i=p.deck.indexOf(c.id);if(i<0)return;p.deck.push(del(p.deck,i));
-   if(ch.action==='draw')draw(s,p);
-   if(ch.action==='armor')armor(s,p,c.cost)
+ const dredge=(s,p,action,extra={})=>{
+   const owner=s.p[extra.forSide??p.side];
+   choose(s,p,owner.deck.slice(0,3),'dredge',owner===p?'探底':'为对手探底',{action,...extra})
  };
+ handlers.dredge=(s,p,q,ch,c)=>{
+   const owner=s.p[ch.forSide??p.side],i=ch.selected;
+   if(owner.deck[i]!==c.id)return;
+   const fish=hasType(c,'鱼人'),pirate=hasType(c,'海盗');
+   let next=del(owner.deck,i);
+   switch(ch.action){
+     case 'TID_700':next=modifyCard(c,{setCost:6});break;
+     case 'TSC_083':if(minion(c))next=modifyCard(c,{atk:ch.atk,hp:ch.hp});break;
+     case 'TSC_086':
+       if(pirate){
+         next=modifyCard(c,{atk:2});
+         if(code(p.weapon?.id)==='TSC_086'){p.weapon.atk+=2;if(s.active===p.side)p.atk+=2}
+       }
+       break;
+     case 'TSC_753':if(fish)next=modifyCard(c,{payHp:true});break;
+     case 'TSC_911':next=modifyCard(c,{cost:-1});break;
+     case 'TSC_942':if(minion(c)||c.type==='weapon')next=modifyCard(c,{atk:1,hp:1});break;
+   }
+   owner.deck.push(next);deckArrival(s,owner,1,'top','choice');
+   switch(ch.action){
+     case 'draw':draw(s,p);break;
+     case 'armor':armor(s,p,c.cost);break;
+     case 'NX2_018':if(hasType(c,'亡灵'))damage(s,q,5);break;
+     case 'TID_003':if(fish)summon(s,p,modifyCard(c,{setAtk:2,setHp:2}));break;
+     case 'TID_703':
+       log(s,'reveal',p.side,'探底揭示了「'+c.name+'」',{id:c.id});
+       mass(s,both(p,q),sd(p,c.cost));break;
+     case 'TSC_642':if(mech(c))draw(s,p);break;
+     case 'TSC_925':if(fish)many(s,p,'TSC_925t');break;
+   }
+ };
+ battle('TID_700',(s,p,q)=>dredge(s,p,'TID_700',{forSide:q.side}));
+ battle('TSC_083',(s,p,q,u)=>dredge(s,p,'TSC_083',{atk:u.atk,hp:u.hp}));
+ for(const k of ['NX2_018','TID_003','TID_703','TSC_086','TSC_642','TSC_753','TSC_909','TSC_911','TSC_915','TSC_942']){
+   play(k,(s,p)=>dredge(s,p,k))
+ }
+ play('TSC_637',(s,p,q,t)=>{hit(s,p,t,2);dredge(s,p,'move')},'any');
+ play('TSC_925',(s,p)=>{many(s,p,'TSC_925t');dredge(s,p,'TSC_925')},'space');
+ register('TSC_030',{afterAttack:(s,p)=>dredge(s,p,'move')});
+ register('TSC_030t2',{afterAttack:(s,p)=>draw(s,p)});
  play('TSC_916',(s,p,q,t,b)=>dredge(s,p,b?'draw':'move'));
  battle('DMF_519',(s,p,q,u,t,b)=>{if(b)damage(s,t,p.turnCards.length,u)},(s,p,q)=>p.turnCards.length?both(p,q):null);
  battle('TID_078',(s,p)=>forever(p,'zFish'));
@@ -491,7 +529,7 @@ function classPayloadText(c){
  death('RLK_217',(s,p)=>{const i=pick(s,p.deck.filter(i=>dr(card(i))&&!same(i,'RLK_217')));if(i)give(s,p,modifyCard(i,{setAtk:4,setHp:4,cost:-4}))});
  play('ULD_286',(s,p,q,t)=>{if(t)mix(s,p,Array(3).fill(modifyCard(I('ULD_286t'),{payload:originalId(t.id)})))},'unit');
  register('ULD_286t',{flags:{payloadKind:'zShadow'},castOnDraw:(s,p,q,c)=>summon(s,p,c.payload)});
- death('LOOT_412',(s,p)=>{if(openSlots(p))summon(s,p,modifyCard(randomTake(s,p,minion,true),{setAtk:1,setHp:1}))});
+ death('LOOT_412',(s,p)=>{if(openSlots(p))summonFrom(s,p,'hand',modifyCard(randomTake(s,p,minion,true),{setAtk:1,setHp:1}))});
  // Shaman
  play('JAIL_987',(s,p)=>{if(give(s,p,from(s,c=>minion(c)&&c.jobs.includes('萨满祭司'))))hold(s,p,p.hand.length-1,{lockUntil:100,zLock:true})});
  play('JAIL_801',(s,p,q,t)=>hit(s,p,t,4),'any');
@@ -614,7 +652,7 @@ function classPayloadText(c){
  death('UNG_830',(s,p)=>summon(s,p,pick(s,p.zDiscard||[])));
  const movements=ids('ETC_085t ETC_085t2 ETC_085t3 ETC_085t4 ETC_085t6 ETC_085t7 ETC_085t8');
  play('ETC_085',(s,p)=>discover(s,p,movements,{z:'symphony',title:'发现并演奏一段乐章'}));
- handlers.symphony=(s,p,q,ch,c)=>{playFree(s,p,c);mix(s,p,movements.filter(i=>i!==c.id))};
+ handlers.symphony=(s,p,q,ch,c)=>{playFree(s,p,c);mix(s,p,movements.filter(i=>i!==c.id),'choice')};
  play('ETC_085t',(s,p,q)=>mill(s,q,6));
  play('ETC_085t2',(s,p)=>extremeDraw(s,p,true,minion,{cost:-6}));
  play('ETC_085t3',(s,p,q)=>mass(s,all(p,q),sd(p,6)));
@@ -751,6 +789,7 @@ function classPayloadText(c){
  hooks.summon.push((s,p,q,u)=>{
    if(!s.constructed)return;
    const k=code(u.id);
+   if(k==='TSC_030')many(s,p,'TSC_030t2');
    if(zGiant.test(k))limbs(s,p,u,k,2);
    if(k==='CATA_139')limbs(s,p,u,k,4);
    if(zSoldier.test(k)){

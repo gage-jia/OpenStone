@@ -17,12 +17,13 @@ globalThis.StageSpecial=(()=>{
  };
  // Shared soft sprites with transparent gutters for bilinear filtering.
  const kernels=new Map();
+ window.addEventListener('openstonepressure',()=>kernels.clear());
  function kernel(color){
    if(!kernels.has(color)){
      const c=document.createElement('canvas');c.width=c.height=128;
      const g=c.getContext('2d'),p=g.createRadialGradient(64,64,0,64,64,63);
      for(const [r,a] of [[0,'ff'],[.12,'da'],[.33,'83'],[.51,'3e'],[.77,'0b'],[1,'00']])p.addColorStop(r,color+a);
-     g.fillStyle=p;g.fillRect(0,0,128,128);kernels.set(color,c);
+     g.fillStyle=p;g.fillRect(0,0,128,128);if(kernels.size>=64)kernels.delete(kernels.keys().next().value);kernels.set(color,c);
    }
    return kernels.get(color);
  }
@@ -38,7 +39,7 @@ globalThis.StageSpecial=(()=>{
        m.globalAlpha=.22+.38*k;
        m.drawImage(spot,72+43*sin(x*tau)*y-r,72+43*cos(x*tau)*y-r,r*2,r*2);
      }
-     kernels.set(key,canvas);
+     if(kernels.size>=64)kernels.delete(kernels.keys().next().value);kernels.set(key,canvas);
    }
    return kernels.get(key);
  }

@@ -17,13 +17,9 @@ const StageSupport=(()=>{
      if(e.type==='damage'||e.type==='shield'&&!e.value)continue;
      if(!targets.has(e.target))targets.set(e.target,e)
    }
-   let local=design.local;
+   let local=StageIntent.support(c,design,events,n);
+   if(!local)return;
    const code=c.code.replace(/^CORE_/,'');
-   // Only a chosen, non-attacking branch of a mixed card gets this path.
-   if(!local){
-     if(!/抉择|快枪|连击/.test(c.text||'')||hits.some(e=>e.type==='damage'||e.type==='shield'&&!e.value))return;
-     local=gates.length?'portal':cards?'draw':targets.size?'buff':'split'
-   }
    if(local==='split'){
      if(gates.length)local='portal';
      else if(cards)local='draw';
@@ -77,7 +73,8 @@ const StageSupport=(()=>{
  function paint(g,p,code,ms,hit,side,detail,power,secondary,batch){
    const s=StageFields.get(code)||{},mode=batch?.local||s.local||'charm';
    const seed=(s.seed||p.s||1)>>>0,phase=seed%541/85.9;
-   const tone=mode==='heal'&&s.tone==='fire'?'holy':mode==='freeze'?'frost':s.tone||p.tone;
+   const tone=mode==='heal'?'holy':mode==='armor'?'steel':mode==='buff'?'leaf':
+     mode==='freeze'?'frost':mode==='break'?'blood':s.tone||p.tone;
    const [deep,ink,mid,hot]=StageFields.palettes[tone]||StageFields.palettes.arc;
    const sign=side?-1:1,age=ms-hit,tail=max(1,min(718,p.d-hit)),release=smooth(age/tail);
    const u=smooth(ms/max(1,hit)),arrive=smooth(1+age/min(300,max(1,hit))),pulse=exp(-((age/113)**2));

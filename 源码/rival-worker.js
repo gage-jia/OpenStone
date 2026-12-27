@@ -42,6 +42,7 @@ const RivalPlanner=(()=>{
  }
  function stop(){disconnect();settle(null)}
  window.addEventListener('pagehide',stop);
+ window.addEventListener('openstonepressure',stop);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  return {suggest,stop}
 })();

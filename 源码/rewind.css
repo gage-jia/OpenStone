@@ -1,8 +1,16 @@
-/* Keep the cards on the timeline separate from the two decisions. */
+/* Reuse the collection's riveted brass controls with a warm chronometer
+   behind the preview. The clock and the action rail never take taps. */
 #shell .rewindLayer .choiceSpread{
- background:radial-gradient(ellipse 66% 72% at 50% 47%,#1b4558eb 0%,#102032d9 48%,#11152880 79%,transparent);
+ --options:url(Cards/Options.png);
+ background:radial-gradient(ellipse 64% 85% at 50% 46%,#643516e8 0%,#2b160de0 48%,#130b0799 76%,transparent);
 }
-#shell .rewindLayer .choiceScroll{top:9%;font-size:4.45cqh}
+#shell .rewindLayer .choiceScroll{
+ top:8%;font-size:4.22cqh;letter-spacing:.055em;color:#44260f;text-shadow:0 .21cqh .18cqh #fff8ca;
+ padding:1cqh 5cqh;min-height:9.2cqh;
+ background:linear-gradient(90deg,#77411890,transparent 15% 85%,#77411890),linear-gradient(#fee3a4,#d39856 12%,#fff1c7 30%,#e7bc7c 84%,#83522e);
+ filter:drop-shadow(0 .65cqh .5cqh #130703c2);
+ box-shadow:inset 0 0 0 .32cqh #542e15,inset 0 0 0 .63cqh #fbe7af,inset 0 0 1.65cqh #74350b
+}
 .rewindResults{
  --card:min(40cqh,calc(82cqw / var(--results) - 1.8cqh));
  position:absolute;inset:14% 6% 21%;display:flex;align-items:center;justify-content:safe center;
@@ -14,11 +22,11 @@
  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:-1;
 }
 .rewindResults:before{
- background:repeating-conic-gradient(#fad693b0 0deg .6deg,transparent .7deg 6deg);
+ background:repeating-conic-gradient(#f1bf70bc 0deg .6deg,transparent .7deg 6deg);
  -webkit-mask:radial-gradient(circle,transparent 0 64%,black 64.5% 70%,transparent 70.4%);
 }
 .rewindResults:after{
- border:.28cqh solid #f4cc815c;box-shadow:0 0 2cqh #72e5fd40,inset 0 0 2cqh #72e5fd38,inset 0 0 0 2.5cqh #020d175c;
+ border:.28cqh solid #f4cc815c;box-shadow:0 0 0 .34cqh #3b1e0f,0 0 0 .6cqh #ae723c,0 0 0 .94cqh #3c2313,0 0 2cqh #fdac5440,inset 0 0 2cqh #fdb85c38,inset 0 0 0 2.5cqh #34110873;
 }
 .rewindResults>strong{font:900 5cqh var(--kai);text-shadow:var(--ink);max-width:52cqw}
 #shell .rewindResults .rewindResult{
@@ -36,7 +44,8 @@
 #shell .rewindResult .face{object-fit:contain;max-height:100%;transform:none}
 .rewindResult .rewindNote{
  position:absolute;left:50%;top:98%;transform:translateX(-50%);width:max-content;max-width:107%;
- padding:.4cqh 1.7cqh;border-radius:1.4cqh;background:#241b19de;
+ padding:.4cqh 1.7cqh;border-radius:.8cqh;background:linear-gradient(#643413,#301607);
+ box-shadow:inset 0 0 0 .24cqh #e5ac54,0 .26cqh .6cqh #190900;
  color:#ffe6a2;font:900 min(3.6cqh,2.05cqw)/1.2 var(--kai);text-shadow:var(--ink)
 }
 .rewindResult .rewindHero{
@@ -53,20 +62,29 @@
 .rewindAtk{left:4%;bottom:10.1%;background:var(--metal-edge) center/contain no-repeat}
 .rewindHp{right:4%;bottom:10.1%;background:var(--metal-ruby) center/contain no-repeat}
 #shell .rewindLayer .rewindActions{
- position:absolute;inset:81% 20% auto;width:auto;display:flex;justify-content:center;align-items:center;gap:5cqh;height:13.3cqh;margin:0
+ position:absolute;inset:81% 15% auto;width:auto;display:flex;justify-content:center;align-items:center;
+ gap:min(4cqh,2cqw);height:min(14cqh,8.6cqw);margin:0;filter:drop-shadow(0 .75cqh .6cqh #120601c2)
 }
 #shell .rewindLayer .rewindActions>button{
- --tone:#3572b6;--lit:#a4e3ff;--deep:#172c62;
- display:flex;align-items:center;justify-content:center;gap:1.3cqh;flex:0 0 min(32cqh,23cqw);
- max-width:none;min-height:36px;font:900 4.7cqh/1 var(--kai);color:#fffaeb;
- background:linear-gradient(var(--lit),var(--tone) 35%,var(--deep) 100%);
- border:.7cqh solid #eabc73; border-radius:4cqh/38%;text-shadow:var(--ink);
- box-shadow:inset 0 0 0 .5cqh #332330,inset 0 0 1.25cqh var(--lit),0 0 0 .45cqh #56301c,0 .94cqh 0 #4c2e24,0 1.2cqh 2cqh #0b0916;
+ display:block;flex:0 0 min(45cqh,26cqw);max-width:none;min-height:36px;
+ color:#422812;font:700 min(4.75cqh,2.7cqw)/1 var(--kai);touch-action:manipulation
 }
-#shell .rewindLayer .rewindActions>.rewindKeep{--tone:#357c70;--lit:#cbffe1;--deep:#163b40}
-#shell .rewindLayer .rewindActions svg{width:5.3cqh;filter:drop-shadow(0 .3cqh .28cqh #0008)}
-#shell .rewindLayer .rewindActions small{font-size:3.75cqh;color:#ffdf8e}
-#shell .rewindLayer .rewindActions>button:active{translate:0 .5cqh;filter:brightness(1.18)}
+#shell .rewindActions>.ctPlated span{
+ display:flex;align-items:center;justify-content:center;gap:1.15cqh;
+ text-shadow:0 .19cqh .1cqh #fffce1;pointer-events:none
+}
+#shell .rewindActions>.rewindRetry span{
+ color:#fcf4d8;text-shadow:0 .25cqh .14cqh #420b01;
+ background:linear-gradient(115deg,#ec7d283d,transparent 48%,#6c0a0d42),linear-gradient(#ffce72,#cf4314 12%,#ac230a 56%,#8f1609 85%,#c24917);
+ box-shadow:inset 0 0 .7cqh #680d03,0 .2cqh .2cqh #622408
+}
+#shell .rewindActions svg{width:min(4.9cqh,2.6cqw);filter:drop-shadow(0 .25cqh .15cqh #35100466)}
+#shell .rewindActions small{font:900 min(3.8cqh,2.1cqw)/1 Georgia;color:#ffdd8c}
+#shell .rewindLayer .rewindActions>button:active{translate:0 .52cqh;filter:brightness(1.17)}
+#shell .rewindLayer .choicePeek{
+ background:linear-gradient(#835c39,#40200f);border:.46cqh ridge #ce9352;border-radius:1.1cqh;
+ box-shadow:inset 0 0 .8cqh #150603,0 .44cqh .55cqh #170b04;color:#ffe2a8;text-shadow:0 .19cqh .14cqh #201004;letter-spacing:.08em
+}
 #shell .rewindLayer.decided .rewindResults{transition:opacity .16s,scale .16s;opacity:0;scale:.88;pointer-events:none}
 @media (prefers-reduced-motion:no-preference){
  #shell:not(.still) .rewindResults>.rewindResult{animation:rewindIn .19s ease-out}

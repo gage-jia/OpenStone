@@ -89,3 +89,5 @@
 .mv-caption:before,.mv-caption:after{content:"";position:absolute;inset:0 6% auto;height:.3cqh;background:linear-gradient(90deg,transparent,var(--signal),transparent)}
 .mv-caption:after{top:auto;bottom:0}
 .mv-caption span{color:var(--signal);font-size:2.7cqh;font-weight:700}
+#fx .mv-joust,#fx .mv-deck-change,#fx .mv-deposit,#fx .mv-deck-cast,#fx .mv-recruit{z-index:9;pointer-events:none}
+#fx .mv-stack-count{position:absolute;pointer-events:none;z-index:10;font:900 5cqh var(--kai);color:#ffe6a3;-webkit-text-stroke:.7cqh #392111;paint-order:stroke fill;text-shadow:0 .4cqh .7cqh #290a00}

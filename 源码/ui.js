@@ -60,22 +60,19 @@ function artOf(c){
  const pool=c.type==='unit'?[0,1,2,3,4,15,18,21,23,24,53,54,57,60,61,64,67,69,72,73,74,88,89,90]:[25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49];
  return art(number??(c.art||pool[base%pool.length]))
 }
-function face(c){
+function face(c,live=false){
  const gem=!c.adventureOnly&&!c.extraFace&&faceRepairs.gems?.[printCode(c)];
- if(gem)return '<svg class="face" role="img" aria-label="'+c.name+'" viewBox="0 0 512 776">'+
-   '<image href="'+fullFaceURL(c)+'" width="512" height="776"/>'+
-   '<image href="Cards/F'+gem+'.webp" width="512" height="776" style="clip-path:polygon(59px 80px,109px 79px,136px 134px,113px 181px,63px 182px,33px 137px)"/></svg>';
+ const base=live&&(C(c.originalId)||c);
+ if(gem||base&&(base.cost>9||base.atk>9||base.hp>9||base.durability>9)){
+   const repair=gem?'<image href="Cards/F'+gem+'.webp" width="512" height="776" style="clip-path:polygon(59px 80px,109px 79px,136px 134px,113px 181px,63px 182px,33px 137px)"/>':'';
+   return '<svg class="face" role="img" aria-label="'+c.name+'" viewBox="0 0 512 776">'+
+     '<image class="basePrint" href="'+fullFaceURL(c)+'" width="512" height="776"/>'+repair+'</svg>'
+ }
  if(!c.tMech)return '<img draggable="false" class="face" alt="'+c.name+'" src="'+fullFaceURL(c)+'">';
- // The deck-builder print has empty dice. Draw the assembled modules on the
- // same surface in the opening hand, fan, zoom view and play animations.
- const lines=c.text.replace(/\s/g,'').match(/.{1,14}/gu)||[];
- const size=Math.min(24,Math.floor(124/Math.max(1,lines.length)));
- const base=C(E.originalId(c));
- const die=(x,y,n)=>'<text x="'+x+'" y="'+y+'" style="font:900 88px Georgia,serif;fill:white;stroke:#180f07;stroke-width:10;paint-order:stroke fill">'+n+'</text>';
- return '<svg class="face" role="img" aria-label="'+c.name+' '+c.text+'" viewBox="0 0 512 776" text-anchor="middle">'+
-   '<image href="'+fullFaceURL(c)+'" width="512" height="776"/><rect x="83" y="479" width="346" height="141" rx="12" fill="#d5c5ae"/>'+
-   lines.map((line,i)=>'<text x="256" y="'+(558+(i-(lines.length-1)/2)*(size+4))+'" style="font:600 '+size+'px PingFang SC,sans-serif;fill:#291b13">'+line+'</text>').join('')+
-   die(80,160,base.cost)+die(88,670,base.atk)+die(428,670,base.hp)+'</svg>'
+ // The modular print has empty dice. Reuse the same typesetting in
+ // collection previews and in live hands (which supply their own cost).
+ return '<img draggable="false" class="face" alt="'+c.name+'" src="'+fullFaceURL(c)+'">'+
+   CardInk.rules(c,c.text)+CardInk.stats(c)+CardInk.cost(c)
 }
 function chooseJob(){
  if(!data.offered){const options=jobs.slice();data.offered=[];while(data.offered.length<3)data.offered.push(options.splice(Math.floor(Math.random()*options.length),1)[0]);save()}
@@ -89,7 +86,7 @@ function heroPanel(j,player){
 function picker(id,action,replace=false){
  const c=C(id);
  if(action.startsWith('discover:')&&!printed(c))return b(action,choiceFace(c),'pickcard r'+c.rarity,'data-id="'+id+'" aria-label="'+c.name+'"');
- return printed(c)?b(action,face(c)+modifier(c,action.startsWith('discover:'))+'<span class="badge">'+rarity(c)+'　'+(c.jobs.includes('中立')?'中立':c.jobs.includes(run.job)?run.job:c.jobs[0])+'</span>','pickcard r'+c.rarity+(replace?' replace':''),'data-id="'+id+'" aria-label="'+c.name+'"'):plate(id,action)}
+ return printed(c)?b(action,handFace(c)+modifier(c,action.startsWith('discover:'))+'<span class="badge">'+rarity(c)+'　'+(c.jobs.includes('中立')?'中立':c.jobs.includes(run.job)?run.job:c.jobs[0])+'</span>','pickcard r'+c.rarity+(replace?' replace':''),'data-id="'+id+'" aria-label="'+c.name+'"'):plate(id,action)}
 let data={run:null,history:[],stats:{games:0,w:0,l:0,best:0,runs:0},opt:{music:true,fx:true,motion:true}};
 try{
  // Older installations retain their original keys until the next save.
@@ -167,22 +164,14 @@ function stats(c){
  if(!c.hp&&!c.durability)return '';
  return '<span class="stats"><i class="'+statTone(c,'atk')+'">'+showStat(c.atk)+'</i><i class="'+statTone(c,'hp')+'">'+(c.hp||c.durability)+'</i></span>';
 }
-// Printed faces are flattened images. Cover only a changed die, in the same
-// plane as the artwork, so its digits never drift during a drag or a reveal.
 function handFace(c,withRules=true){
- const die=key=>{
-   const tone=statTone(c,key);if(!tone)return '';
-   const val=String(showStat(c[key])),wide=C(c.originalId)[key]>=10;
-   return '<span aria-hidden="true" class="liveStat '+key+' '+tone+(wide?' wide':'')+'">'+
-     '<svg viewBox="0 0 64 64"><text x="32" y="32" dy=".27em" font-size="'+(val.length>2?33:val.length>1?42:48)+'">'+val+'</text></svg></span>';
- };
- return face(c)+(withRules?ChoiceUI.rules(c):'')+die('atk')+die('hp');
+ if(c.tMech)return '<img draggable="false" class="face" alt="'+c.name+'" src="'+fullFaceURL(c)+'">'+
+   CardInk.rules(c,c.text)+CardInk.stats(c);
+ return face(c,true)+(withRules?ChoiceUI.rules(c):'')+CardInk.stats(c);
 }
 function runeLabel(arr){return (arr||[]).map((n,i)=>n?['血','霜','邪'][i].repeat(n):'').join('')}
 function modifier(c,discover=false){
- // Keep numeric changes to baked card faces. Gift text is needed only while choosing.
- const base=C(c.originalId)||c,labels=[c.cost!==base.cost?c.cost+'费':'',c.hp&&(c.atk!==base.atk||c.hp!==base.hp)?c.atk+'/'+c.hp:'',discover&&c.giftText].filter(Boolean);
- return labels.length?'<span class="change">'+labels.join(' · ')+'</span>':''
+ return CardInk.cost(c)+(discover&&c.giftText?'<span class="change">'+c.giftText+'</span>':'')
 }
 function plate(id,action,cls='',attribute=''){const c=C(id);
 return b(action,'<div class="photo">'+artOf(c)+mana(c.cost)+stats(c)+'</div><div class="copy"><div class="spread"><h3>'+c.name+'</h3>'+rarity(c)+'</div><p>'+prose(c)+'</p><div class="kind">'+(c.hp?'随从 · ':'')+typeOf(c)+'</div></div>'+icon('arrow',16),'plate r'+c.rarity+' '+cls,'data-id="'+id+'" '+attribute)}
@@ -199,7 +188,21 @@ function newRun(job){
  }
  page('draft')
 }
+// Only the installed shell reopens an interrupted game. Leaving a battle
+// deliberately clears this pointer without deleting another mode's save.
+const screenKey='openstone.active-screen.v1';
+function lastScreen(){return localStorage.getItem(screenKey)}
+function recordScreen(v){
+ if(!touchBridge)return;
+ const slot=v==='match'&&run?.s?(run.adventure?'adventureRun':run.constructed?'constructedRun':'run'):v==='tavern'?'tavern':'';
+ try{if((localStorage.getItem(screenKey)||'')!==slot)localStorage.setItem(screenKey,slot)}catch{}
+}
+window.addEventListener('openstonePower',e=>shell.classList.toggle('eco',!!e.detail));
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)window.dispatchEvent(new Event('openstonepressure'));
+});
 function page(v){
+ recordScreen(v);
  if(v!=='home')Dashboard.stop();
  EntranceVoice.stop();ExpMotion.end();
  // Draft trails live outside main. Stop them when the player leaves the run.
@@ -264,7 +267,7 @@ function modal(){
  clearTimeout(aiTimer);
  let [a,n]=obj.a.split(':'),title='',body='',bottom='',top='';
  switch(a){
- case 'ctDeck':case 'ctRank':case 'ctRelated':return Constructed.dialog(obj);
+ case 'ctDeck':case 'ctRank':case 'ctChest':case 'ctRelated':return Constructed.dialog(obj);
  case 'arenaPrizes':title='竞技场奖励';body=Season.prizes();break;
  case 'bundle':return Season.bundle(+n);
  case 'book':{

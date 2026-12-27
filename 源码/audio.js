@@ -263,6 +263,20 @@
         ring(b,76,t+.084,.045,.94,-.18);break;
       case 'tap':knock(383,.114,.047);break;
       case 'draw':paper(); string(b,64,t+.094,.092,.12,.13);break;
+      case 'grip':
+        air(b,1020,430,t,.074,.066,position,.003);
+        tone(b,332,t,.063,.021,.034,179,.002,'triangle',position);break;
+      case 'seat': {
+        // One dry click, a short midrange wood note audible on a phone,
+        // and a darker tail on larger pieces. No additional melody.
+        const m=weight,x=position;
+        air(b,2890,480,t,.117+.085*m,.058,x,.001);
+        tone(b,426-70*m,t,.104+.069*m,.029,.048,178-38*m,.002,'triangle',x);
+        tone(b,185-27*m,t+.004,.21+.094*m,.056,.126,77-19*m,.003,'sine',x);
+        air(b,650,198,t+.012,.103+.051*m,.108+.066*m,x,.006);
+        if(m>.48)tone(b,265,t+.036,.104*m,.04,.087,126,.002,'triangle',x);
+        break;
+      }
       case 'pick':
         paper(); knock(196,.119,.073);
         notes([74,81],.072,.13,.46);break;
@@ -324,9 +338,9 @@
         // Short wooden snap on every strike. Add lower harmonics, a
         // delayed second resonance and grit as the attack gets heavier.
         const m=weight,x=position;
-        tone(b,(424-170*m)*spread,t,.155+.086*m,.032+.04*m,.046+.10*m,146-56*m,.002,'triangle',x);
-        air(b,3260-540*m,580,t,.245+.095*m,.058+.075*m,x,.002);
-        tone(b,172-45*m,t,.116+.22*m,.043+.057*m,.072+.11*m,85-38*m,.003,'sine',x);
+        tone(b,(424-170*m)*spread,t,.183+.092*m,.03+.039*m,.046+.10*m,146-56*m,.002,'triangle',x);
+        air(b,3260-540*m,580,t,.188+.075*m,.052+.062*m,x,.002);
+        tone(b,172-45*m,t,.171+.216*m,.054+.06*m,.072+.11*m,85-38*m,.003,'sine',x);
         if(m>=.3)air(b,1050,186,t+.012,.19*m,.164+.09*m,x,.008);
         if(m>=.6){
           tone(b,265,t+.035,.127*m,.043,.14,114,.004,'triangle',x);

@@ -39,7 +39,12 @@ final class SaveMirror: NSObject, WKScriptMessageHandler {
           if (!box.length) {
             for (const [k, v] of Object.entries(saved)) box.setItem(k, v);
           }
+          // A move may write the board, statistics and a screen pointer
+          // synchronously. Mirror their final state in a single bridge call.
+          let pending = false;
           function mirror() {
+            if (!pending) return;
+            pending = false;
             const items = Object.create(null);
             for (let i = 0; i < box.length; i++) {
               const k = box.key(i);
@@ -51,7 +56,10 @@ final class SaveMirror: NSObject, WKScriptMessageHandler {
             const write = Storage.prototype[name];
             Storage.prototype[name] = function (...args) {
               const result = write.apply(this, args);
-              if (this === box) mirror();
+              if (this === box && !pending) {
+                pending = true;
+                queueMicrotask(mirror);
+              }
               return result;
             };
           }
@@ -68,7 +76,8 @@ final class SaveMirror: NSObject, WKScriptMessageHandler {
 // crosses the WebKit bridge and no generator holds the controller alive.
 final class ArenaFeedback: NSObject, WKScriptMessageHandler {
     private let selection = UISelectionFeedbackGenerator()
-    private let tap = UIImpactFeedbackGenerator(style: .light)
+    private let tap = UIImpactFeedbackGenerator(style: .rigid)
+    private let strike = UIImpactFeedbackGenerator(style: .heavy)
     private let impact = UIImpactFeedbackGenerator(style: .medium)
     private var last: TimeInterval = 0
 
@@ -77,14 +86,21 @@ final class ArenaFeedback: NSObject, WKScriptMessageHandler {
               UIApplication.shared.applicationState == .active,
               let event = message.body as? String else { return }
         let now = ProcessInfo.processInfo.systemUptime
-        guard now - last > 0.075 else { return }
+        // Preparation emits no feedback. Reserve the pulse for actual contact.
+        if event == "brace" {
+            impact.prepare()
+            strike.prepare()
+            return
+        }
+        guard now - last > 0.065 else { return }
         switch event {
         case "grab":
             selection.selectionChanged()
             tap.prepare()
-        case "land": tap.impactOccurred(intensity: 0.55)
-        case "hit": impact.impactOccurred(intensity: 0.62)
-        case "heavy": impact.impactOccurred(intensity: 0.9)
+            impact.prepare()
+        case "land": tap.impactOccurred(intensity: 0.72)
+        case "hit": impact.impactOccurred(intensity: 0.84)
+        case "heavy": strike.impactOccurred(intensity: 0.96)
         default: return
         }
         last = now
@@ -94,6 +110,8 @@ final class ArenaFeedback: NSObject, WKScriptMessageHandler {
 final class GameController: UIViewController, WKNavigationDelegate {
     private let saveMirror = SaveMirror()
     private let loading = UIStackView()
+    private var restartPending = false
+    private var recentStops: [TimeInterval] = []
     private let spinner = UIActivityIndicatorView(style: .medium)
     private let retry = UIButton(type: .system)
     private var web: WKWebView!
@@ -112,6 +130,8 @@ final class GameController: UIViewController, WKNavigationDelegate {
         UIDevice.current.isBatteryMonitoringEnabled = true
         for event in [UIDevice.batteryLevelDidChangeNotification,
                       UIDevice.batteryStateDidChangeNotification,
+                      Notification.Name.NSProcessInfoPowerStateDidChange,
+                      ProcessInfo.thermalStateDidChangeNotification,
                       UIApplication.didBecomeActiveNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(updateStatus),
                                                    name: event, object: nil)
@@ -186,6 +206,7 @@ final class GameController: UIViewController, WKNavigationDelegate {
     }
 
     @objc private func openGame() {
+        restartPending = false
         loading.alpha = 1
         retry.isHidden = true
         spinner.startAnimating()
@@ -218,11 +239,21 @@ final class GameController: UIViewController, WKNavigationDelegate {
         }
         decisionHandler(.allow)
     }
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        if UIApplication.shared.applicationState == .active && !restartPending {
+            web?.evaluateJavaScript("window.dispatchEvent(new Event('openstonepressure'))")
+        }
+    }
     @objc private func updateStatus() {
+        guard UIApplication.shared.applicationState == .active else { return }
+        if restartPending { openGame(); return }
         guard let web else { return }
         let device = UIDevice.current
         let onPower = device.batteryState == .charging || device.batteryState == .full
-        web.evaluateJavaScript("globalThis.Dashboard?.battery(\(device.batteryLevel),\(onPower)); globalThis.Dashboard?.tick();")
+        let process = ProcessInfo.processInfo
+        let eco = process.isLowPowerModeEnabled || process.thermalState == .serious || process.thermalState == .critical
+        web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('openstonePower',{detail:\(eco)}));globalThis.Dashboard?.battery(\(device.batteryLevel),\(onPower)); globalThis.Dashboard?.tick();")
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         updateStatus()
@@ -246,6 +277,17 @@ final class GameController: UIViewController, WKNavigationDelegate {
         failed(error)
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        openGame()
+        // A background eviction should not immediately allocate a new web
+        // process. Avoid unbounded reloads if the same position fails again.
+        let now = ProcessInfo.processInfo.systemUptime
+        recentStops.removeAll { now - $0 > 45 }
+        recentStops.append(now)
+        if recentStops.count > 2 {
+            restartPending = false
+            failed(NSError(domain: WKError.errorDomain, code: WKError.webContentProcessTerminated.rawValue))
+            return
+        }
+        restartPending = true
+        if UIApplication.shared.applicationState == .active { openGame() }
     }
 }

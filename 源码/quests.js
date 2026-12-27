@@ -4,10 +4,10 @@
  const repeat=(n,f)=>{for(let i=0;i<n;i++)f(i)};
  const summonMany=(s,p,c,n)=>repeat(Math.min(n,openSlots(p)),()=>summon(s,p,c));
  const onBoard=(p,q)=>[...crew(p),...crew(q)];
- const toss=(s,p,items)=>{
+ const toss=(s,p,items,from)=>{
    const added=items.slice(0,Math.max(0,60-p.deck.length));
    if(!added.length)return;
-   p.deck.push(...added);shuffle(p.deck,s);shuffled(s,p,added.length);
+   p.deck.push(...added);shuffleDeck(s,p,added.length,from);
  };
  const cloneBody=(s,p,u,small=false)=>{
    if(!u)return;
@@ -213,7 +213,7 @@
  // The older rewards are generated-only. They do not enter draft offers.
  const oldRewards=[2323,2324,2325,2326,2327,2328,2329,2330,2333];
  qToken(2322,'拉特维厄斯，城市之眼',5,8,8,[],{},'战吼：随机获得两张勇闯安戈洛任务奖励，将其余奖励洗入牌库。',{
-   play:(s,p)=>{const list=shuffle(oldRewards.slice(),s);give(s,p,list.pop());give(s,p,list.pop());toss(s,p,list)}
+   play:(s,p)=>{const list=shuffle(oldRewards.slice(),s);give(s,p,list.pop());give(s,p,list.pop());toss(s,p,list,'choice')}
  });
  qToken(2323,'时空扭曲',5,0,0,[],{spellSchool:'ARCANE'},'每局限一次，获得一个额外回合。',{play:(s,p)=>{if(!p.warped)p.extraTurn=p.warped=true}});
  qToken(2324,'水晶核心',5,0,0,[],{},'本局对战中，你的随从变为5/5。',{play:(s,p)=>{
@@ -309,7 +309,7 @@
  loot(25,'吵吵号角',8,'用吵闹的随从填满你的面板。',(s,p)=>repeat(openSlots(p),()=>summon(s,p,pickOne(s,[2376,2377,2378,2379,2380]))),'space');
  // 吵吵模组和吵吵演艺团均来自 34.0 已经轮换的圣骑士系列。
  reg('TIME_016',{play:(s,p)=>{
-   const old=[...cards,card(2378),card(2379)].filter(c=>!c.generatedOnly&&c.jobs.includes('圣骑士')&&hasType(c,'机械')&&isPast(c));
+   const old=pastCards(c=>c.jobs.includes('圣骑士')&&hasType(c,'机械'));
    discover(s,p,old,{mode:'earlierMech',title:'发现一张来自过去的圣骑士机械牌'});
  }});
  hooks.choose.push((s,p,ch,c)=>{

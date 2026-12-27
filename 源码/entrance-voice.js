@@ -4,6 +4,7 @@ globalThis.EntranceVoice = (() => {
   'use strict';
   const bank = /*ENTRANCE_VOICES*/{};
   const cache = new Map(), next = new Map();
+ window.addEventListener('openstonepressure',()=>cache.clear());
   let active = null, revision = 0;
 
   function candidate(card) {

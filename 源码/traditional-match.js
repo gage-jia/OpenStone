@@ -38,5 +38,4 @@ globalThis.finishConstructed=function(winner){
  run=data.run;
  save();
  Constructed.open(mode,idx);
- say((winner===0?'胜利':winner===1?'败北':'平局')+' · '+earned.rank+(earned.coins?'　+'+earned.coins+' 金币':''));
 };

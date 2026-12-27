@@ -26,7 +26,10 @@ function source(){
  if(new Set(ids).size!==ids.length||ids.some(id=>id<=0||id>=5000&&id%8192!==0||id>=2000&&id<=3000))
    throw Error('卡牌编号重复或占用衍生物区间');
  for(const c of Object.values(current))for(const k of ['flavor','artist','howToEarn','howToEarnGolden','collectionText'])delete c[k];
- const rules=['jobsA.js','jobsB.js','quests.js','exp-units.js','exp-casts.js','exp-features.js','exp-assembly.js','exp-highlight.js','constructed-rules.js','constructed-more.js','traditional-engine.js','rival-plan.js','collection-effects.js','collection-powers.js','standard-spells.js','adventure-fight.js','adventure-items.js'].map(read).join('\n');
- return require('./model/embed.cjs')+'\n'+read('engine.js').replace('/*CATALOG*/',()=>JSON.stringify(current)).replace('/*DRAFTDATA*/',()=>read('draftdata.json')).replace('/*JOBS*/',()=>rules).replace('/*TOKEN_FACES*/',()=>read('exp-token-faces.js'))
+ const rules=['jobsA.js','jobsB.js','quests.js','exp-units.js','exp-casts.js','exp-features.js','exp-assembly.js','exp-highlight.js','constructed-rules.js','constructed-more.js','traditional-engine.js','rival-plan.js','collection-effects.js','collection-powers.js','standard-spells.js','adventure-fight.js','adventure-items.js','deck-specials.js'].map(read).join('\n');
+ // Parse card data without compiling thousands of object literals in both
+ // WebKit and the offline opponent worker. Preserve numeric IDs and order.
+ const catalog='JSON.parse('+JSON.stringify(JSON.stringify(current))+')';
+ return require('./model/embed.cjs')+'\n'+read('engine.js').replace('/*CATALOG*/',()=>catalog).replace('/*DRAFTDATA*/',()=>read('draftdata.json')).replace('/*JOBS*/',()=>rules).replace('/*TOKEN_FACES*/',()=>read('exp-token-faces.js'))
 }
 module.exports=source;

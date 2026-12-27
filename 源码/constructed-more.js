@@ -24,7 +24,7 @@
    if(!openSlots(p))return;
    const zone=fromHand?p.hand:p.deck;
    const i=pick(s,zone.map((id,i)=>pred(card(id))?i:-1).filter(i=>i>=0));
-   if(i!=null)return summon(s,p,fromHand?takeFromHand(p,i):zone.splice(i,1)[0])
+   if(i!=null)return summonFrom(s,p,fromHand?'hand':'deck',fromHand?takeFromHand(p,i):zone.splice(i,1)[0])
  };
  const statCopy=(s,p,t,patch={})=>{
    if(!alive(t))return;
@@ -84,12 +84,12 @@
  end('AT_063t',(s,p,q,u)=>mass(s,enemies(q),1,u));
  play('GIL_828',(s,p,q,t)=>{
    buff(s,t,3,3);const n=Math.min(3,Math.max(0,60-p.deck.length));
-   each(n,()=>p.deck.push(modifyCard(t.id,{atk:3,hp:3})));shuffle(p.deck,s);shuffled(s,p,n)
+   each(n,()=>p.deck.push(modifyCard(t.id,{atk:3,hp:3})));shuffleDeck(s,p,n)
  },(s,p,q)=>all(p,q).filter(v=>belongs(v,'野兽')));
  battle('JAIL_831',(s,p)=>discover(s,p,(p.constructed?.side?.JAIL_831||[]).map(id=>modifyCard(id,{cost:-3})),{title:'发现一张私藏的野兽牌'}));
  battle('ETC_836',(s,p,q)=>each(10-q.hand.length,()=>give(s,q,C('EX1_014t'))));
  battle('BT_214',(s,p)=>each(3,()=>recruit(s,p,beast,true)));
- play('ETC_208',(s,p)=>shuffle(p.deaths.filter(id=>beast(card(id))&&card(id).cost>=5),s).forEach(id=>summon(s,p,id)),'space');
+ play('ETC_208',(s,p)=>shuffle(p.deaths.filter(id=>beast(card(id))&&card(id).cost>=5),s).forEach(id=>summonFrom(s,p,'grave',id)),'space');
  play('EX1_544',(s,p,q)=>{for(const u of all(p,q))u.stealth=false;q.secrets=[];draw(s,p)});
  hooks.summon.push((s,p,q,u)=>{
    if(!s.constructed)return;

@@ -1,7 +1,7 @@
 // A minion's shot list is a view of the committed log. Keep references to
 // those same events so attacks, spell painters and the final pass can share it.
 const Volley=(()=>{
- const isHit=e=>e.type==='damage'||e.type==='shield'&&e.from!=null;
+ const isHit=e=>!e.fatigueLevel&&(e.type==='damage'||e.type==='shield'&&e.from!=null);
  const unitShot=e=>e.from>=2||C(e.id)?.type==='unit';
  function plan(k){
    const {events}=k,groups=[],held=new Set(),pending=[];

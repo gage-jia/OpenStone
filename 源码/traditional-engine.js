@@ -23,7 +23,7 @@ function constructedMatch(mode,own,rival,options={}){
  });
  const hasAt=(side,k)=>lists[side].main.some(i=>card(i).code===k);
  const random={seed:options.seed==null?(Math.random()*4294967296)>>>0:options.seed>>>0};
- const triggered=[[],[]];
+ const triggered=[[],[]],openingAdds=[0,0];
  const piles=lists.map((spec,i)=>{
    const ids=spec.main.slice();
    if(hasAt(i,'JAIL_430'))ids.push(...shuffle(lists[1-i].main.slice(),random).slice(0,20).map(id=>opponentCopy(id)));
@@ -34,7 +34,11 @@ function constructedMatch(mode,own,rival,options={}){
      const copies=ids.filter(j=>card(j).rarity===3&&card(j).code!=='JAIL_384');
      if(copies.length){ids.push(...copies);triggered[i].push('JAIL_384')}
    }
-   if(ids.some(j=>card(j).code==='DMF_254'))triggered[i].push('DMF_254');
+   // Keep only the count of each batch. Pre-deal copies must never reveal
+   // the opponent's deck list or sideboard to the opening animation.
+   openingAdds[i]=ids.length-spec.main.length;
+   const split=ids.filter(j=>card(j).code==='DMF_254').length;
+   if(split){triggered[i].push('DMF_254');openingAdds[i]+=4*split}
    return ids.flatMap(j=>card(j).code==='DMF_254'?[3,4,5,7].map(n=>resolve('DMF_254t'+n)):[j]);
  });
  const first=hasAt(0,'JAIL_504')!==hasAt(1,'JAIL_504')?Number(hasAt(0,'JAIL_504')):options.first;
@@ -42,6 +46,7 @@ function constructedMatch(mode,own,rival,options={}){
  s.constructed=mode;
  s.p.forEach((p,i)=>{
    p.constructed=lists[i];
+   if(openingAdds[i])p.openingAdds=(p.openingAdds||0)+openingAdds[i];
    for(const code of ['REV_018','CORE_REV_018','JAIL_430'])if(hasAt(i,code)){
      p.hp=p.maxHp=40;startSignal(p,code)
    }
@@ -86,13 +91,13 @@ function traditionalOrb(s,p){
  const hand=(s,p,fn)=>pick(s,p.hand.map((v,i)=>fn(card(v))?i:null).filter(i=>i!=null));
  const deckToBoard=(s,p,k)=>{
    const i=p.deck.findIndex(j=>code(j)===k);
-   if(i>=0&&openSlots(p))return summon(s,p,p.deck.splice(i,1)[0])
+   if(i>=0&&openSlots(p))return summonFrom(s,p,'deck',p.deck.splice(i,1)[0])
  };
  const choice=(s,p,opts,tag,title,extra={})=>discover(s,p,opts,{tPick:tag,title,...extra});
- const shuffleIn=(s,p,k)=>{p.deck.push(k);shuffle(p.deck,s);shuffled(s,p,1)};
+ const shuffleIn=(s,p,k)=>{p.deck.push(k);shuffleDeck(s,p)};
  const swapDeck=(s,p,q)=>{
    [p.deck,q.deck]=[q.deck,p.deck];[p.portal,q.portal]=[q.portal,p.portal];
-   log(s,'shuffle',p.side,'双方交换了牌库');
+   log(s,'deckSwap',p.side,'双方交换了牌库',{received:p.deck.length,sent:q.deck.length});
  };
  const vanish=(s,u)=>{
    const owner=s.p[u.side];owner.board=owner.board.filter(v=>v!==u);
@@ -104,7 +109,7 @@ function traditionalOrb(s,p){
  // E.T.C. uses the owner's deck-specific entries. The choice object carries
  // ordinary IDs and is serializable between the UI, saves and the AI worker.
  play('ETC_080',(s,p)=>{
-   const band=p.constructed?.side.ETC_080;
+   const band=bandLeft(p);
    if(!band?.length)return;
    choice(s,p,band,'band','酋长的乐队 · 选择一张备选牌',{four:true});
  });
@@ -124,7 +129,7 @@ function traditionalOrb(s,p){
  play('BG31_BOB',(s,p)=>choice(s,p,bob,'bob','选择酒馆绝技',{four:true,mode:'buff'}));
  hooks.choose.unshift((s,p,ch,c)=>{
    if(ch.orb){
-     if(c.code==='SCH_259t'&&p.deck.length){p.deck.unshift(p.deck.pop());if(p.weapon)spendWeapon(s,p)}
+     if(c.code==='SCH_259t'&&p.deck.length){p.deck.unshift(p.deck.pop());deckArrival(s,p,1,'bottom','choice');if(p.weapon)spendWeapon(s,p)}
      draw(s,p);return true;
    }
    if(!ch.tPick)return false;
@@ -143,7 +148,12 @@ function traditionalOrb(s,p){
        else give(s,p,modifyCard(recipes[ch.grade],{payload:(ch.first+1)*512+i+1}));
        break;
      }
-     case 'band':give(s,p,c);break;
+     case 'band':
+       if(bandLeft(p).includes(c.id)){
+         p.bandPicked=[...(p.bandPicked||[]),c.id];
+         give(s,p,c)
+       }
+       break;
      case 'counter':if(u)u.tCounter=c.code==='TSC_032t'?'unit':'spell';break;
      case 'frog':give(s,p,c);if(c.id===ch.answer&&u)buff(s,u,1,1);break;
      case 'poster':if(give(s,p,c))followCard(s,p,p.hand.length-1,{poster:true});break;
@@ -231,7 +241,10 @@ function traditionalOrb(s,p){
  play('RLK_222t2',(s,p,q)=>spread(s,q,p.maxMana>=10?14:7));
  play('TSC_926',(s,p,q,t,b,u)=>others(p,q).filter(v=>v!==u).forEach(v=>silence(s,v)));
  play('WON_139',(s,p)=>drawWhere(s,p,c=>c.hp&&hasType(c,'机械'),{cost:-2}));
- play('SCH_428',(s,p)=>p.deck.sort((a,b)=>card(a).cost-card(b).cost));
+ play('SCH_428',(s,p)=>{
+   p.deck.sort((a,b)=>card(a).cost-card(b).cost);
+   if(p.deck.length>1)log(s,'deckOrder',p.side,'按费用重排牌库',{value:p.deck.length})
+ });
  set('YOD_032',{cost:(s,p)=>4-s.p[1-p.side].hurt});
  death('TSC_935',(s,p,q)=>draw(s,q,2));
  play('KAR_114',(s,p)=>{const i=pick(s,p.deck.filter(k=>card(k).hp));if(i)summon(s,p,modifyCard(i,{setAtk:1,setHp:1}))});
@@ -263,7 +276,7 @@ function traditionalOrb(s,p){
  for(const k of ['CFM_750','WON_324'])liveBattle(k,(s,p)=>{
    for(let i=0;i<p.hand.length&&openSlots(p);){
      const c=card(p.hand[i]);
-     if(c.hp&&hasType(c,'恶魔'))summon(s,p,takeFromHand(p,i));
+     if(c.hp&&hasType(c,'恶魔'))summonFrom(s,p,'hand',takeFromHand(p,i));
      else i++;
    }
  });
@@ -305,7 +318,7 @@ function traditionalOrb(s,p){
      (s,p)=>draw(s,p,n),
      (s,p)=>{for(let i=0;i<n;i++)give(s,p,rand(s,p,c=>c.hp&&hasType(c,'恶魔')))},
      (s,p)=>summon(s,p,C('CFM_621_m'+[4,2,3][grade])),
-     (s,p)=>shuffle(p.deaths.slice(),s).slice(0,n).forEach(v=>summon(s,p,v)),
+     (s,p)=>shuffle(p.deaths.slice(),s).slice(0,n).forEach(v=>summonFrom(s,p,'grave',v)),
      (s,p,q)=>(n===3?others(p,q):[pick(s,crew(q))]).forEach(v=>transform(s,v,C('CFM_621_m5')))
    ];
    set(k,{flags:{payloadKind:'kazakus',ingredients},play:(s,p,q,t)=>{
@@ -378,7 +391,7 @@ function traditionalOrb(s,p){
      while(openSlots(p)&&deckToBoard(s,p,'CFM_637')){}
      while(openSlots(p)){
        const i=p.hand.findIndex(k=>code(k)==='DRG_056');if(i<0)break;
-       summon(s,p,takeFromHand(p,i))
+       summonFrom(s,p,'hand',takeFromHand(p,i))
      }
    }
    if(u)for(const v of crew(p))if(v!==u&&is(v,'JAIL_850')){buff(s,u,3,3);sleepUnit(u,1)}
