@@ -99,14 +99,9 @@ iOS 版通过 Mac 和 Xcode 编译并安装至真机，**无需安装模拟器**
 1. 在 Mac 上完成[本机构建](#local)，用 Xcode 打开 `OpenStone.xcodeproj` 并登录自己的 Apple 账号。
 2. 复制 `Config/Signing.example.xcconfig` 为 `Config/Signing.local.xcconfig`，按模板填写自己团队的 `DEVELOPMENT_TEAM` 和唯一的 `PRODUCT_BUNDLE_IDENTIFIER`。保留该本机配置，不要上传。
 3. 用数据线连接并解锁手机，按系统提示信任这台 Mac，按 [Apple 的开发者模式说明](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)完成设置。
-4. 在 Xcode 中选择已连接的设备并运行，或从项目根目录执行下面两条命令。第一条只检查设备，第二条构建、签名并覆盖安装。
+4. 在 Xcode 中选择已连接的设备，按 ⌘R 构建并安装 OpenStone。安装期间保持设备解锁。
 
-```sh
-./续签安装.command --check
-./续签安装.command
-```
-
-签名到期后，保留手机上的应用，用相同账号、团队和应用标识再次安装。安装期间保持设备解锁。若脚本提示安装成功但自动启动超时，可从主屏幕手动打开 OpenStone。
+签名到期后，保留手机上的应用，使用相同的账号、团队和应用标识，在 Xcode 中再次运行即可。
 
 <a id="android"></a>
 ## 在 Android 上安装

@@ -73,6 +73,7 @@ keystore.properties
 .secrets/
 
 # Build and local tools
+*.command
 .DS_Store
 .idea/
 .vscode/

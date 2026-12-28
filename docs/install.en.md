@@ -91,14 +91,9 @@ Physical device builds require Xcode on macOS, an Apple account and a valid sign
 1. Complete the [local build](#local). Open `OpenStone.xcodeproj` in Xcode and sign in with the Apple account.
 2. Copy `Config/Signing.example.xcconfig` to `Config/Signing.local.xcconfig`. Set `DEVELOPMENT_TEAM` and a unique `PRODUCT_BUNDLE_IDENTIFIER`. Keep this file private.
 3. Connect and unlock the phone, trust the Mac when prompted and follow [Apple’s Developer Mode instructions](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device).
-4. Select the connected device and run the app in Xcode, or run the commands below from the project root. The first only checks connectivity. The second builds, signs and installs the app over the existing copy.
+4. Select the connected device in Xcode and press ⌘R to build and install OpenStone. Keep the device unlocked during installation.
 
-```sh
-./续签安装.command --check
-./续签安装.command
-```
-
-For renewal, leave the app installed and reuse the same account, team and identifier. Keep the device unlocked during installation. If installation succeeds and only automatic launch times out, open OpenStone from the Home Screen.
+When the signing profile expires, leave the app installed and run it again from Xcode using the same account, team and bundle ID.
 
 <a id="android"></a>
 ## Install on Android
