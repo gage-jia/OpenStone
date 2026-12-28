@@ -29,7 +29,7 @@ const StageScore=(()=>{
    const play=!art&&unit&&c.rarity===3&&(channel==='main'||channel==='enter')?describe(code):null;
    if(!play&&!art)return base;
    const style=StageFields.get(code),seed=play?.seed??hash(c?.dbfId||art.clip);
-   const score={play,art,channel,tier:c?.rarity,local:style?.local,area:style?.area,seed};
+   const score={code,play,art,channel,tier:c?.rarity,local:style?.local,area:style?.area,seed};
    const d=art?.span||1650+seed%351;
    const hit=unit?(art?min(Math.round(.48*d),970):Math.round(.45*d)):min(d-1,base?.hit||Math.round(.34*d));
    return {...base,s:seed,tone:base?.tone||style?.tone||'bronze',kind:base?.kind||'spark',
@@ -59,18 +59,36 @@ const StageScore=(()=>{
    if(wide){
      g.scale(ratio/scale,1/scale);g.translate(-x,-y);
    }
-   if(art){
-     // Preserve proportions. Only the stage is resized between rarities.
-     const z=radius*(wide?min(1,ratio):1);
-     if(wide)g.scale(1/ratio,1);
-     g.scale(z,z);
-     director(art.clip).paint(art.clip,g,ms/p.d,side?-1:1,StageFields.palettes[p.tone]||StageFields.palettes.bronze,
-       score.seed,detail,batch?.assets||[])
+   const scene=unit&&tier===3&&['main','enter'].includes(score.channel);
+   const omen=scene&&StageOmen.forCard(score.code,art?.clip);
+   const direction=side?-1:1;
+   const u=art?ms/p.d:ms<hit?.45*ms/hit:.45+.55*(ms-hit)/(p.d-hit);
+   const frame=wide?{x:x/radius,y:y/radius}:{x:0,y:0};
+   function draw(ctx){
+     if(omen?.scripted){
+       ctx.save();
+       const z=wide?radius*min(1,ratio):radius;
+       ctx.scale(wide?z/ratio:z,z);
+       omen.draw(ctx,u,direction,detail,score.seed);
+       ctx.restore();return
+     }
+     if(art){
+       // Uniform scaling keeps the silhouette of the artist's take intact.
+       if(wide)ctx.scale(1/ratio,1);
+       const z=radius*(wide?min(1,ratio):1);
+       ctx.scale(z,z);
+       director(art.clip).paint(art.clip,ctx,u,direction,StageFields.palettes[p.tone]||StageFields.palettes.bronze,
+         score.seed,detail,batch?.assets||[])
+     }else{
+       ctx.scale(radius,radius);
+       StageTheatre.paint(ctx,play,u,direction,StageFields.palettes[p.tone]||StageFields.palettes.bronze,
+         detail,frame,batch?.companions)
+     }
+   }
+   if(scene&&wide&&energy>.23){
+     StagePatina.scene(g,score,u,detail,{x,y},draw,omen)
    }else{
-     const u=ms<hit?.45*ms/hit:.45+.55*(ms-hit)/(p.d-hit);
-     g.scale(radius,radius);
-     StageTheatre.paint(g,play,u,side?-1:1,StageFields.palettes[p.tone]||StageFields.palettes.bronze,
-       detail,wide?{x:x/radius,y:y/radius}:{},batch?.companions)
+     draw(g)
    }
    g.restore()
  }

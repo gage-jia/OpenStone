@@ -152,11 +152,15 @@ const StageTheatre=(()=>{
    const {move,seed}=choreo,keys=[],d=towards||((seed&1)?1:-1);
    const stomp=['slam','sink','charge','pounce','dive','slash','toss'].includes(move);
    for(let j=0;j<=21;j++){
-     const t=j/21,[x,y,a,b,w,h]=pose(move,t,d);
-     keys.push({offset:seat*t,opacity:smooth(t*4.8),transform:'translate3d('+x+'%,'+y+'%,0) perspective(480px) rotateX('+b+'deg) rotate('+a+'deg) scale('+w+','+h+')'})
+     const t=j/21;
+     // The token travels as a rigid piece: ease into the pose, hold its
+     // weight for a few frames, then fall quickly onto the board.
+     const clock=.27*t+.35*smooth(t/.52)+.38*sat((t-.58)/.42)**2;
+     const [x,y,a,b,w,h]=pose(move,clock,d);
+     keys.push({offset:seat*t,opacity:smooth(t*4.8),transform:'translate3d('+(x*.84)+'%,'+(y*.9)+'%,0) perspective(480px) rotateX('+(b*.84)+'deg) rotate('+(a*.63)+'deg) scale('+(1+(w-1)*.66)+','+(1+(h-1)*.66)+')'})
    }
    const f=(stomp?1.35:.73)*(.68+.32*weight);
-   for(const [t,y,w,h] of [[.15,4,1.055,.918],[.57,-1.8,.984,1.026],[1,0,1,1]]){
+   for(const [t,y,w,h] of [[.1,3,1.029,.963],[.54,-.54,.997,1.006],[1,0,1,1]]){
      keys.push({offset:seat+(1-seat)*t,opacity:1,transform:'translate3d(0,'+(f*y)+'%,0) perspective(480px) rotateX(0deg) rotate(0deg) scale('+(1+(w-1)*f)+','+(1+(h-1)*f)+')'})
    }
    return keys
@@ -226,17 +230,15 @@ const modules=[StageAction,StageObjects,StageScenes,StageWild,StageWorkshop,Natu
      [306*a*D,36*a,.32*a*D,1,1],
      [32*a*D,-209*a*a,.11*a,1+.16*a,1-.16*a],
      [D*73*sin(a*PI),164*a,-.28*a,.98+.02*flight,.1+.9*flight],
-     [166*a*D,-135*sin(PI*a),D*a*2.6,.38+.62*flight,.38+.62*flight],
-     [0,0,0,.07+.93*flight,.85+.15*flight],
-     [-58*a*D,33*sin(2*PI*a),-.15*sin(2*PI*a),1+.53*a,1+.46*a],
+     [166*a*D,-119*sin(PI*a),D*a*.87,.65+.35*flight,.65+.35*flight],
+     [0,-28*a,0,.65+.35*flight,.77+.23*flight],
+     [-58*a*D,33*sin(2*PI*a),-.15*sin(2*PI*a),1+.27*a,1+.26*a],
      [sin(a*PI)*147*D,-118*a,.48*sin(a*tau),1,.55+.45*flight]
    ][route];
    g.save();
    if(!grounded)g.translate(anchorX,anchorY);
    g.globalAlpha*=fade(u,0,.12,grounded?.82:.62,1);
    g.save();if(!grounded)g.translate(x,y);
-   g.save();g.globalAlpha*=.27*flight;
-   g.fillStyle='#49261c';g.beginPath();g.ellipse(1,104*size,151*size,14*size,0,0,tau);g.fill();g.restore();
    if(!grounded){g.rotate(angle);g.scale(size*sx,size*sy)}
    stageFor(scene).paint(aliases[scene]||scene,g,u,s,P,seed,detail,plan);
    g.restore();
@@ -267,8 +269,8 @@ const modules=[StageAction,StageObjects,StageScenes,StageWild,StageWorkshop,Natu
      if(route===5){x=d*(16+reach*ease(f));y=(2*q-1)*127}
      if(route===6){x=d*(379-250*f);y=73*sin(i+6*f)}
      if(route===7){x=350*(q-.5)*2+17*cos(f*9);y=260*(f-.5)}
-     g.save();g.globalAlpha*=sat(h*3);
-     g.translate(x,y);g.rotate(i+d*3*f);g.scale(.45+.83*q,.45+.83*q);
+     g.save();g.globalAlpha*=.84*sat(h*3);
+     g.translate(x,y);g.rotate(i+d*3*f);g.scale(.35+.66*q,.35+.66*q);
      small(g,material,i);g.restore()
    }
    g.restore()

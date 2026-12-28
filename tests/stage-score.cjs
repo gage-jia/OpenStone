@@ -4,7 +4,7 @@ const E=require('../源码/exp-engine.cjs'),book=require('../源码/stage-design
 const source=file=>fs.readFileSync(require.resolve('../源码/stage-'+file+'.js'),'utf8');
 const json=fs.readFileSync(require.resolve('../scripts/stage-cues.json'),'utf8');
 const film=JSON.parse(json);
-const code='brush nature relic scenes wild workshop action poses objects theatre take-a take-b take-c score motion'.split(' ')
+const code='brush nature relic scenes wild workshop action poses objects theatre take-a take-b take-c patina abyss omen score motion'.split(' ')
  .map(source).join('\n').replace('/*ARTIST_CUES*/{}',()=>json);
 const {StageScore,CardStage,StageTheatre,StagePoses}=vm.runInNewContext(code+'\n;({StageScore,CardStage,StageTheatre,StagePoses})',
   {window:{addEventListener(){}},E,C:E.card,StageFields:{get:k=>book[k],palettes:{}}});

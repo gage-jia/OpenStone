@@ -10,15 +10,14 @@ button,select{cursor:pointer}button:hover,button.on{border-color:#e6b15e;backgro
 #list img{width:42px;height:49px;object-fit:cover;border-radius:50%;border:1px solid #cb9552}
 small,#code,#count{display:block;color:#c6ab86;font:13px/1.6 system-ui}
 article{min-width:0}.stage{position:relative;border:2px solid #967043;border-radius:14px;overflow:hidden;
-background:radial-gradient(ellipse,#d8af79,#b58755 54%,#744226 79%,#371b12 93%);box-shadow:0 5px 24px #0007}
-.stage:before{content:"";position:absolute;top:50%;inset-inline:0;height:1px;background:#4e260f44;box-shadow:0 2px 0 #ffdf9244}
+background:#573721 url('App/Cards/BoardV2/Table.jpg') center/cover no-repeat;box-shadow:0 5px 24px #0007}
 canvas{display:block;width:100%;position:relative}.tools{margin:13px 0;flex-wrap:wrap}.tools input{flex:1;min-width:110px;accent-color:#eca94a}
 #shot{display:none;max-width:100%;max-height:45vh;margin:15px auto}#clock{font-variant-numeric:tabular-nums;font-size:13px}
 #title{margin-bottom:10px}#pin{border:0;background:none;padding:0}#source:disabled{display:none}
 @media(max-width:780px){section{display:flex;flex-direction:column-reverse;gap:10px}#list{height:36vh}h1,h2{font-size:18px}button,select{padding:5px 9px}}
 </style><main><header><h1>OpenStone　动画预览</h1><a href="卡牌原画.html">卡牌原画</a></header>
 <section><aside><input type=search placeholder="搜索名称或卡牌编号" id=q>
-<div class=filters><select id=kind><option value="">全部动作</option><option value="gif">按 GIF 重绘</option><option value="art">按原画设计</option><option value="unit">收藏橙色随从</option></select><select id=job><option value="">全部职业</option></select></div>
+<div class=filters><select id=kind><option value="">全部动作</option><option value="old">古神登场</option><option value="gif">按 GIF 重绘</option><option value="art">按原画设计</option><option value="unit">收藏橙色随从</option></select><select id=job><option value="">全部职业</option></select></div>
 <p id=count></p><div id=list></div></aside><article><div id=title><h2 id=name></h2><span id=code></span></div>
 <div class=stage><canvas width=1704 height=786></canvas></div>
 <div class=tools><button id=play>暂停</button><button id=replay>重播</button><input type=range id=time value=0 min=0 max=1000 step=1 aria-label=进度><span id=clock></span><select id=rate aria-label=速度><option value=1>原速</option><option value=.5>半速</option><option value=.25>¼ 速</option></select></div>
@@ -34,7 +33,7 @@ const parts={main:'打出',enter:'登场',trigger:'触发',spawn:'召唤',death:
 const rows=entries.map(([id,part,clip,span])=>({c:byId.get(id),part,art:{clip,span}}));
 for(const c of cast)if(c.rarity===3&&c.type==='unit'&&!rows.some(r=>r.c===c&&r.part==='main'))
  rows.push({c,part:'main',art:StageScore.cue(c.code)});
-const front=['EX1_572','DED_522','EDR_000','VAC_702','VAC_933','BE_009','BE_017','LOE_077','REV_018','WW_437'];
+const front=['BE_017','BE_009','OG_279','DMF_002','YOG_516','BE_013','OG_134','OG_133','BE_784','OG_042','DMF_188','DMF_254','EX1_572','DED_522','EDR_000','VAC_702','VAC_933','LOE_077','REV_018','WW_437'];
 const order=r=>{let n=front.indexOf(r.c.code);return n<0?999:n};
 rows.sort((a,b)=>order(a)-order(b)||a.c.name.localeCompare(b.c.name,'zh-CN'));
 for(const j of new Set(rows.flatMap(r=>r.c.jobs||[])))find('job').add(new Option(j,j));
@@ -53,7 +52,7 @@ function select(r){
 }
 function filter(){
  const term=find('q').value.toLowerCase().trim(),f=find('kind').value,j=find('job').value;
- subset=rows.filter(({c,art,part})=>(!f||(f==='gif'?art:f==='unit'?c.collectible&&c.rarity===3&&c.type==='unit'&&part==='main':!art))&&
+ subset=rows.filter(({c,art,part})=>(!f||(f==='old'?StageOmen.family.has(c.code)&&part==='main':f==='gif'?art:f==='unit'?c.collectible&&c.rarity===3&&c.type==='unit'&&part==='main':!art))&&
  (!j||c.jobs?.includes(j))&&(c.name+' '+c.code).toLowerCase().includes(term));
  find('list').replaceChildren();find('count').textContent=new Set(subset.map(r=>r.c.code)).size+' 张牌 · '+subset.length+' 个动作';
  for(const r of subset){
@@ -62,11 +61,14 @@ function filter(){
    info.textContent=r.c.code+' · '+(parts[r.part]||r.part)+(r.art?' · #'+r.art.clip:'');txt.append(info);b.append(img,txt);
    b.onclick=()=>select(r);find('list').append(b)
  }
- find('next').disabled=!subset.length;if(subset.length)select(subset[0])
+ find('next').disabled=!subset.length;
+ const display=document.querySelector('article');
+ display.hidden=!subset.length;
+ if(subset.length)select(subset[0]);else{playing=false;find('count').textContent='没有符合条件的动作'}
 }
 function paint(){
  const t=Math.min(p.d-1,Math.max(1,now));
- g.setTransform(2,0,0,2,852,393);g.clearRect(-426,-196.5,852,393);
+ g.setTransform(2,0,0,2,852,393);g.clearRect(-426,-196.5,852,393);g.translate(0,side?-47:47);
  StageScore.paint(g,p,t,p.hit,unit,side,1,1,plan,{x:0,y:side?-47:47});
  find('clock').textContent=(t/1000).toFixed(2)+' / '+(p.d/1000).toFixed(2)+' s';
  find('time').value=t/p.d*1000

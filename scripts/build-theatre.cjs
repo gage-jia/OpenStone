@@ -6,7 +6,7 @@ const E=require('../源码/exp-engine.cjs'),film=require('../scripts/stage-cues.
 const book=require('../源码/stage-design.json');
 const read=f=>fs.readFileSync(path.join(src,f),'utf8');
 const make=v=>JSON.stringify(v).replaceAll('<','\\u003c');
-const sources='brush nature relic scenes wild workshop action poses objects theatre take-a take-b take-c score'.split(' ')
+const sources='brush nature relic scenes wild workshop action poses objects theatre take-a take-b take-c patina abyss omen score'.split(' ')
  .map(k=>read('stage-'+k+'.js')).join('\n').replace('/*ARTIST_CUES*/{}',()=>make(film));
 const actors=E.library.filter(c=>c.rarity===3&&c.type==='unit'||film[c.code]);
 const ids=new Set(actors.flatMap(c=>[c.code,...(c.links||[])]));
